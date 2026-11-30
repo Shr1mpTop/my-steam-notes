@@ -60,8 +60,11 @@ $failed = $false
 if ($LASTEXITCODE -ne 0) { Log "init tables FAILED exit=$LASTEXITCODE"; $failed = $true } else { Log "init tables OK" }
 
 # 2) sync fresh data from Steam API
+#    Non-fatal: Steam read timeouts here are routine; the presence/history data
+#    comes from step 3 and the DB from the previous run is only ~30min old,
+#    so a sync miss must not block pushing the fresh dashboard.
 $out = & $python (Join-Path $scripts 'sync_realtime.py') 2>&1
-if ($LASTEXITCODE -ne 0) { Log "sync FAILED exit=$LASTEXITCODE :: $(TailOf $out)"; $failed = $true } else { Log "sync OK" }
+if ($LASTEXITCODE -ne 0) { Log "sync FAILED exit=$LASTEXITCODE :: $(TailOf $out)" } else { Log "sync OK" }
 
 # 3) poll own + friends presence (feeds the 24x7 heat map and FRIEND HEAT panel)
 $out = & $python (Join-Path $scripts 'poll_status.py') 2>&1

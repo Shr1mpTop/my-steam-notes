@@ -40,6 +40,29 @@ TODAY = datetime.now(TZ).strftime("%Y-%m-%d")
 
 STEAM_API = "https://api.steampowered.com"
 
+#: Direct access to the Steam API from this network read-times-out routinely.
+#: Try direct once, then fall back to the local Clash mixed port(s) (the port
+#: has moved between 7897/7890 across releases).
+PROXY_CANDIDATES = ("", "http://127.0.0.1:7890", "http://127.0.0.1:7897")
+
+
+def steam_get(url, params=None, timeout=30):
+    """requests.get with local-proxy fallback; raises the last RequestException."""
+    last_exc = None
+    for proxy in PROXY_CANDIDATES:
+        try:
+            if proxy:
+                return requests.get(
+                    url,
+                    params=params,
+                    timeout=timeout,
+                    proxies={"http": proxy, "https": proxy},
+                )
+            return requests.get(url, params=params, timeout=timeout)
+        except requests.RequestException as exc:
+            last_exc = exc
+    raise last_exc
+
 BATCH_SCOPE = "sync_turso"
 ITEM_ORDER = ["player_status", "owned_games", "recent_sessions"]
 
@@ -65,7 +88,7 @@ def get_json(interface, method, version, params=None, schema=None):
     """
     url = f"{STEAM_API}/{interface}/{method}/{version}/"
     p = {"key": KEY, "format": "json", **(params or {})}
-    data, kind = fetch_json(requests.get, url, params=p, timeout=30, schema=schema)
+    data, kind = fetch_json(steam_get, url, params=p, timeout=30, schema=schema)
     return data.get("response") or {}, kind
 
 
