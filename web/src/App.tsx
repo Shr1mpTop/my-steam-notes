@@ -13,6 +13,7 @@ import { PlaytimeFlow } from "./components/nebula/PlaytimeFlow";
 import { Rhythm } from "./components/nebula/Rhythm";
 import { GenreRings, PlatformBars, ParetoCurve } from "./components/nebula/Library";
 import { Achievements } from "./components/nebula/Achievements";
+import { Presence } from "./components/nebula/Presence";
 import { Social } from "./components/nebula/Social";
 import { Updates } from "./components/nebula/Updates";
 
@@ -81,6 +82,7 @@ function Dashboard() {
           </Section>
 
           <Section id="social" kicker={t("kickFriends")} title={t("meVsTitle")} sub={t("friendsHubSubtitle")}>
+            <Presence data={data} />
             <Social data={data} />
           </Section>
 

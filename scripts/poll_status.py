@@ -18,6 +18,12 @@ from scripts.turso_db import execute, execute_many
 
 load_dotenv()
 
+# Console defaults to GBK on this machine; Steam names routinely contain
+# ®/™/emoji and a print() UnicodeEncodeError here fails the collector run.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 TZ = timezone(timedelta(hours=8))  # UTC+8
 STATUS_GAP_CAP = timedelta(minutes=15)
 SOCIAL_WINDOW = timedelta(days=7)

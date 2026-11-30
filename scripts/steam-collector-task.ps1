@@ -20,6 +20,21 @@ function TailOf($out) {
     (($out | Select-Object -Last 4 | ForEach-Object { "$_" }) -join ' | ')
 }
 
+function Get-GitProxyArgs {
+    # The local Clash mixed-port has moved before (7897 -> 7890); probe the
+    # candidates and fall back to a direct connection when none is listening.
+    foreach ($port in @(7897, 7890)) {
+        $client = New-Object System.Net.Sockets.TcpClient
+        try {
+            $conn = $client.BeginConnect('127.0.0.1', $port, $null, $null)
+            if ($conn.AsyncWaitHandle.WaitOne(400) -and $client.Connected) {
+                return @('-c', "http.proxy=http://127.0.0.1:$port")
+            }
+        } catch { } finally { $client.Close() }
+    }
+    return @('-c', 'http.proxy=')
+}
+
 Log "=== collector start ==="
 
 # env for Steam API + local SQLite — secrets live in gitignored scripts\collector.env
@@ -63,15 +78,18 @@ if ($failed) {
 
 # 5) commit + push (only when dashboard.json actually changed)
 Set-Location $repo
-# self-heal non-fast-forward: rebase onto origin/main; autoStash keeps the
-# main working tree's unrelated dirty files (parallel web edits) untouched
-git -c rebase.autoStash=true -c http.proxy=http://127.0.0.1:7897 pull --rebase origin main 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) { Log "pull --rebase FAILED :: non-fast-forward not healable, retry next run"; exit 1 }
+$proxyArgs = Get-GitProxyArgs
+Log "git proxy: $($proxyArgs[1])"
 git add data/dashboard.json 2>&1 | Out-Null
 $staged = git diff --cached --name-only
 if ($staged -match "dashboard") {
     git commit -m "data: auto $(Get-Date -Format 'MM-dd HH:mm')" 2>&1 | Out-Null
-    $pushOut = git -c http.proxy=http://127.0.0.1:7897 push origin main 2>&1
+    # self-heal non-fast-forward: rebase onto origin/main before pushing;
+    # autoStash keeps remaining unrelated dirty files (parallel edits) untouched.
+    # Commit first so failed network runs keep the data safe locally.
+    git @proxyArgs -c rebase.autoStash=true pull --rebase origin main 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "pull --rebase FAILED :: commit kept local, retry next run"; exit 1 }
+    $pushOut = git @proxyArgs push origin main 2>&1
     if ($LASTEXITCODE -eq 0) {
         Log "pushed OK"
     } else {
