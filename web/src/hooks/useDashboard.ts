@@ -25,7 +25,7 @@ async function fetchDashboard(url: string, timeoutMs = REMOTE_TIMEOUT_MS): Promi
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return (await response.json()) as DashboardData;
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw new Error("timeout");
+    if (err instanceof DOMException && err.name === "AbortError") throw new Error("timeout", { cause: err });
     throw err;
   } finally {
     window.clearTimeout(timer);

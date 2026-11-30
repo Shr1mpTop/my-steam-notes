@@ -1,14 +1,16 @@
 #Requires -Version 5.1
-# Build the showcase React dashboard with base=/app/ and deploy it to the phone
-# (steam.zhili-he.top/app/ — data is nginx-aliased to the live dashboard.json).
+# Build the PULSE mobile app (web/app.html entry, base=/app/) and deploy it to
+# the phone as steam.zhili-he.top/app/ — the data-viz companion to the matrix
+# terminal at /, reading the same steam.db via /api/ (api_server.py :8083).
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File deploy-showcase.ps1
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $mssh = 'C:\Users\Gigg1ty\mi-ai\mssh.py'
 
-# 1) build with /app/ base into dist-app
+# 1) build the /app/ bundle (multi-entry vite build; only app.html + assets are shipped)
 Push-Location (Join-Path $repoRoot 'web')
-npx vite build --base=/app/ --outDir dist-app --emptyOutDir 2>&1 | Select-Object -Last 3
+# cmd wrapper: PS 5.1 turns npm's stderr chatter into error records that trip $ErrorActionPreference
+cmd /c "npm run build:app 2>&1" | Select-Object -Last 3
 Pop-Location
 if ($LASTEXITCODE -ne 0) { Write-Error 'vite build failed' }
 
@@ -25,6 +27,23 @@ python $mssh --put $tarLocal /data/data/com.termux/files/usr/tmp/steam-showcase.
 python $mssh --put (Join-Path $env:TEMP 'steam-terminal.tgz') /data/data/com.termux/files/usr/tmp/steam-terminal.tgz
 python $mssh --put (Join-Path $repoRoot 'phone\steam-collector\terminal-index.html') /data/data/com.termux/files/usr/tmp/terminal-index.html
 
-# 4) install inside proot (staging bound to /tmp via --shared-tmp)
-python $mssh "proot-distro login debian --shared-tmp -- /bin/bash -c 'rm -rf /root/steam-notes/www-app/app && mkdir -p /root/steam-notes/www-app/app && tar -xzf /tmp/steam-showcase.tgz -C /tmp && cp -r /tmp/dist-app/* /root/steam-notes/www-app/app/ && tar -xzf /tmp/steam-terminal.tgz -C /tmp && cp /tmp/terminal-index.html /root/steam-notes/www-app/index.html && ls /root/steam-notes/www-app/app | head -5'"
+# 4) install inside proot (staging bound to /tmp via --shared-tmp).
+#    dist-app also contains the Pages index.html entry — ship ONLY app.html
+#    (as /app/index.html) + shared assets, so the shell never shadows the app.
+$install = @'
+rm -rf /root/steam-notes/www-app/app /tmp/dist-app && mkdir -p /root/steam-notes/www-app/app
+tar -xzf /tmp/steam-showcase.tgz -C /tmp
+cp /tmp/dist-app/app.html /root/steam-notes/www-app/app/index.html
+cp -r /tmp/dist-app/assets /root/steam-notes/www-app/app/
+for f in favicon.svg icons.svg; do cp -f /tmp/dist-app/$f /root/steam-notes/www-app/app/ 2>/dev/null; done
+tar -xzf /tmp/steam-terminal.tgz -C /tmp && cp /tmp/terminal-index.html /root/steam-notes/www-app/index.html
+ls /root/steam-notes/www-app/app | head -5
+'@
+$installLocal = Join-Path $env:TEMP 'steam-install-inner.sh'
+# UTF-8 no BOM + LF endings — inner.sh is push-safe without a sed CRLF strip
+[System.IO.File]::WriteAllText($installLocal, ($install -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
+python $mssh --put $installLocal /data/data/com.termux/files/usr/tmp/steam-install-inner.sh
+python $mssh "proot-distro login debian --shared-tmp -- /bin/bash /tmp/steam-install-inner.sh"
+python $mssh "proot-distro login debian --shared-tmp -- curl -s -o /dev/null -w 'local 8082 /app/ http=%{http_code}\n' http://127.0.0.1:8082/app/"
+python $mssh "proot-distro login debian --shared-tmp -- curl -s -o /dev/null -w 'local 8082 /api/me http=%{http_code}\n' http://127.0.0.1:8082/api/me"
 Write-Host "deploy-showcase done. Public URL: https://steam.zhili-he.top/app/"

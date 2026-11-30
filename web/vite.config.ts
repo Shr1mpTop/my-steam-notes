@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const dashboardSource = resolve(rootDir, 'data/dashboard.json')
+const webDir = dirname(fileURLToPath(import.meta.url))
 const chartVendorPackages = [
   '/node_modules/recharts/',
   '/node_modules/@reduxjs/toolkit/',
@@ -68,8 +69,18 @@ function dashboardDataPlugin(): Plugin {
 export default defineConfig({
   plugins: [reactPlugin.default(), dashboardDataPlugin()],
   base: '/my-steam-notes/',
+  server: {
+    proxy: {
+      // dev convenience: point /api at the phone's matrix data API
+      '/api': 'http://192.168.0.104:8082',
+    },
+  },
   build: {
     rolldownOptions: {
+      input: {
+        main: resolve(webDir, 'index.html'),
+        app: resolve(webDir, 'app.html'),
+      },
       output: {
         manualChunks(id) {
           if (threeVendorPackages.some((pkg) => id.includes(pkg))) return 'three-vendor'

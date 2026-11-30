@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:app": "vite build --base=/app/ --outDir dist-app --emptyOutDir",
     "lint": "eslint .",
     "preview": "vite preview"
   },

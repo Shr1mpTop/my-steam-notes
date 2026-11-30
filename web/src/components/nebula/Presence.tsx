@@ -88,6 +88,7 @@ export function Presence({ data }: { data: DashboardData }) {
 
   const view = useMemo(() => {
     if (!presence) return null;
+    // eslint-disable-next-line react-hooks/purity -- anchor the live window to wall-clock
     const end = Math.max(ts(presence.window_end) || 0, Date.now());
     const ws = ts(presence.window_start);
     const preset = PRESETS.find((p) => p.key === presetKey) ?? PRESETS[0];
@@ -134,7 +135,9 @@ export function Presence({ data }: { data: DashboardData }) {
 
   if (!presence) return null;
 
+  // eslint-disable-next-line react-hooks/purity -- "now" marker needs wall-clock time
   const nowPct = ((Date.now() - view!.start) / (view!.end - view!.start)) * 100;
+  // eslint-disable-next-line react-hooks/purity -- "now" marker needs wall-clock time
   const showNow = Date.now() >= view!.start && Date.now() <= view!.end;
   const totalMinutes = rows.reduce((acc, r) => acc + r.minutes, 0);
   const gameCount = new Set(rows.flatMap((r) => r.segments.filter((s) => minutesIn(s, view!.start, view!.end) > 0).map((s) => s.game || s.gameid))).size;

@@ -1,0 +1,473 @@
+import { useCallback, useSyncExternalStore } from "react";
+
+/* ------------------------------------------------------------------ *
+ * Phone data API (api_server.py :8083 behind nginx :8082 /api/) —
+ * the same steam.db the matrix terminal at steam.zhili-he.top reads.
+ * Poll engine: one shared timer + cache per endpoint, scoped to the
+ * mounted subscribers so background tabs cost nothing.
+ * ------------------------------------------------------------------ */
+
+export interface CollectorStatus {
+  updated_at: string;
+  uptime_seconds: number;
+  ticks: number;
+  errors: number;
+  steam_calls_total: number;
+  friend_polls: number;
+  playtime_polls: number;
+  friends_known: number;
+  online: boolean;
+  game: string;
+  friend_due_in: number;
+  playtime_due_in: number;
+  sweeps_done: number;
+}
+
+export interface StatusResp {
+  updated_at: string;
+  db: string;
+  collector: CollectorStatus;
+}
+
+export interface MeResp {
+  updated_at: string;
+  latest_presence: { timestamp: string; personastate: number; gameextrainfo: string; gameid: string };
+  library_games: number;
+  total_hours: number;
+  two_week_hours: number;
+}
+
+export interface FriendRow {
+  steamid: string;
+  personaname: string;
+  personastate: number;
+  gameextrainfo: string;
+  gameid: string;
+  lastlogoff: number;
+  avatarfull: string;
+  updated_at: string;
+  sweep_status?: string | null;
+  game_count?: number | null;
+  total_minutes?: number | null;
+}
+
+export interface FriendsResp {
+  updated_at: string;
+  count: number;
+  friends: FriendRow[];
+}
+
+export interface FriendDetailResp {
+  updated_at: string;
+  steamid: string;
+  live: {
+    personaname: string;
+    personastate: number;
+    gameextrainfo: string;
+    gameid: string;
+    avatarfull: string;
+    profileurl: string;
+    lastlogoff: number;
+  };
+  sweep?: { status?: string; game_count?: number; total_minutes?: number } | null;
+  level?: { player_level?: number; badges_count?: number } | null;
+  shared_count?: number;
+  games?: { appid: number; name: string; hours: number; my_hours?: number; shared?: boolean }[];
+}
+
+export interface LeaderRow {
+  name: string;
+  avatar: string;
+  hours: number;
+  two_week_hours: number;
+  is_self: boolean;
+  rank: number;
+}
+
+export interface LeaderboardsResp {
+  updated_at: string;
+  count: number;
+  leaderboard_total: LeaderRow[];
+  leaderboard_2weeks?: LeaderRow[];
+}
+
+export interface MoverRow {
+  appid: number;
+  name: string;
+  now_2w: number;
+  prev_2w: number;
+  now_total: number;
+  prev_total: number;
+  d_total: number;
+}
+
+export interface MoversResp {
+  updated_at: string;
+  as_of: string | null;
+  prev: string | null;
+  gap_days: number | null;
+  gainers: MoverRow[];
+  losers: MoverRow[];
+}
+
+export interface SharedGame {
+  appid: number;
+  name: string;
+  my_hours: number;
+  friend_count: number;
+  friend_hours_total: number;
+  friends: { name: string; hours: number }[];
+}
+
+export interface SharedResp {
+  updated_at: string;
+  count: number;
+  shared_games: SharedGame[];
+}
+
+export interface GameRow {
+  appid: number;
+  name: string;
+  hours: number;
+  rtime_last_played: number;
+  img_icon_url: string;
+}
+
+export interface GamesResp {
+  updated_at: string;
+  count: number;
+  games: GameRow[];
+}
+
+export interface GenreRow {
+  genre: string;
+  games: number;
+  hours: number;
+}
+
+export interface GenresResp {
+  updated_at: string;
+  mix: GenreRow[];
+  drift?: { ym: string; top: { genre: string; hours: number }[]; total_hours: number }[];
+}
+
+export interface PlatformSplit {
+  minutes: number;
+  hours: number;
+  games: number;
+  pct: number;
+}
+
+export interface PlatformResp {
+  updated_at: string;
+  owned: number;
+  platform: { win: PlatformSplit; mac: PlatformSplit; lin: PlatformSplit; deck: PlatformSplit };
+  total_hours: number;
+  top_mac?: { name: string; hours: number }[];
+  top_deck?: { name: string; hours: number }[];
+}
+
+export interface LibraryValueResp {
+  updated_at: string;
+  summary: {
+    owned: number;
+    priced: number;
+    value_usd: number;
+    list_usd: number;
+    saved_usd: number;
+    hours: number;
+    usd_per_hour: number;
+    dormant_usd: number;
+    dormant_n: number;
+    hours_pct: number;
+  };
+  top_value: { name: string; fmt: string; usd: number; hours: number; usd_per_hour: number }[];
+}
+
+export interface RareAchievementsResp {
+  updated_at: string;
+  rare: { game: string; apiname: string; pct: number; unlocked_on: string; days_ago: number; label: string }[];
+}
+
+export interface AchieveCompareResp {
+  updated_at: string;
+  appid: number;
+  game: string;
+  ladder: { name: string; avatar: string; achieved: number; total: number; is_self: boolean }[];
+}
+
+export interface NewsItem {
+  appid: number;
+  game_name: string;
+  title: string;
+  url: string;
+  date: number;
+  update_type: string;
+}
+
+export interface NewsResp {
+  updated_at: string;
+  count: number;
+  news: NewsItem[];
+}
+
+export interface NewsPulseResp {
+  updated_at: string;
+  sources: { src: string; n: number }[];
+  hot_games: { name?: string; n?: number }[];
+  cache_age?: number;
+}
+
+export interface RecordsResp {
+  updated_at: string;
+  most_hours?: { name: string; hours: number };
+  biggest_library?: { name: string; game_count: number };
+  oldest_friendship?: { name: string; friend_since: number; days: number };
+  top_night_owl?: { name: string; night_hours: number };
+  hot_game_this_week?: { appid?: number; name?: string; week_hours?: number; players?: number };
+  highest_level?: { name: string; player_level?: number };
+}
+
+export interface CoplayMoment {
+  d: string;
+  h: string;
+  name: string;
+  my_polls: number;
+  friends: number;
+}
+
+export interface CoplayResp {
+  updated_at: string;
+  total_30d: number;
+  moments: CoplayMoment[];
+}
+
+export interface FriendDaySession {
+  name: string;
+  game: string;
+  first_seen: string;
+  last_seen: string;
+  polls: number;
+  minutes: number;
+}
+
+export interface FriendDayResp {
+  updated_at: string;
+  date: string;
+  sessions: FriendDaySession[];
+}
+
+export interface PresenceDailyResp {
+  updated_at: string;
+  days: number;
+  daily: { d: string; online_hours: number; friends_active: number }[];
+}
+
+export interface PresenceTodayResp {
+  updated_at: string;
+  date: string;
+  count: number;
+  today: { name: string; minutes: number; game: string; avatar: string; hours: number }[];
+}
+
+export interface HourlyResp {
+  updated_at: string;
+  hourly_minutes: Record<string, number>;
+  cache_age?: number;
+}
+
+export interface NightOwlsResp {
+  updated_at: string;
+  count: number;
+  night_owls: { name: string; night_hours: number }[];
+}
+
+export interface FriendHeatResp {
+  updated_at: string;
+  grid: number[][]; // [weekday 0=Sun][hour] = poll count over 120 days
+  week: { name: string; poll_hours: number }[];
+  curve: Record<string, number>; // "00".."23" -> distinct playing friends, last 24h
+}
+
+export interface PlayDailyResp {
+  updated_at: string;
+  end: string;
+  days: number;
+  daily: { d: string; hours: number; games: number; top_game: string | null }[];
+}
+
+export interface PlayRhythmResp {
+  updated_at: string;
+  weekday: { wd: number; days: number; played_days: number; avg_h: number; max_h: number }[];
+  weeks?: { wk: string; days: number; hours: number }[];
+  me_hourly?: Record<string, number>;
+}
+
+/* ------------------------------------------------------------------ *
+ * Poll engine
+ * ------------------------------------------------------------------ */
+
+export interface PollState<T> {
+  data: T | null;
+  error: string | null;
+  updatedAt: number;
+  fetching: boolean;
+}
+
+interface Entry {
+  state: PollState<unknown>;
+  timer: ReturnType<typeof setInterval> | null;
+  subs: Set<() => void>;
+  inflight: Promise<void> | null;
+}
+
+const PHONE_BASE = "https://steam.zhili-he.top";
+const entries = new Map<string, Entry>();
+// holder object on purpose: the react-hooks purity rules flag plain `let`
+// reassignment inside async helpers, while property mutation is fine.
+const baseState: { override: string | null } = { override: null };
+
+function resolveUrl(path: string): string {
+  if (/^https?:/i.test(path)) return path;
+  return (baseState.override ?? "") + path;
+}
+
+async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as unknown;
+}
+
+async function fetchApi(path: string): Promise<unknown> {
+  try {
+    return await fetchJson(resolveUrl(path), 15000);
+  } catch (err) {
+    // Page served off the phone (LAN / GitHub Pages copy): retry via the public host once.
+    if (!baseState.override && typeof location !== "undefined" && location.hostname !== "steam.zhili-he.top") {
+      baseState.override = PHONE_BASE;
+      return await fetchJson(resolveUrl(path), 15000);
+    }
+    throw err;
+  }
+}
+
+function getEntry(path: string): Entry {
+  let e = entries.get(path);
+  if (!e) {
+    e = { state: { data: null, error: null, updatedAt: 0, fetching: false }, timer: null, subs: new Set(), inflight: null };
+    entries.set(path, e);
+  }
+  return e;
+}
+
+function emit(e: Entry) {
+  e.subs.forEach((fn) => fn());
+}
+
+function runFetch(e: Entry, path: string): Promise<void> {
+  if (e.inflight) return e.inflight;
+  e.state = { ...e.state, fetching: true };
+  emit(e);
+  e.inflight = fetchApi(path)
+    .then((data) => {
+      e.state = { data, error: null, updatedAt: Date.now(), fetching: false };
+    })
+    .catch((err) => {
+      e.state = { ...e.state, error: err instanceof Error ? err.message : String(err), fetching: false };
+    })
+    .finally(() => {
+      e.inflight = null;
+      emit(e);
+    });
+  return e.inflight;
+}
+
+export function usePoll<T>(path: string, intervalMs: number): PollState<T> {
+  const entry = getEntry(path);
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      entry.subs.add(cb);
+      if (!entry.timer) entry.timer = setInterval(() => void runFetch(entry, path), intervalMs);
+      if (!entry.inflight && Date.now() - entry.state.updatedAt > intervalMs) void runFetch(entry, path);
+      return () => {
+        entry.subs.delete(cb);
+        if (entry.subs.size === 0 && entry.timer) {
+          clearInterval(entry.timer);
+          entry.timer = null;
+        }
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [path, intervalMs],
+  );
+  const getSnapshot = useCallback(() => entry.state, [entry]);
+  useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return entry.state as PollState<T>;
+}
+
+/** Force-refresh every cached endpoint (header button). */
+/* eslint-disable react-hooks/purity -- click handler, not render code */
+export function refreshAll() {
+  entries.forEach((e, path) => void runFetch(e, path));
+}
+/* eslint-enable react-hooks/purity */
+
+/* Same-origin live dashboard (nginx aliases /app/data/dashboard.json). */
+export function dashboardPath(): string {
+  if (typeof document === "undefined") return "/data/dashboard.json";
+  return new URL("data/dashboard.json", document.baseURI).pathname;
+}
+
+/* ------------------------------------------------------------------ *
+ * Formatting helpers
+ * ------------------------------------------------------------------ */
+
+export function iconUrl(appid: number, hash: string): string {
+  return `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${hash}.jpg`;
+}
+
+export function fmtHours(h: number): string {
+  if (!Number.isFinite(h)) return "—";
+  if (h >= 1000) return `${Math.round(h).toLocaleString()}h`;
+  if (h >= 100) return `${Math.round(h)}h`;
+  return `${h.toFixed(1)}h`;
+}
+
+export function fmtMinutes(m: number): string {
+  if (!Number.isFinite(m) || m <= 0) return "—";
+  if (m < 60) return `${Math.round(m)}m`;
+  const h = Math.floor(m / 60);
+  const min = Math.round(m % 60);
+  return min ? `${h}h${min}m` : `${h}h`;
+}
+
+export function fmtClock(iso: string | number): string {
+  const d = typeof iso === "number" ? new Date(iso * 1000) : new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" });
+}
+
+export function fmtDate(isoOrTs: string | number): string {
+  const d = typeof isoOrTs === "number" ? new Date(isoOrTs * 1000) : new Date(isoOrTs);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit", timeZone: "Asia/Singapore" });
+}
+
+export function fmtAgo(iso: string): string {
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return "—";
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return `${s}s 前`;
+  if (s < 3600) return `${Math.floor(s / 60)}m 前`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h 前`;
+  return `${Math.floor(s / 86400)}d 前`;
+}
+
+export function fmtUptime(sec: number): string {
+  if (!Number.isFinite(sec)) return "—";
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h${m}m` : `${m}m`;
+}
+
+export const WD_LABELS = ["日", "一", "二", "三", "四", "五", "六"];
