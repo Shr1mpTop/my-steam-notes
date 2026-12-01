@@ -30,7 +30,8 @@ function gameKey(seg: PresenceSegment) {
 }
 
 function segColor(seg: PresenceSegment) {
-  return `hsl(${hashHue(gameKey(seg))} 68% 58%)`;
+  // muted saturation so segments stay calm on both the light PULSE theme and the dark nebula
+  return `hsl(${hashHue(gameKey(seg))} 55% 62%)`;
 }
 
 function mergeSegments(segments: PresenceSegment[]): PresenceSegment[] {
