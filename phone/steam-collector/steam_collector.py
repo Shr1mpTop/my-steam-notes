@@ -500,6 +500,29 @@ def poll_friends_and_self():
     return self_p
 
 
+SQL_PREV_BASELINE = """
+    SELECT s.appid, s.playtime_forever
+    FROM daily_snapshots s
+    JOIN (SELECT appid, MAX(date) AS d FROM daily_snapshots WHERE date < ? GROUP BY appid) m
+      ON m.appid = s.appid AND m.d = s.date
+"""
+
+
+def load_prev_baseline(today):
+    """Per-appid baseline: each game's most recent snapshot strictly before `today`.
+
+    Why NOT "all rows of the last snapshot day": the collector only writes a
+    snapshot row when a game's playtime_forever changed that day, so after any
+    outage the last day holds just a handful of games. Taking that day as the
+    baseline makes every game missing from it compute
+    `playtime_forever - 0` = LIFETIME minutes recorded as one day's play
+    (2026-11-30: 807h, 2026-12-01: 3285h — see ops log). Looking back per
+    appid gives each game its own last-known value instead.
+    """
+    return {r["appid"]: r["playtime_forever"] or 0
+            for r in execute(SQL_PREV_BASELINE, [today])}
+
+
 def sync_playtime():
     """Owned games + recent sessions, intraday-refreshable daily snapshots.
 
@@ -519,13 +542,8 @@ def sync_playtime():
 
     full = STATE["last_full_day"] != today
     if full:
-        # new day (or first run): baseline = last snapshot day before today
-        prev_rows = execute(
-            """SELECT appid, playtime_forever FROM daily_snapshots
-               WHERE date = (SELECT MAX(date) FROM daily_snapshots WHERE date < ?)""",
-            [today],
-        )
-        STATE["prev_map"] = {r["appid"]: r["playtime_forever"] or 0 for r in prev_rows}
+        # new day (or first run): baseline = each game's last snapshot before today
+        STATE["prev_map"] = load_prev_baseline(today)
         targets = games
         log(f"[playtime] full sync ({len(games)} games), baseline games={len(STATE['prev_map'])}")
     else:
@@ -541,9 +559,20 @@ def sync_playtime():
     ]
     execute_many(SQL_OWNED_UPSERT, owned_args)
 
+    today_start = int(datetime.now(TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+    def _daily(g):
+        pt = g.get("playtime_forever", 0)
+        base = STATE["prev_map"].get(g["appid"])
+        if base is not None:
+            return max(0, pt - base)
+        # No snapshot ever seen for this game. If it was last played before
+        # today, those minutes belong to the (unobserved) past, not to today.
+        last = g.get("rtime_last_played", 0) or 0
+        return pt if last >= today_start else 0
+
     snapshot_args = [
-        [today, g["appid"], g["name"], g.get("playtime_forever", 0),
-         max(0, g.get("playtime_forever", 0) - STATE["prev_map"].get(g["appid"], 0))]
+        [today, g["appid"], g["name"], g.get("playtime_forever", 0), _daily(g)]
         for g in targets
     ]
     execute_many(SQL_SNAPSHOT_UPSERT, snapshot_args)
@@ -925,14 +954,10 @@ def main():
         pt_rows = execute("SELECT appid, playtime_forever FROM owned_games")
         STATE["pt_map"] = {r["appid"]: r["playtime_forever"] or 0 for r in pt_rows}
         today = datetime.now(TZ).strftime("%Y-%m-%d")
-        prev_rows = execute(
-            """SELECT appid, playtime_forever FROM daily_snapshots
-               WHERE date = (SELECT MAX(date) FROM daily_snapshots WHERE date < ?)""",
-            [today],
-        )
-        STATE["prev_map"] = {r["appid"]: r["playtime_forever"] or 0 for r in prev_rows}
+        STATE["prev_map"] = load_prev_baseline(today)
         STATE["last_full_day"] = today  # avoid a wasteful full upsert right at startup
-        log(f"[init] warm start: {len(STATE['friend_ids'])} friends, {len(STATE['pt_map'])} owned games")
+        log(f"[init] warm start: {len(STATE['friend_ids'])} friends, {len(STATE['pt_map'])} owned games, "
+            f"baseline {len(STATE['prev_map'])} games")
     except Exception as exc:
         log(f"[init] warm start partial failure (will self-heal): {exc}")
         STATE["last_full_day"] = ""  # force full sync on first playtime tick
