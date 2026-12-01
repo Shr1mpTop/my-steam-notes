@@ -19,13 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
 
@@ -42,5 +42,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
-      - id: deployment
+
+      # the Pages artifact API flakes out intermittently ("No artifacts named
+      # github-pages were found") — cool down and retry once before failing
+      - name: Deploy to GitHub Pages (attempt 1)
+        id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Cool down before retry
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 25
+
+      - name: Deploy to GitHub Pages (retry)
+        id: deployment
+        if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
