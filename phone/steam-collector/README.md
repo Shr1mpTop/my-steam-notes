@@ -31,6 +31,12 @@ GitHub Pages 看板 https://shr1mptop.github.io/my-steam-notes/  ←— 页面�
 > 2026-11-17 追加**第二站**：`steam.zhili-he.top` = 手机 nginx **:8082** 矩阵终端站
 > （`web/terminal/index.html` 单文件零依赖），数据经 `api_server.py`（**:8083**，supervisord
 > `steam-api`）读**同一个** steam.db；与 Pages 站并列，同源不同形态（《运维手册》§13.122）。
+>
+> 2026-12-01 **/app/ 大改重构为 STEAM·PULSE**：`web/app.html`（React 多入口，`npm run build:app`），
+> 手机分区块数据面板，直接消费 35 个 `/api/*` 端点（此前 /app/ 只是 Pages 星云仪表盘的克隆，
+> 从未用过这批 API）。8 组区块：实况/好友(下钻抽屉)/时段(含 presence 时间线)/热力(7×24)/
+> 榜单/共玩/游戏库/动态。部署走 `deploy-showcase.ps1`（只发 app.html → /app/index.html +
+> assets，装完自带 curl 自检）；终端站 `/` 不受影响。
 
 ## 手机侧布局（Debian proot 内）
 
