@@ -37,6 +37,32 @@ export interface MeResp {
   two_week_hours: number;
 }
 
+export interface SelfPoll {
+  timestamp: string;
+  personastate: number;
+  gameextrainfo: string;
+  gameid: string;
+}
+
+export interface PollsResp {
+  updated_at: string;
+  polls: SelfPoll[];
+}
+
+export interface FriendPoll {
+  steamid: string;
+  personaname: string;
+  personastate: number;
+  gameextrainfo: string;
+  gameid: string;
+  timestamp: string;
+}
+
+export interface FriendPollsResp {
+  updated_at: string;
+  friend_polls: FriendPoll[];
+}
+
 export interface FriendRow {
   steamid: string;
   personaname: string;

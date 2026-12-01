@@ -8,69 +8,89 @@ function stateOf(f: { personastate: number; gameextrainfo: string }): "playing" 
   return f.personastate > 0 ? "online" : "offline";
 }
 
-/* ---------------- 实况 LIVE ---------------- */
+/* ---------------- 实况 LIVE（可复用件：首页克隆同一份轮询缓存） ---------------- */
 
-export function LiveTab({ dash }: { dash: DashboardData | null }) {
+/** 我的实况卡。 */
+export function MeHero({ dash }: { dash: DashboardData | null }) {
   const me = usePoll<MeResp>("/api/me", 20000);
   const friends = usePoll<FriendsResp>("/api/friends", 45000);
-
+  const pres = me.data?.latest_presence;
+  const inGame = pres?.gameextrainfo || "";
   const player = dash?.player;
+  const rows = friends.data?.friends ?? [];
+  const activeCount = rows.filter((f) => stateOf(f) !== "offline").length;
+
+  return (
+    <Card className="me-hero">
+      <div className="me-id">
+        {player?.avatarfull ? <img className="me-avatar" src={player.avatarfull} alt="" /> : null}
+        <div className="me-who">
+          <div className="me-name">
+            {player?.personaname || "—"}
+            {player?.level ? <span className="me-lvl">LV {player.level}</span> : null}
+          </div>
+          <div className={`me-state${inGame ? " is-playing" : ""}`}>
+            <StateDot state={inGame ? "playing" : pres && pres.personastate > 0 ? "online" : "offline"} />
+            {inGame ? `正在玩 ${inGame}` : pres && pres.personastate > 0 ? "在线未游戏" : "离线"}
+            {pres ? <span className="me-polltime"> · {fmtAgo(pres.timestamp)}</span> : null}
+          </div>
+        </div>
+      </div>
+      <div className="stat-grid">
+        <Stat label="游戏库" value={me.data ? me.data.library_games : "—"} />
+        <Stat label="总时长" value={me.data ? fmtHours(me.data.total_hours) : "—"} tone="mint" />
+        <Stat label="两周" value={me.data ? fmtHours(me.data.two_week_hours) : "—"} tone="ice" />
+        <Stat label="在场好友" value={friends.data ? `${activeCount}/${friends.data.count}` : "—"} />
+      </div>
+      {me.error && <ErrorNote error={me.error} />}
+    </Card>
+  );
+}
+
+/** 好友实况：正在游戏横滑卡 + 在线 chips。 */
+export function PlayingNow({ title = "好友实况" }: { title?: string }) {
+  const friends = usePoll<FriendsResp>("/api/friends", 45000);
   const rows = friends.data?.friends ?? [];
   const playing = rows.filter((f) => stateOf(f) === "playing");
   const online = rows.filter((f) => stateOf(f) === "online");
 
-  const pres = me.data?.latest_presence;
-  const inGame = pres?.gameextrainfo || "";
-
   return (
-    <div className="tab-body">
-      <Card className="me-hero">
-        <div className="me-id">
-          {player?.avatarfull ? <img className="me-avatar" src={player.avatarfull} alt="" /> : null}
-          <div className="me-who">
-            <div className="me-name">
-              {player?.personaname || "—"}
-              {player?.level ? <span className="me-lvl">LV {player.level}</span> : null}
-            </div>
-            <div className={`me-state${inGame ? " is-playing" : ""}`}>
-              <StateDot state={inGame ? "playing" : pres && pres.personastate > 0 ? "online" : "offline"} />
-              {inGame ? `正在玩 ${inGame}` : pres && pres.personastate > 0 ? "在线未游戏" : "离线"}
-              {pres ? <span className="me-polltime"> · {fmtAgo(pres.timestamp)}</span> : null}
-            </div>
+    <SectionCard kicker="LIVE" title={title} meta={<span className="live-pill">45s 刷新</span>}>
+      {friends.error && <ErrorNote error={friends.error} />}
+      {playing.length === 0 && !friends.error && <Empty>此刻好友群里一片安静</Empty>}
+      <div className="now-scroller">
+        {playing.map((f) => (
+          <div className="now-card" key={f.steamid}>
+            <img className="now-avatar" src={f.avatarfull} alt="" loading="lazy" />
+            <div className="now-name">{f.personaname}</div>
+            <div className="now-game">{f.gameextrainfo}</div>
           </div>
-        </div>
-        <div className="stat-grid">
-          <Stat label="游戏库" value={me.data ? me.data.library_games : "—"} />
-          <Stat label="总时长" value={me.data ? fmtHours(me.data.total_hours) : "—"} tone="mint" />
-          <Stat label="两周" value={me.data ? fmtHours(me.data.two_week_hours) : "—"} tone="ice" />
-          <Stat label="在线好友" value={friends.data ? `${playing.length + online.length}/${friends.data.count}` : "—"} />
-        </div>
-        {me.error && <ErrorNote error={me.error} />}
-      </Card>
-
-      <SectionCard kicker="LIVE" title="正在游戏" meta={<span className="live-pill">15-45s 刷新</span>}>
-        {friends.error && <ErrorNote error={friends.error} />}
-        {playing.length === 0 && !friends.error && <Empty>此刻好友群里一片安静</Empty>}
-        <div className="now-scroller">
-          {playing.map((f) => (
-            <div className="now-card" key={f.steamid}>
-              <img className="now-avatar" src={f.avatarfull} alt="" loading="lazy" />
-              <div className="now-name">{f.personaname}</div>
-              <div className="now-game">{f.gameextrainfo}</div>
-            </div>
+        ))}
+      </div>
+      {online.length > 0 && (
+        <div className="online-chips">
+          {online.map((f) => (
+            <span className="ochip" key={f.steamid}>
+              <StateDot state="online" />
+              {f.personaname}
+            </span>
           ))}
         </div>
-        {online.length > 0 && (
-          <div className="online-chips">
-            {online.map((f) => (
-              <span className="ochip" key={f.steamid}>
-                <StateDot state="online" />
-                {f.personaname}
-              </span>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+      )}
+      {(playing.length > 0 || online.length > 0) && (
+        <div className="pfoot-note">
+          游戏中 {playing.length} · 在线 {online.length} · 共 {friends.data?.count ?? "—"} 位好友
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+export function LiveTab({ dash }: { dash: DashboardData | null }) {
+  return (
+    <div className="tab-body">
+      <MeHero dash={dash} />
+      <PlayingNow title="正在游戏" />
     </div>
   );
 }

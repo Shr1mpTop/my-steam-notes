@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LocaleProvider } from "../i18n";
 import { dashboardPath, fmtAgo, fmtUptime, refreshAll, usePoll, type StatusResp } from "./api";
 import type { DashboardData } from "../types";
-import { LiveTab } from "./sections-live";
-import { FriendsTab } from "./sections-live";
+import { HomeTab } from "./sections-home";
+import { LiveTab, FriendsTab } from "./sections-live";
 import { RhythmTab } from "./sections-time";
 import { HeatTab } from "./sections-time";
 import { RanksTab, SharedTab, LibraryTab, NewsTab } from "./sections-data";
 
 const TABS = [
+  { key: "home", label: "首页" },
   { key: "live", label: "实况" },
   { key: "friends", label: "好友" },
   { key: "rhythm", label: "时段" },
@@ -21,28 +22,11 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-function readTab(): TabKey {
-  try {
-    const saved = localStorage.getItem("pulse-tab") as TabKey | null;
-    if (saved && TABS.some((t) => t.key === saved)) return saved;
-  } catch {
-    /* private mode */
-  }
-  return "live";
-}
-
 export function PulseApp() {
-  const [tab, setTab] = useState<TabKey>(readTab);
+  // 首页永远是着陆页：动态实况克隆到这里展示，历史数据留在后面的分页里
+  const [tab, setTab] = useState<TabKey>("home");
   const status = usePoll<StatusResp>("/api/status", 20000);
   const dash = usePoll<DashboardData>(dashboardPath(), 60_000);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("pulse-tab", tab);
-    } catch {
-      /* ignore */
-    }
-  }, [tab]);
 
   const col = status.data?.collector;
   const alive = !!status.data && !status.error;
@@ -95,6 +79,7 @@ export function PulseApp() {
         </nav>
 
         <main className="pmain">
+          {tab === "home" && <HomeTab dash={dash.data} />}
           {tab === "live" && <LiveTab dash={dash.data} />}
           {tab === "friends" && <FriendsTab />}
           {tab === "rhythm" && <RhythmTab dash={dash.data} />}

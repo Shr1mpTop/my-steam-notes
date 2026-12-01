@@ -655,6 +655,41 @@ body {
 }
 .presence-row .presence-total { font-family: var(--mono); font-size: 10.5px; color: var(--txt-2); text-align: right; }
 
+/* ---------------- poll feed (首页实时游波动) ---------------- */
+
+.pf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card-2);
+  border-radius: 11px;
+  padding: 7px 10px;
+}
+.pf-row.is-self { outline: 1px solid rgba(94, 234, 212, 0.3); background: rgba(94, 234, 212, 0.06); }
+.pf-time { color: var(--txt-3); font-family: var(--mono); font-size: 11px; flex: none; min-width: 38px; }
+.pf-who {
+  flex: none;
+  max-width: 132px;
+  font-size: 12.5px;
+  font-weight: 640;
+  color: var(--txt-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-row.is-self .pf-who { color: var(--mint); }
+.pf-game {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: var(--txt);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------------- responsive ---------------- */
 
 @media (min-width: 720px) {
