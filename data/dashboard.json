@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-01T11:25:27.897995+08:00",
+  "updated_at": "2026-12-01T11:55:36.448558+08:00",
   "player": {
-    "personaname": "她饮茅台多了",
-    "online": true,
+    "personaname": "俊林叔叔阳具店",
+    "online": false,
     "currently_playing": "",
     "level": 30,
-    "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg"
+    "avatarfull": ""
   },
   "milestone": {
     "total_hours": 6140.2,
@@ -6309,15 +6309,15 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-11-24T11:25:28.019518+08:00",
-    "window_end": "2026-12-01T11:25:28.019518+08:00",
+    "window_start": "2026-11-24T11:55:36.746336+08:00",
+    "window_end": "2026-12-01T11:55:36.746336+08:00",
     "members": [
       {
         "id": "self",
         "steamid": "76561198367786896",
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
-        "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
+        "profileurl": "",
         "is_self": true,
         "last_seen_at": "2026-12-01T11:25:25.164339+08:00",
         "current": {
@@ -6635,7 +6635,7 @@
           },
           {
             "start": "2026-12-01T11:25:25.169950+08:00",
-            "end": "2026-12-01T11:25:28.019518+08:00",
+            "end": "2026-12-01T11:40:25.169950+08:00",
             "status": "playing",
             "game": "Realm of Ink",
             "gameid": "2597080"
@@ -8887,21 +8887,21 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-01T11:25:28.041554+08:00",
+    "updated_at": "2026-12-01T11:55:36.789988+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
       {
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
         "hours": 6140.2,
         "is_self": true
       }
     ],
     "leaderboard_2weeks": [
       {
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
         "hours": 33.3,
         "is_self": true
       }
