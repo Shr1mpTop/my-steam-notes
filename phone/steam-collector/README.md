@@ -93,7 +93,7 @@ steam_level / game_news_updates。build_dashboard.py 读本地库生成的 JSON 
 |---|---|
 | GitHub Actions poll_status.yml（30min 轮询） | **已在 GitHub 侧手动禁用（disabled_manually）**，保留 workflow_dispatch。⚠️ 本地 `retire-workflows` 分支里「删 schedule」的改动**从未推送**（推送凭据缺 workflow scope），别按「schedule 已删」去排查 |
 | GitHub Actions daily_sync.yml（每日全量） | **disabled_manually**（同上），每日全量由手机 cron 01:17 接棒 |
-| GitHub Actions deploy.yml（Pages 部署） | 保留：push 即部署。**2026-11-18 深夜起 `data/dashboard.json` 主要由 PC 计划任务 `SteamNotebookCollector`（每 30min，`scripts\steam-collector-task.ps1`）生成推 main**，为页面 fallback 快照——Pages 数据卡住先查这个 PC 任务，不是查手机（§13.126） |
+| GitHub Actions deploy.yml（Pages 部署） | 保留：push 即部署。**2026-11-18 深夜起 `data/dashboard.json` 主要由 PC 计划任务 `SteamNotebookCollector`（每 30min，`scripts\steam-collector-task.ps1`）生成推 main**，为页面 fallback 快照——Pages 数据卡住先查这个 PC 任务，不是查手机（§13.126）。**2026-12-01 起 workflow 已加固**：checkout@v5/setup-node@v5(Node22) + pages actions 升到 Node24 线（configure-pages v6 / deploy-pages v5 / upload-pages-artifact v5）→ 部署 annotations 清零；deploy-pages 加 attempt1→冷却 25s→retry（artifact 元数据 API 间歇抖动曾导致约一半 run 失败） |
 | Turso 云库 | 冷存档（迁移后不再写入；密钥仍在 .env 供迁移脚本使用） |
 
 ## 备份
@@ -107,6 +107,7 @@ TIP: 迁移脚本可随时重跑（--force 重建），但采集器上线后重�
 
 ## 踩坑备忘
 
+- **GitHub 推送凭据（2026-12-01 定稿）**：系统 GCM 里是**无 `workflow` scope 的 OAuth token**，任何触碰 `.github/workflows/*` 的提交都被 `refusing to allow an OAuth App to create or update workflow` 拒收——曾导致 collector 的数据提交一并卡死。解法：fine-grained PAT（**Contents + Workflows 均 Read and write**，38 仓）存在 `.git/creds-pat`（格式 `https://Shr1mpTop:<token>@github.com`，在 .git/ 内永不被追踪），`steam-collector-task.ps1` 读它拼成 URL-embedded 凭据推/拉。⚠️ GCM 作为**系统级** helper 先于任何 local helper 被查询，`-c credential.helper=` 清链在 Task Scheduler 下**不确定**（实证时而 gho_ 时而空），别再用那招；也别改全局凭据（stockbot/rsm 等仓库共用）。注意 fine-grained PAT 的 "admin" 是账号角色不是 token 权限，`Contents` 默认 Read-only 要手动改。
 - **铁律（2026-11-18）：一切运行时文件/库/暂存禁止放 /sdcard**——HyperOS 重启会收回
   Termux 存储权限（stockbot 11-17 全线趴窝实证）。暂存用 Termux $PREFIX/tmp
   （=proot /tmp），部署/库全在 proot rootfs。/sdcard 只允许冷备份。
