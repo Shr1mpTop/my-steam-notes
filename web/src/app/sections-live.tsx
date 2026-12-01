@@ -22,7 +22,7 @@ export function MeHero({ dash }: { dash: DashboardData | null }) {
   const activeCount = rows.filter((f) => stateOf(f) !== "offline").length;
 
   return (
-    <Card className="me-hero">
+    <Card className={`me-hero${inGame ? " me-hero--playing" : ""}`}>
       <div className="me-id">
         {player?.avatarfull ? <img className="me-avatar" src={player.avatarfull} alt="" /> : null}
         <div className="me-who">
@@ -56,7 +56,7 @@ export function PlayingNow({ title = "好友实况" }: { title?: string }) {
   const online = rows.filter((f) => stateOf(f) === "online");
 
   return (
-    <SectionCard kicker="LIVE" title={title} meta={<span className="live-pill">45s 刷新</span>}>
+    <SectionCard kicker="LIVE" title={title} className="pcard-tone-ice pcard-accent" meta={<span className="live-pill">45s 刷新</span>}>
       {friends.error && <ErrorNote error={friends.error} />}
       {playing.length === 0 && !friends.error && <Empty>此刻好友群里一片安静</Empty>}
       <div className="now-scroller">

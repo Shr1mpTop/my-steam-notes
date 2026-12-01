@@ -12,15 +12,18 @@ export function SectionCard({
   kicker,
   title,
   meta,
+  className = "",
   children,
 }: {
   kicker: string;
   title?: string;
   meta?: ReactNode;
+  /** visual variant: pcard-dark (ink), pcard-tone-violet / -ice / -amber / -mint, pcard-accent (left bar) */
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="pcard">
+    <section className={`pcard${className ? ` ${className}` : ""}`}>
       <div className="psec-head">
         <div>
           <div className="pkicker">{kicker}</div>

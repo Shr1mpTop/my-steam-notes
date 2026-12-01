@@ -157,11 +157,14 @@ export interface GameRow {
   hours: number;
   rtime_last_played: number;
   img_icon_url: string;
+  header_image?: string | null;
+  genres?: string[];
 }
 
 export interface GamesResp {
   updated_at: string;
   count: number;
+  owned: number;
   games: GameRow[];
 }
 
@@ -320,6 +323,13 @@ export interface PlayDailyResp {
   end: string;
   days: number;
   daily: { d: string; hours: number; games: number; top_game: string | null }[];
+  summary?: {
+    avg_7d: number;
+    avg_30d: number;
+    current_streak: number;
+    longest_streak: number;
+    best_day: { d: string; hours: number; games: number; top_game: string | null } | null;
+  };
 }
 
 export interface PlayRhythmResp {

@@ -74,7 +74,7 @@ export function HomeTab({ dash }: { dash: DashboardData | null }) {
         <MeHero dash={dash} />
       </Reveal>
       <Reveal delay={120}>
-        <SectionCard kicker="TODAY" title="今日概览" meta={<span className="pmeta">{friendDay.data?.date ?? ""}</span>}>
+        <SectionCard kicker="TODAY" title="今日概览" className="pcard-tone-mint pcard-accent" meta={<span className="pmeta">{friendDay.data?.date ?? ""}</span>}>
           <div className="stat-grid stat-grid-3">
             <Stat label="游戏中" value={friends.data ? <CountUp value={playing} /> : <Skeleton rows={1} />} tone="mint" />
             <Stat label="在线" value={friends.data ? <CountUp value={online} /> : <Skeleton rows={1} />} tone="ice" />
@@ -117,7 +117,7 @@ export function PollFeed({ limit = 16 }: { limit?: number }) {
   const feed = events.slice(0, limit);
 
   return (
-    <SectionCard kicker="MONITOR" title="实时游波动" meta={<span className="live-pill">30s 刷新</span>}>
+    <SectionCard kicker="MONITOR" title="实时游波动" className="pcard-accent" meta={<span className="live-pill">30s 刷新</span>}>
       {feed.length === 0 && loading && <Skeleton rows={4} />}
       {feed.length === 0 && !loading && !error && <Empty>暂无游戏事件 · 轮询流等待中</Empty>}
       <div className="flist">

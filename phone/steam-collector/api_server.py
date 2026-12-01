@@ -10,7 +10,7 @@ API surface so the terminal UI can bombard itself with data:
   GET /api/friend/<steamid>  one friend: meta + top games
   GET /api/leaderboards      total/2-week ranking (me + public friends)
   GET /api/shared?limit=N    shared games (my hours vs friends' hours)
-  GET /api/games?limit=N     my owned games by hours
+  GET /api/games?limit=N     my owned games by hours (default 500; `owned` = full count)
   GET /api/polls?limit=N     recent self status polls
   GET /api/friend-polls?limit=N  recent friend poll rows
   GET /api/friend-day        today per friend: game + first/last span (~minutes)
@@ -225,12 +225,20 @@ def shared(limit):
 
 def games(limit):
     rows = q("""
-        SELECT appid, name, playtime_forever, rtime_last_played, img_icon_url
-        FROM owned_games ORDER BY playtime_forever DESC LIMIT ?
+        SELECT o.appid, o.name, o.playtime_forever, o.rtime_last_played, o.img_icon_url,
+               d.header_image, d.genres
+        FROM owned_games o LEFT JOIN game_details d ON d.appid = o.appid
+        ORDER BY o.playtime_forever DESC LIMIT ?
     """, (limit,))
     for r in rows:
         r["hours"] = round((r["playtime_forever"] or 0) / 60.0, 1)
-    return {"updated_at": now_iso(), "count": len(rows), "games": rows}
+        try:
+            g = json.loads(r["genres"]) if r["genres"] else []
+        except (TypeError, ValueError):
+            g = []
+        r["genres"] = [x for x in g if x not in ("Free To Play", "Early Access")][:3]
+    owned = q("SELECT COUNT(*) AS n FROM owned_games")[0]["n"]
+    return {"updated_at": now_iso(), "count": len(rows), "owned": owned, "games": rows}
 
 
 def recent_two_week():
@@ -1013,7 +1021,7 @@ class Handler(BaseHTTPRequestHandler):
             u = urlparse(self.path)
             path = u.path.rstrip("/") or "/"
             qs = parse_qs(u.query)
-            limit = min(int((qs.get("limit") or ["100"])[0]), 2000)
+            limit = min(int((qs.get("limit") or ["500"])[0]), 2000)
 
             if path == "/api/status":
                 self.send_json(200, status())
