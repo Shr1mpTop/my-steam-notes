@@ -83,6 +83,11 @@ if ($failed) {
 Set-Location $repo
 $proxyArgs = Get-GitProxyArgs
 Log "git proxy: $($proxyArgs[1])"
+# Repo-scoped fine-grained PAT (Contents+Workflows:write) lives in .git/creds-pat.
+# The system GCM helper (OAuth, no workflow scope) is queried first otherwise,
+# so reset the helper chain per-invocation; global config & other repos untouched.
+$patArgs = @('-c', 'credential.helper=', '-c', "credential.helper=store --file=$repo\.git\creds-pat")
+if (-not (Test-Path "$repo\.git\creds-pat")) { $patArgs = @() }
 git add data/dashboard.json 2>&1 | Out-Null
 $staged = git diff --cached --name-only
 if ($staged -match "dashboard") {
@@ -90,9 +95,9 @@ if ($staged -match "dashboard") {
     # self-heal non-fast-forward: rebase onto origin/main before pushing;
     # autoStash keeps remaining unrelated dirty files (parallel edits) untouched.
     # Commit first so failed network runs keep the data safe locally.
-    git @proxyArgs -c rebase.autoStash=true pull --rebase origin main 2>&1 | Out-Null
+    git @proxyArgs @patArgs -c rebase.autoStash=true pull --rebase origin main 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Log "pull --rebase FAILED :: commit kept local, retry next run"; exit 1 }
-    $pushOut = git @proxyArgs push origin main 2>&1
+    $pushOut = git @proxyArgs @patArgs push origin main 2>&1
     if ($LASTEXITCODE -eq 0) {
         Log "pushed OK"
     } else {
