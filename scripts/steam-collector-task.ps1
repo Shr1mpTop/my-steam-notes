@@ -83,11 +83,19 @@ if ($failed) {
 Set-Location $repo
 $proxyArgs = Get-GitProxyArgs
 Log "git proxy: $($proxyArgs[1])"
-# Repo-scoped fine-grained PAT (Contents+Workflows:write) lives in .git/creds-pat.
-# The system GCM helper (OAuth, no workflow scope) is queried first otherwise,
-# so reset the helper chain per-invocation; global config & other repos untouched.
-$patArgs = @('-c', 'credential.helper=', '-c', "credential.helper=store --file=$repo\.git\creds-pat")
-if (-not (Test-Path "$repo\.git\creds-pat")) { $patArgs = @() }
+# Repo-scoped fine-grained PAT (Contents+Workflows:write) lives in .git/creds-pat
+# as "https://Shr1mpTop:<token>@github.com". The system GCM helper holds an OAuth
+# token WITHOUT workflow scope, is queried before any local helper, and the -c
+# chain reset proved non-deterministic under Task Scheduler — so push/pull with
+# the credential embedded in the URL for THIS repo only. Global config and every
+# other repository keep using GCM untouched.
+$patUrl = $null
+$patFile = "$repo\.git\creds-pat"
+if (Test-Path $patFile) {
+    $cred = (Get-Content $patFile -TotalCount 1).Trim()
+    if ($cred -match '^https://([^@]+)@github\.com') { $patUrl = "https://$($Matches[1])@github.com/Shr1mpTop/my-steam-notes.git" }
+}
+if ($patUrl) { Log "git auth: repo PAT" } else { Log "git auth: GCM (OAuth, no workflow scope)" }
 git add data/dashboard.json 2>&1 | Out-Null
 $staged = git diff --cached --name-only
 if ($staged -match "dashboard") {
@@ -95,9 +103,10 @@ if ($staged -match "dashboard") {
     # self-heal non-fast-forward: rebase onto origin/main before pushing;
     # autoStash keeps remaining unrelated dirty files (parallel edits) untouched.
     # Commit first so failed network runs keep the data safe locally.
-    git @proxyArgs @patArgs -c rebase.autoStash=true pull --rebase origin main 2>&1 | Out-Null
+    $remote = if ($patUrl) { $patUrl } else { 'origin' }
+    git @proxyArgs -c rebase.autoStash=true pull --rebase $remote main 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Log "pull --rebase FAILED :: commit kept local, retry next run"; exit 1 }
-    $pushOut = git @proxyArgs @patArgs push origin main 2>&1
+    $pushOut = git @proxyArgs push $remote main 2>&1
     if ($LASTEXITCODE -eq 0) {
         Log "pushed OK"
     } else {
