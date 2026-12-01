@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { fmtAgo, fmtDate, fmtHours, usePoll, type FriendDetailResp, type FriendRow, type FriendsResp, type MeResp } from "./api";
 import { Card, Empty, ErrorNote, SectionCard, Stat, StateDot } from "./ui";
+import { CountUp } from "./motion";
 import type { DashboardData } from "../types";
 
 function stateOf(f: { personastate: number; gameextrainfo: string }): "playing" | "online" | "offline" {
@@ -37,9 +38,9 @@ export function MeHero({ dash }: { dash: DashboardData | null }) {
         </div>
       </div>
       <div className="stat-grid">
-        <Stat label="游戏库" value={me.data ? me.data.library_games : "—"} />
-        <Stat label="总时长" value={me.data ? fmtHours(me.data.total_hours) : "—"} tone="mint" />
-        <Stat label="两周" value={me.data ? fmtHours(me.data.two_week_hours) : "—"} tone="ice" />
+        <Stat label="游戏库" value={me.data ? <CountUp value={me.data.library_games} /> : "—"} />
+        <Stat label="总时长" value={me.data ? <CountUp value={me.data.total_hours} format={(n) => `${n.toFixed(1)}h`} /> : "—"} tone="mint" />
+        <Stat label="两周" value={me.data ? <CountUp value={me.data.two_week_hours} format={(n) => `${n.toFixed(1)}h`} /> : "—"} tone="ice" />
         <Stat label="在场好友" value={friends.data ? `${activeCount}/${friends.data.count}` : "—"} />
       </div>
       {me.error && <ErrorNote error={me.error} />}

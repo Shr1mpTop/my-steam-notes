@@ -6,6 +6,11 @@
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $mssh = 'C:\Users\Gigg1ty\mi-ai\mssh.py'
+# python isn't on PATH in every shell; resolve it once (py launcher -> known install)
+$python = (Get-Command python -ErrorAction SilentlyContinue).Source
+if (-not $python) { $python = (Get-Command python3 -ErrorAction SilentlyContinue).Source }
+if (-not $python) { $python = 'C:\Users\Gigg1ty\AppData\Local\Programs\Python\Python314\python.exe' }
+if (-not ($python -like '*.exe') -or -not (Test-Path $python)) { $python = 'py' }
 
 # 1) build the /app/ bundle (multi-entry vite build; only app.html + assets are shipped)
 Push-Location (Join-Path $repoRoot 'web')
@@ -23,9 +28,9 @@ if (Test-Path $tarLocal) { Remove-Item $tarLocal -Force }
 tar -czf $tarLocal -C (Join-Path $repoRoot 'web') dist-app
 tar -czf (Join-Path $env:TEMP 'steam-terminal.tgz') -C (Join-Path $repoRoot 'phone\steam-collector') terminal-index.html
 Write-Host "packed dist-app $((Get-Item $tarLocal).Length) bytes"
-python $mssh --put $tarLocal /data/data/com.termux/files/usr/tmp/steam-showcase.tgz
-python $mssh --put (Join-Path $env:TEMP 'steam-terminal.tgz') /data/data/com.termux/files/usr/tmp/steam-terminal.tgz
-python $mssh --put (Join-Path $repoRoot 'phone\steam-collector\terminal-index.html') /data/data/com.termux/files/usr/tmp/terminal-index.html
+& $python $mssh --put $tarLocal /data/data/com.termux/files/usr/tmp/steam-showcase.tgz
+& $python $mssh --put (Join-Path $env:TEMP 'steam-terminal.tgz') /data/data/com.termux/files/usr/tmp/steam-terminal.tgz
+& $python $mssh --put (Join-Path $repoRoot 'phone\steam-collector\terminal-index.html') /data/data/com.termux/files/usr/tmp/terminal-index.html
 
 # 4) install inside proot (staging bound to /tmp via --shared-tmp).
 #    dist-app also contains the Pages index.html entry — ship ONLY app.html
@@ -42,8 +47,8 @@ ls /root/steam-notes/www-app/app | head -5
 $installLocal = Join-Path $env:TEMP 'steam-install-inner.sh'
 # UTF-8 no BOM + LF endings — inner.sh is push-safe without a sed CRLF strip
 [System.IO.File]::WriteAllText($installLocal, ($install -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
-python $mssh --put $installLocal /data/data/com.termux/files/usr/tmp/steam-install-inner.sh
-python $mssh "proot-distro login debian --shared-tmp -- /bin/bash /tmp/steam-install-inner.sh"
-python $mssh "proot-distro login debian --shared-tmp -- curl -s -o /dev/null -w 'local 8082 /app/ http=%{http_code}\n' http://127.0.0.1:8082/app/"
-python $mssh "proot-distro login debian --shared-tmp -- curl -s -o /dev/null -w 'local 8082 /api/me http=%{http_code}\n' http://127.0.0.1:8082/api/me"
+& $python $mssh --put $installLocal /data/data/com.termux/files/usr/tmp/steam-install-inner.sh
+& $python $mssh "proot-distro login debian --shared-tmp -- /bin/bash /tmp/steam-install-inner.sh"
+& $python $mssh "proot-distro login debian --shared-tmp -- curl -s -o /dev/null -w 'local 8082 /app/ http=%{http_code}\n' http://127.0.0.1:8082/app/"
+& $python $mssh "proot-distro login debian --shared-tmp -- curl -s -o /dev/null -w 'local 8082 /api/me http=%{http_code}\n' http://127.0.0.1:8082/api/me"
 Write-Host "deploy-showcase done. Public URL: https://steam.zhili-he.top/app/"

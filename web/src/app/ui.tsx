@@ -83,3 +83,13 @@ export function StateDot({ state }: { state: "playing" | "online" | "offline" })
 export function ErrorNote({ error }: { error: string }) {
   return <div className="perr">加载失败 · {error}</div>;
 }
+
+export function Skeleton({ rows = 3, tall = false }: { rows?: number; tall?: boolean }) {
+  return (
+    <div className="skel-wrap">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={`skel${tall ? " tall" : ""}`} style={{ width: `${100 - i * 14}%` }} />
+      ))}
+    </div>
+  );
+}

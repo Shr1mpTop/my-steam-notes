@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LocaleProvider } from "../i18n";
 import { dashboardPath, fmtAgo, fmtUptime, refreshAll, usePoll, type StatusResp } from "./api";
 import type { DashboardData } from "../types";
@@ -27,6 +27,19 @@ export function PulseApp() {
   const [tab, setTab] = useState<TabKey>("home");
   const status = usePoll<StatusResp>("/api/status", 20000);
   const dash = usePoll<DashboardData>(dashboardPath(), 60_000);
+
+  // sliding tab indicator (measure active pill, spring to it on change)
+  const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({});
+  const [ind, setInd] = useState<{ left: number; width: number } | null>(null);
+  useEffect(() => {
+    const update = () => {
+      const el = tabRefs.current[tab];
+      if (el) setInd({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [tab]);
 
   const col = status.data?.collector;
   const alive = !!status.data && !status.error;
@@ -71,8 +84,16 @@ export function PulseApp() {
         </header>
 
         <nav className="ptabs" aria-label="数据区块">
+          <span className={`tab-ind${ind ? " ready" : ""}`} style={ind ? { transform: `translateX(${ind.left}px)`, width: ind.width } : undefined} />
           {TABS.map((t) => (
-            <button key={t.key} className={`ptab${tab === t.key ? " is-active" : ""}`} onClick={() => setTab(t.key)}>
+            <button
+              key={t.key}
+              ref={(el) => {
+                tabRefs.current[t.key] = el;
+              }}
+              className={`ptab${tab === t.key ? " is-active" : ""}`}
+              onClick={() => setTab(t.key)}
+            >
               {t.label}
             </button>
           ))}
