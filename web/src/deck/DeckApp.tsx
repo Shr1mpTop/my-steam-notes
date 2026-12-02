@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { refreshAll, usePoll, type FriendDetailResp } from "../app/api";
 import { Topbar, MePanel, FriendsNowPanel, FriendDayPanel, PresenceTodayPanel } from "./panels-live";
-import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, PresenceDailyPanel, PollStreamPanel } from "./panels-time";
+import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, WhoPlaysWhenPanel, PresenceDailyPanel, PollStreamPanel } from "./panels-time";
 import { LeaderboardPanel, SharedPanel, AchievePanel, RarePanel, MoversPanel, GenresPanel, PlatformPanel, ValuePanel, LibraryPanel, RecentPanel, ConcurrentPanel, HotWeekPanel } from "./panels-social";
 import { NewsPanel, RecordsPanel, LevelsPanel, CountriesPanel, BansPanel, SweepsPanel, CoplayPanel, TableStatsPanel } from "./panels-world";
 import { Stat, Skeleton, Err, Avatar, Panel } from "./kit";
@@ -53,6 +53,7 @@ export function DeckApp() {
           <ColHead n="02" t="Friends · Live" />
           <FriendsNowPanel onPick={setPick} />
           <FriendHeatPanel />
+          <WhoPlaysWhenPanel />
           <PresenceTodayPanel />
           <FriendDayPanel />
           <PresenceDailyPanel />

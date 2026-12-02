@@ -412,6 +412,24 @@ export interface RecentResp {
   recent: RecentRow[];
 }
 
+export interface FriendHourlyRow {
+  steamid: string;
+  name: string;
+  avatar: string;
+  /** playing minutes per local hour 0..23 over the retained poll window */
+  hours: number[];
+  /** most-played game per hour (null when not playing) */
+  games: (string | null)[];
+  total: number;
+}
+export interface FriendHourlyMatrixResp {
+  updated_at: string;
+  count: number;
+  from: string;
+  to: string;
+  friends: FriendHourlyRow[];
+}
+
 /* ------------------------------------------------------------------ *
  * Poll engine
  * ------------------------------------------------------------------ */

@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   fmtClock,
   usePoll,
   type FriendHeatResp,
+  type FriendHourlyMatrixResp,
+  type FriendHourlyRow,
   type FriendPollsResp,
   type HourlyResp,
   type NightOwlsResp,
@@ -11,12 +13,132 @@ import {
   type PollsResp,
   type PresenceDailyResp,
 } from "../app/api";
-import { Panel, Spark, HourCols, Heat, HBars, Stat, Skeleton, Empty, Err } from "./kit";
+import { Panel, Spark, HourCols, Heat, HBars, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
 import { hours, minutes, WD_LABELS } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * Group 2 — time + heat
  * ------------------------------------------------------------------ */
+
+const HOUR_SHORT = (h: number) => String(h).padStart(2, "0");
+
+/** Who plays what, when: one row per friend × 24 hour cells. Cell shade =
+ *  playing minutes in that hour (retained poll window); hover = top game. */
+export function WhoPlaysWhenPanel() {
+  const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix", 600000);
+  const [open, setOpen] = useState<string | null>(null);
+  const [minTotal, setMinTotal] = useState(0);
+  const rows = useMemo(() => (m.data?.friends ?? []).filter((f) => f.total >= minTotal), [m.data, minTotal]);
+  // global max for shading so rows are comparable
+  const max = Math.max(1, ...rows.flatMap((f) => f.hours));
+  const span = m.data ? `${m.data.from.slice(5, 10)} → ${m.data.to.slice(5, 10)}` : "";
+  return (
+    <Panel
+      title="WHO PLAYS WHEN"
+      sub={`// friend × hour · ${span}`}
+      accent="mint"
+      meta={
+        <span>
+          <span><b>{rows.length}</b>/{m.data?.count ?? "—"} active</span>
+          <span className="seg">
+            {[0, 30, 120].map((t) => (
+              <button key={t} className={minTotal === t ? "on" : ""} onClick={() => setMinTotal(t)}>{t === 0 ? "all" : `≥${minutes(t)}`}</button>
+            ))}
+          </span>
+        </span>
+      }
+    >
+      {m.error && <Err error={m.error} />}
+      {!m.data && !m.error && <Skeleton n={8} h={14} />}
+      {m.data && rows.length === 0 && <Empty>no playing polls in window</Empty>}
+      {m.data && rows.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: "132px repeat(24, minmax(0, 1fr)) 34px", gap: 2, alignItems: "center", fontSize: 9 }}>
+          {/* header */}
+          <span />
+          {Array.from({ length: 24 }, (_, h) => (
+            <span key={h} className="num" style={{ color: "var(--txt-4)", textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
+          ))}
+          <span className="num" style={{ color: "var(--txt-4)", textAlign: "right" }}>min</span>
+          {rows.map((f) => (
+            <FriendHourRow key={f.steamid} f={f} max={max} open={open === f.steamid} onToggle={() => setOpen(open === f.steamid ? null : f.steamid)} />
+          ))}
+        </div>
+      )}
+      {m.data && rows.length > 0 && (
+        <div className="heat-legend" style={{ marginTop: 4 }}>
+          <span>0</span>
+          <i style={{ background: "rgba(61,220,151,0.15)" }} />
+          <i style={{ background: "rgba(61,220,151,0.4)" }} />
+          <i style={{ background: "rgba(61,220,151,0.7)" }} />
+          <i style={{ background: "var(--mint)" }} />
+          <span>{minutes(max)}</span>
+          <span style={{ marginLeft: "auto" }}>hover = top game · click row to expand</span>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function FriendHourRow({ f, max, open, onToggle }: { f: FriendHourlyRow; max: number; open: boolean; onToggle: () => void }) {
+  const peak = f.hours.indexOf(Math.max(...f.hours));
+  // game totals across all hours for the expanded view
+  const gameTotals = useMemo(() => {
+    const acc = new Map<string, number>();
+    f.games.forEach((g, h) => { if (g && f.hours[h] > 0) acc.set(g, (acc.get(g) ?? 0) + f.hours[h]); });
+    return [...acc.entries()].sort((a, b) => b[1] - a[1]);
+  }, [f]);
+  return (
+    <>
+      <div className="row click" style={{ padding: "1px 2px", gap: 5, cursor: "pointer" }} onClick={onToggle} title={f.name}>
+        {Avatar(f.avatar, f.name)}
+        <span className={`ellip${open ? " mint" : ""}`} style={{ flex: 1, fontSize: 10.5, fontWeight: open ? 700 : 500 }}>{f.name}</span>
+      </div>
+      {f.hours.map((v, h) => {
+        const q = v <= 0 ? 0 : v < max * 0.25 ? 1 : v < max * 0.5 ? 2 : v < max * 0.8 ? 3 : 4;
+        const g = f.games[h];
+        return (
+          <span
+            key={h}
+            title={`${f.name} · ${HOUR_SHORT(h)}:00 · ${minutes(v)}${g ? ` · ${g}` : ""}`}
+            style={{
+              display: "block", height: 16, borderRadius: 2, textAlign: "center", lineHeight: "16px",
+              fontFamily: "var(--mono)", fontSize: 8, fontWeight: v >= max * 0.5 ? 700 : 400,
+              background: q === 0 ? "rgba(255,255,255,0.035)" : q === 1 ? "rgba(61,220,151,0.18)" : q === 2 ? "rgba(61,220,151,0.42)" : q === 3 ? "rgba(61,220,151,0.7)" : "var(--mint)",
+              color: q >= 3 ? "#06120c" : v > 0 ? "rgba(230,233,240,0.75)" : "transparent",
+              outline: h === peak && v > 0 ? "1px solid rgba(245,185,66,0.6)" : "none",
+              cursor: g ? "help" : "default",
+            }}
+          >
+            {v >= 60 ? `${Math.round(v / 60)}h` : v > 0 ? v : ""}
+          </span>
+        );
+      })}
+      <span className="num" style={{ fontSize: 9.5, textAlign: "right", color: v2c(f.total) }}>{f.total >= 60 ? `${Math.round(f.total / 60)}h` : f.total}</span>
+      {open && (
+        <div style={{ gridColumn: "1 / -1", padding: "4px 0 6px 20px", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 4 }}>
+          {gameTotals.slice(0, 8).map(([g, n]) => (
+            <div key={g} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 10 }}>
+              <span className="ellip" style={{ flex: 1 }}>{g}</span>
+              <span className="num mint" style={{ fontSize: 9.5 }}>{minutes(n)}</span>
+            </div>
+          ))}
+          {gameTotals.length === 0 && <span className="dim" style={{ fontSize: 10 }}>no game names recorded</span>}
+          <div style={{ gridColumn: "1 / -1", display: "flex", gap: 10, marginTop: 2, fontSize: 9.5 }}>
+            {Array.from({ length: 24 }, (_, h) => f.hours[h] > 0 ? (
+              <span key={h} className="num dim" style={{ display: "inline-flex", gap: 3 }}>
+                <span style={{ color: "var(--mint)" }}>{HOUR_SHORT(h)}</span>{minutes(f.hours[h])}
+              </span>
+            ) : null)}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function v2c(total: number): string {
+  return total >= 300 ? "var(--mint)" : total >= 60 ? "var(--txt-2)" : "var(--txt-3)";
+}
 
 export function MyHistoryPanel() {
   const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000);

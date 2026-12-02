@@ -25,7 +25,7 @@ import { hours, daysAgo } from "./fmt";
 
 export function LeaderboardPanel() {
   const b = usePoll<LeaderboardsResp>("/api/leaderboards", 90000);
-  const [mode, setMode] = useState<"total" | "2w">("total");
+  const [mode, setMode] = useState<"total" | "2w">("2w");
   const rows = (mode === "total" ? b.data?.leaderboard_total : b.data?.leaderboard_2weeks) ?? [];
   const max = Math.max(...rows.map((r) => (mode === "total" ? r.hours : r.two_week_hours)), 1);
   return (
@@ -44,6 +44,7 @@ export function LeaderboardPanel() {
     >
       {b.error && <Err error={b.error} />}
       {!b.data && <Skeleton n={10} />}
+      {b.data && rows.length === 0 && <Empty>no one played in the last 2 weeks</Empty>}
       <table className="tbl">
         <tbody>
           {rows.map((r, i) => {

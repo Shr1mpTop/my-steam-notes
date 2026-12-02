@@ -101,6 +101,14 @@ def now_iso():
     return datetime.now(TZ).isoformat()
 
 
+def iso_days_ago(n):
+    """ISO cutoff for `n` days ago. timestamp columns are ISO TEXT, so compare
+    TEXT-to-TEXT (lexicographic == chronological for this fixed format). The
+    previous `strftime('%s','now','-N days')` yields an INTEGER and in SQLite
+    TEXT > INTEGER is ALWAYS true — i.e. the filter never filtered."""
+    return (datetime.now(TZ) - timedelta(days=n)).isoformat()
+
+
 def status():
     payload = {"updated_at": now_iso(), "db": DB}
     try:
@@ -194,7 +202,58 @@ def leaderboards():
     board.sort(key=lambda x: -x["hours"])
     for i, r in enumerate(board):
         r["rank"] = i + 1
-    return {"updated_at": now_iso(), "count": len(board), "leaderboard_total": board}
+    board_2w = [dict(r) for r in board if (r["two_week_hours"] or 0) > 0]
+    board_2w.sort(key=lambda x: -x["two_week_hours"])
+    for i, r in enumerate(board_2w):
+        r["rank"] = i + 1
+    return {"updated_at": now_iso(), "count": len(board),
+            "leaderboard_total": board, "leaderboard_2weeks": board_2w}
+
+
+def friend_hourly_matrix():
+    """Per-friend × 24h playing minutes over the retained poll window, with the
+    game most played in each hour cell. Powers the "who plays what, when" table.
+    """
+    def build():
+        rows = q("""
+            SELECT fp.steamid,
+                   COALESCE(c.personaname, fr.personaname, fp.steamid) AS name,
+                   COALESCE(c.avatarfull, fr.avatarfull, '') AS avatar,
+                   CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
+                   COUNT(*) AS minutes,
+                   SUM(CASE WHEN fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != '' THEN 1 ELSE 0 END) AS playing
+            FROM friend_status_polls fp
+            LEFT JOIN friends_current c ON c.steamid = fp.steamid
+            LEFT JOIN steam_friends fr ON fr.steamid = fp.steamid
+            GROUP BY fp.steamid, h
+        """)
+        # top game per (friend, hour) among playing polls
+        tops = q("""
+            SELECT fp.steamid, CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
+                   fp.gameextrainfo AS game, COUNT(*) AS n
+            FROM friend_status_polls fp
+            WHERE fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != ''
+            GROUP BY fp.steamid, h, game
+            ORDER BY fp.steamid, h, n DESC
+        """)
+        top: dict[tuple, str] = {}
+        for t in tops:
+            top.setdefault((t["steamid"], t["h"]), t["game"])
+        span = q("SELECT MIN(timestamp) AS a, MAX(timestamp) AS b FROM friend_status_polls")[0]
+        friends: dict[str, dict] = {}
+        for r in rows:
+            f = friends.setdefault(r["steamid"], {"steamid": r["steamid"], "name": r["name"],
+                                                  "avatar": r["avatar"], "hours": [0] * 24,
+                                                  "games": [None] * 24, "total": 0})
+            f["hours"][r["h"]] = r["playing"]          # playing polls ≈ minutes (60s poll)
+            f["total"] += r["playing"]
+            g = top.get((r["steamid"], r["h"]))
+            if g:
+                f["games"][r["h"]] = g
+        out = sorted(friends.values(), key=lambda x: -x["total"])
+        return {"updated_at": now_iso(), "count": len(out),
+                "from": span["a"], "to": span["b"], "friends": out}
+    return cached("friend-hourly-matrix", 600, build)
 
 
 def shared(limit):
@@ -868,29 +927,30 @@ def friend_heat():
     """Friends' 24x7 activity grid (120d polls) + this-week leaders + 24h playing curve."""
     def build():
         try:
+            d120, d7, d1 = iso_days_ago(120), iso_days_ago(7), iso_days_ago(1)
             cells = q("""
                 SELECT CAST(strftime('%H', timestamp, '+8 hours') AS INTEGER) AS h,
                        CAST(strftime('%w', timestamp, '+8 hours') AS INTEGER) AS wd,
                        COUNT(*) AS n
                 FROM friend_status_polls
-                WHERE timestamp >= strftime('%s','now','-120 days')
+                WHERE timestamp >= ?
                 GROUP BY h, wd
-            """)
+            """, (d120,))
             week = q("""
                 SELECT COALESCE(c.personaname, fp.steamid) AS name,
                        COUNT(*) / 60.0 AS poll_hours
                 FROM friend_status_polls fp
                 LEFT JOIN friends_current c ON c.steamid = fp.steamid
                 WHERE fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != ''
-                  AND fp.timestamp >= strftime('%s','now','-7 days')
+                  AND fp.timestamp >= ?
                 GROUP BY fp.steamid ORDER BY poll_hours DESC LIMIT 8
-            """)
+            """, (d7,))
             curve_rows = q("""
                 SELECT strftime('%H', timestamp, '+8 hours') AS h, COUNT(DISTINCT steamid) AS n
                 FROM friend_status_polls
-                WHERE gameextrainfo != '' AND timestamp >= strftime('%s','now','-1 days')
+                WHERE gameextrainfo != '' AND timestamp >= ?
                 GROUP BY h
-            """)
+            """, (d1,))
         except sqlite3.OperationalError:
             cells, week, curve_rows = [], [], []
         grid = [[0] * 24 for _ in range(7)]
@@ -910,6 +970,7 @@ def coplay():
     """Same day+hour buckets where me and friends were in the same game (30d)."""
     def build():
         try:
+            d30 = iso_days_ago(30)
             rows = q("""
                 WITH me AS (
                     SELECT date(timestamp, '+8 hours') AS d,
@@ -917,7 +978,7 @@ def coplay():
                            gameid, COUNT(*) AS my_n
                     FROM status_polls
                     WHERE gameid IS NOT NULL AND gameid != ''
-                      AND timestamp >= strftime('%s','now','-30 days')
+                      AND timestamp >= ?
                     GROUP BY d, h, gameid
                 ),
                 fr AS (
@@ -926,7 +987,7 @@ def coplay():
                            gameid, COUNT(DISTINCT steamid) AS friends
                     FROM friend_status_polls
                     WHERE gameid IS NOT NULL AND gameid != ''
-                      AND timestamp >= strftime('%s','now','-30 days')
+                      AND timestamp >= ?
                     GROUP BY d, h, gameid
                 )
                 SELECT fr.d AS d, fr.h AS h,
@@ -935,18 +996,18 @@ def coplay():
                 FROM fr JOIN me ON me.d = fr.d AND me.h = fr.h AND me.gameid = fr.gameid
                 LEFT JOIN owned_games og ON og.appid = CAST(fr.gameid AS INTEGER)
                 ORDER BY fr.d DESC, fr.h DESC LIMIT 30
-            """)
+            """, (d30, d30))
             total = q("""
                 SELECT COUNT(*) AS n FROM (
                     SELECT date(timestamp,'+8 hours') AS d, strftime('%H',timestamp,'+8 hours') AS h, gameid
-                    FROM status_polls WHERE gameid != '' AND timestamp >= strftime('%s','now','-30 days')
+                    FROM status_polls WHERE gameid != '' AND timestamp >= ?
                     GROUP BY d, h, gameid
                     INTERSECT
                     SELECT date(timestamp,'+8 hours') AS d, strftime('%H',timestamp,'+8 hours') AS h, gameid
-                    FROM friend_status_polls WHERE gameid != '' AND timestamp >= strftime('%s','now','-30 days')
+                    FROM friend_status_polls WHERE gameid != '' AND timestamp >= ?
                     GROUP BY d, h, gameid
                 )
-            """)[0]["n"]
+            """, (d30, d30))[0]["n"]
         except sqlite3.OperationalError:
             rows, total = [], 0
         return {"updated_at": now_iso(), "total_30d": total, "moments": rows}
@@ -1091,6 +1152,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, rare_achievements())
             elif path == "/api/friend-heat":
                 self.send_json(200, friend_heat())
+            elif path == "/api/friend-hourly-matrix":
+                self.send_json(200, friend_hourly_matrix())
             elif path == "/api/coplay":
                 self.send_json(200, coplay())
             elif path == "/api/news-pulse":
