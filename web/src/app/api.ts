@@ -26,6 +26,8 @@ export interface CollectorStatus {
 export interface StatusResp {
   updated_at: string;
   db: string;
+  db_bytes?: number;
+  counts?: Record<string, number>;
   collector: CollectorStatus;
 }
 
@@ -337,6 +339,77 @@ export interface PlayRhythmResp {
   weekday: { wd: number; days: number; played_days: number; avg_h: number; max_h: number }[];
   weeks?: { wk: string; days: number; hours: number }[];
   me_hourly?: Record<string, number>;
+}
+
+export interface HotWeekResp {
+  updated_at: string;
+  count: number;
+  hot_games: { appid: number; name: string; week_minutes: number; players: number; week_hours: number; my_hours: number }[];
+}
+
+export interface SweepRow {
+  steamid: string;
+  name: string;
+  status: string;
+  game_count: number;
+  total_minutes: number;
+  total_hours?: number;
+  last_sweep: string;
+}
+export interface SweepsResp {
+  updated_at: string;
+  count: number;
+  sweeps: SweepRow[];
+}
+
+export interface ConcurrentResp {
+  updated_at: string;
+  count: number;
+  concurrent: { appid: number; name: string; ts: number; player_count: number }[];
+}
+
+export interface CountriesResp {
+  updated_at: string;
+  count: number;
+  countries: { cc: string; friends: number }[];
+}
+
+export interface BansResp {
+  updated_at: string;
+  checked: number;
+  flagged: number;
+  flagged_friends: { steamid: string; name: string; avatar: string; community_banned: number; vac_banned: number; num_vac_bans: number; days_since_last_ban: number; num_game_bans: number; economy_ban: string }[];
+}
+
+export interface LevelRow {
+  steamid: string;
+  name: string;
+  avatar: string;
+  player_level: number;
+  player_xp: number;
+  xp_to_level_up: number;
+  badges_count: number;
+  status: string;
+}
+export interface LevelsResp {
+  updated_at: string;
+  count: number;
+  my_level: number | null;
+  levels: LevelRow[];
+}
+
+export interface RecentRow {
+  appid: number;
+  name: string;
+  playtime_2weeks: number;
+  playtime_forever: number;
+  hours_2w: number;
+  hours_total: number;
+}
+export interface RecentResp {
+  updated_at: string;
+  count: number;
+  recent: RecentRow[];
 }
 
 /* ------------------------------------------------------------------ *

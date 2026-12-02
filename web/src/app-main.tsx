@@ -1,6 +1,5 @@
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
-import { PulseApp } from "./app/App";
-import "./app/app.css";
+import { DeckApp } from "./deck/DeckApp";
 
-createRoot(document.getElementById("root")!).render(<PulseApp />);
+createRoot(document.getElementById("root")!).render(<DeckApp />);
