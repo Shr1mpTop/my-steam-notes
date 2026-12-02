@@ -491,31 +491,71 @@ function emit(e: Entry) {
   e.subs.forEach((fn) => fn());
 }
 
-function runFetch(e: Entry, path: string): Promise<void> {
+/* ------------------------------------------------------------------ *
+ * Request scheduler: cap concurrent API calls (browser allows ~6 per
+ * host anyway, but then queues them blindly). Here the queue is explicit
+ * and priority-ordered so above-the-fold panels win ties.
+ * ------------------------------------------------------------------ */
+
+const MAX_INFLIGHT = 6;
+/* state kept in one object: the hooks lint treats reassigning module-level
+ * `let`s called from inside subscribe() as a render side effect */
+const sched = { queue: [] as { start: () => void; prio: number; seq: number }[], inflight: 0, seq: 0 };
+
+function schedule(prio: number, start: () => void): void {
+  if (sched.inflight < MAX_INFLIGHT) {
+    sched.inflight++;
+    start();
+    return;
+  }
+  sched.queue.push({ start, prio, seq: sched.seq++ });
+  sched.queue.sort((a, b) => b.prio - a.prio || a.seq - b.seq);
+}
+
+function done(): void {
+  sched.inflight = Math.max(0, sched.inflight - 1);
+  const next = sched.queue.shift();
+  if (next) {
+    sched.inflight++;
+    next.start();
+  }
+}
+
+function runFetch(e: Entry, path: string, prio = 0): Promise<void> {
   if (e.inflight) return e.inflight;
   e.state = { ...e.state, fetching: true };
   emit(e);
-  e.inflight = fetchApi(path)
-    .then((data) => {
-      e.state = { data, error: null, updatedAt: Date.now(), fetching: false };
-    })
-    .catch((err) => {
-      e.state = { ...e.state, error: err instanceof Error ? err.message : String(err), fetching: false };
-    })
-    .finally(() => {
-      e.inflight = null;
-      emit(e);
+  e.inflight = new Promise<void>((resolve) => {
+    schedule(prio, () => {
+      fetchApi(path)
+        .then((data) => {
+          e.state = { data, error: null, updatedAt: Date.now(), fetching: false };
+        })
+        .catch((err) => {
+          e.state = { ...e.state, error: err instanceof Error ? err.message : String(err), fetching: false };
+        })
+        .finally(() => {
+          e.inflight = null;
+          emit(e);
+          done();
+          resolve();
+        });
     });
+  });
   return e.inflight;
 }
 
-export function usePoll<T>(path: string, intervalMs: number): PollState<T> {
+export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollState<T> {
   const entry = getEntry(path);
+  // subscribe() is the canonical useSyncExternalStore pattern: it mutates the
+  // module-level store entry on purpose. The compiler lint flags that as a
+  // render side effect; it is not — it runs in the subscribe effect.
+  /* eslint-disable react-hooks/immutability */
   const subscribe = useCallback(
     (cb: () => void) => {
       entry.subs.add(cb);
-      if (!entry.timer) entry.timer = setInterval(() => void runFetch(entry, path), intervalMs);
-      if (!entry.inflight && Date.now() - entry.state.updatedAt > intervalMs) void runFetch(entry, path);
+      if (!entry.timer) entry.timer = setInterval(() => void runFetch(entry, path, prio), intervalMs);
+      if (!entry.inflight && Date.now() - entry.state.updatedAt > intervalMs) void runFetch(entry, path, prio);
       return () => {
         entry.subs.delete(cb);
         if (entry.subs.size === 0 && entry.timer) {
@@ -525,19 +565,18 @@ export function usePoll<T>(path: string, intervalMs: number): PollState<T> {
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [path, intervalMs],
+    [path, intervalMs, prio],
   );
+  /* eslint-enable react-hooks/immutability */
   const getSnapshot = useCallback(() => entry.state, [entry]);
   useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   return entry.state as PollState<T>;
 }
 
 /** Force-refresh every cached endpoint (header button). */
-/* eslint-disable react-hooks/purity -- click handler, not render code */
 export function refreshAll() {
-  entries.forEach((e, path) => void runFetch(e, path));
+  entries.forEach((e, path) => void runFetch(e, path, 5));
 }
-/* eslint-enable react-hooks/purity */
 
 /* Same-origin live dashboard (nginx aliases /app/data/dashboard.json). */
 export function dashboardPath(): string {

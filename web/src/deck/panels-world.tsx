@@ -22,7 +22,7 @@ import { hours } from "./fmt";
 const CC_FLAG: Record<string, string> = { CN: "🇨🇳", US: "🇺🇸", FR: "🇫🇷", DZ: "🇩🇿", CA: "🇨🇦", GB: "🇬🇧", DE: "🇩🇪", JP: "🇯🇵", KR: "🇰🇷", SG: "🇸🇬", AU: "🇦🇺", RU: "🇷🇺", HK: "🇭🇰", TW: "🇹🇼", "??": "UNKNOWN" };
 
 export function NewsPanel({ limit = 18 }: { limit?: number }) {
-  const n = usePoll<NewsResp>(`/api/news?limit=${limit}`, 600000);
+  const n = usePoll<NewsResp>(`/api/news?limit=${limit}`, 600000, -1);
   const p = usePoll<NewsPulseResp>("/api/news-pulse", 600000);
   const rows = useMemo(() => [...(n.data?.news ?? [])].sort((a, b) => b.date - a.date).slice(0, limit), [n.data, limit]);
   const srcMax = Math.max(...(p.data?.sources ?? []).map((s) => s.n), 1);
@@ -174,7 +174,7 @@ export function CoplayPanel() {
 }
 
 export function TableStatsPanel() {
-  const st = usePoll<StatusResp>("/api/status", 30000);
+  const st = usePoll<StatusResp>("/api/status", 30000, -1);
   const counts = st.data?.counts;
   const rows = counts ? Object.entries(counts).sort((a, b) => b[1] - a[1]) : [];
   const max = Math.max(...rows.map((x) => x[1]), 1);

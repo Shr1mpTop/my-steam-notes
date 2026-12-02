@@ -24,7 +24,7 @@ import { hours, daysAgo } from "./fmt";
  * ------------------------------------------------------------------ */
 
 export function LeaderboardPanel() {
-  const b = usePoll<LeaderboardsResp>("/api/leaderboards", 90000);
+  const b = usePoll<LeaderboardsResp>("/api/leaderboards", 90000, 8);
   const [mode, setMode] = useState<"total" | "2w">("2w");
   const rows = (mode === "total" ? b.data?.leaderboard_total : b.data?.leaderboard_2weeks) ?? [];
   const max = Math.max(...rows.map((r) => (mode === "total" ? r.hours : r.two_week_hours)), 1);
@@ -254,7 +254,7 @@ export function ValuePanel() {
 }
 
 export function LibraryPanel() {
-  const g = usePoll<GamesResp>("/api/games", 300000);
+  const g = usePoll<GamesResp>("/api/games", 300000, -2);
   const [n, setN] = useState(24);
   const all = g.data?.games ?? [];
   const [now] = useState(() => Date.now());

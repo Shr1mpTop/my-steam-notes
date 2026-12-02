@@ -95,6 +95,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tb-btn.spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* keyboard help strip (toggled by ?) */
+.tb-help {
+  position: fixed; right: var(--gap); top: 44px; z-index: 50;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px;
+  padding: 10px 12px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  font-size: 10.5px; color: var(--txt-2);
+}
+.tb-help b { display: inline-block; min-width: 92px; color: var(--mint); font-weight: 600; }
+
 .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px var(--mint); display: inline-block; }
 .live-dot.off { background: var(--coral); box-shadow: 0 0 8px var(--coral); }
 .live-dot.idle { background: var(--txt-4); box-shadow: none; }
@@ -169,6 +179,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .ph .m { margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--txt-3); display: inline-flex; gap: 9px; align-items: center; }
 .ph .m b { color: var(--txt-2); font-weight: 600; }
 .ph .m > span { display: inline-flex; gap: 4px; align-items: center; }
+
+/* fold affordance: visible on header hover, always when folded */
+.ph .fold {
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--txt-4);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ph:hover .fold, .panel.folded .ph .fold { opacity: 1; }
+.panel.folded .ph { border-bottom: 0; }
+.panel.folded { opacity: 0.78; }
+.panel.folded .ph:hover { opacity: 1; }
 .ph .seg { display: inline-flex; gap: 1px; background: rgba(255,255,255,0.03); border-radius: 4px; padding: 1px; }
 .ph .seg button { font-family: var(--mono); font-size: 9px; padding: 1px 6px; border-radius: 3px; color: var(--txt-3); }
 .ph .seg button.on { color: var(--txt); background: rgba(255,255,255,0.08); }

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { fmt } from "./fmt";
 
@@ -8,6 +9,42 @@ import { fmt } from "./fmt";
  * ------------------------------------------------------------------ */
 
 /* ---------------- Panel ---------------- */
+
+/* Collapsed-panel registry: click a panel title to fold it; the set is
+ * persisted so the layout you build survives reloads. Module-level store +
+ * useSyncExternalStore so 32 panels share one subscription without context. */
+const FOLD_KEY = "deck.folded";
+const foldListeners = new Set<() => void>();
+let folded: Set<string> = new Set(
+  (() => {
+    try {
+      const raw = typeof localStorage !== "undefined" ? localStorage.getItem(FOLD_KEY) : null;
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  })(),
+);
+
+function subscribeFold(cb: () => void): () => void {
+  foldListeners.add(cb);
+  return () => {
+    foldListeners.delete(cb);
+  };
+}
+
+function toggleFold(title: string): void {
+  const next = new Set(folded);
+  if (next.has(title)) next.delete(title);
+  else next.add(title);
+  folded = next;
+  try {
+    localStorage.setItem(FOLD_KEY, JSON.stringify([...next]));
+  } catch {
+    /* private mode / quota — fold just won't persist */
+  }
+  foldListeners.forEach((fn) => fn());
+}
 
 export function Panel({
   title,
@@ -28,16 +65,36 @@ export function Panel({
   scroll?: boolean;
   children: ReactNode;
 }) {
+  const isFolded = useSyncExternalStore(
+    subscribeFold,
+    () => folded.has(title),
+    () => false,
+  );
   return (
-    <section className={`panel${accent ? ` accent-${accent}` : ""}${className ? ` ${className}` : ""}`}>
-      <header className="ph">
+    <section
+      className={`panel${accent ? ` accent-${accent}` : ""}${className ? ` ${className}` : ""}${isFolded ? " folded" : ""}`}
+      data-title={title}
+    >
+      <header
+        className="ph"
+        onClick={(e) => {
+          // don't fold when the user is clicking a control inside the header (seg buttons, links)
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          toggleFold(title);
+        }}
+        style={{ cursor: "pointer", userSelect: "none" }}
+        title={isFolded ? "expand" : "fold"}
+      >
         <span className="t">
           {title}
           {sub && <i>{sub}</i>}
         </span>
+        <span className="fold">
+          {isFolded ? "+" : "–"}
+        </span>
         {meta && <span className="m">{meta}</span>}
       </header>
-      {scroll ? (
+      {isFolded ? null : scroll ? (
         <div className={`panel-body scroller ${body}`}>{children}</div>
       ) : (
         <div className={`panel-body ${body}`}>{children}</div>

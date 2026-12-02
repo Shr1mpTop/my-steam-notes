@@ -78,6 +78,25 @@ def cached(key, ttl, fn):
     return payload
 
 
+def cached_fn(name, ttl):
+    """Decorator: cache a no-arg endpoint builder under `name` for `ttl`s."""
+    def deco(fn):
+        def wrapper():
+            return cached(name, ttl, fn)
+        return wrapper
+    return deco
+
+
+def cached_arg(name, ttl):
+    """Decorator: cache an endpoint that takes one positional arg (limit/days);
+    the arg becomes part of the cache key."""
+    def deco(fn):
+        def wrapper(a):
+            return cached(f"{name}:{a}", ttl, lambda: fn(a))
+        return wrapper
+    return deco
+
+
 def table_counts():
     now = time.time()
     if _COUNT_CACHE["counts"] is not None and now - _COUNT_CACHE["ts"] < COUNT_TTL:
@@ -126,6 +145,7 @@ def status():
     return payload
 
 
+@cached_fn("me", 15)
 def me():
     presence = q("SELECT timestamp, personastate, gameextrainfo, gameid FROM status_polls ORDER BY timestamp DESC LIMIT 1")
     totals = q("SELECT COUNT(*) AS games, COALESCE(SUM(playtime_forever),0) AS minutes FROM owned_games")[0]
@@ -139,6 +159,7 @@ def me():
     }
 
 
+@cached_fn("friends", 15)
 def friends():
     rows = q("""
         SELECT c.steamid, c.personaname, c.personastate, c.gameextrainfo, c.gameid,
@@ -179,6 +200,7 @@ def friend_detail(steamid):
             "games": games}
 
 
+@cached_fn("leaderboards", 60)
 def leaderboards():
     my = q("SELECT COALESCE(SUM(playtime_forever),0) AS minutes FROM owned_games")[0]["minutes"]
     my2 = q("SELECT COALESCE(SUM(playtime_2weeks),0) AS minutes FROM recent_sessions WHERE snapshot_date = (SELECT MAX(snapshot_date) FROM recent_sessions)")[0]["minutes"]
@@ -257,31 +279,51 @@ def friend_hourly_matrix():
 
 
 def shared(limit):
-    rows = q("""
-        SELECT fg.appid,
-               COALESCE(og.name, 'App ' || fg.appid) AS name,
-               og.playtime_forever AS my_minutes,
-               COUNT(*) AS friend_count,
-               SUM(fg.playtime_forever) AS friend_minutes
-        FROM friend_games fg
-        JOIN owned_games og ON og.appid = fg.appid
-        GROUP BY fg.appid
-        ORDER BY friend_count DESC, friend_minutes DESC
-        LIMIT ?
-    """, (limit,))
-    for r in rows:
-        r["my_hours"] = round((r["my_minutes"] or 0) / 60.0, 1)
-        r["friend_hours_total"] = round((r["friend_minutes"] or 0) / 60.0, 1)
-        r["friends"] = q("""
-            SELECT COALESCE(c.personaname, fg.steamid) AS name, fg.playtime_forever / 60.0 AS hours
-            FROM friend_games fg LEFT JOIN friends_current c ON c.steamid = fg.steamid
-            WHERE fg.appid = ? ORDER BY fg.playtime_forever DESC LIMIT 8
-        """, (r["appid"],))
-        for f in r["friends"]:
-            f["hours"] = round(f["hours"] or 0, 1)
-    return {"updated_at": now_iso(), "count": len(rows), "shared_games": rows}
+    """Games I own that friends also own. Single pass: one aggregate query +
+    one batched fetch for the per-game friend lists (was N+1 — 153 fresh
+    connections ≈ 1.7s per call)."""
+    def build():
+        rows = q("""
+            SELECT fg.appid,
+                   COALESCE(og.name, 'App ' || fg.appid) AS name,
+                   og.playtime_forever AS my_minutes,
+                   COUNT(*) AS friend_count,
+                   SUM(fg.playtime_forever) AS friend_minutes
+            FROM friend_games fg
+            JOIN owned_games og ON og.appid = fg.appid
+            GROUP BY fg.appid
+            ORDER BY friend_count DESC, friend_minutes DESC
+            LIMIT ?
+        """, (limit,))
+        for r in rows:
+            r["my_hours"] = round((r["my_minutes"] or 0) / 60.0, 1)
+            r["friend_hours_total"] = round((r["friend_minutes"] or 0) / 60.0, 1)
+            r["friends"] = []
+        if rows:
+            ids = [r["appid"] for r in rows]
+            ph = ",".join("?" * len(ids))
+            fr = q(f"""
+                SELECT fg.appid, COALESCE(c.personaname, fg.steamid) AS name,
+                       fg.playtime_forever / 60.0 AS hours
+                FROM friend_games fg LEFT JOIN friends_current c ON c.steamid = fg.steamid
+                WHERE fg.appid IN ({ph})
+                ORDER BY fg.appid, fg.playtime_forever DESC
+            """, ids)
+            # window: keep top 8 friends per game (rows already ordered)
+            seen: dict[int, int] = {}
+            by_appid: dict[int, list] = {r["appid"]: r["friends"] for r in rows}
+            for f in fr:
+                a = f["appid"]
+                if seen.get(a, 0) >= 8:
+                    continue
+                seen[a] = seen.get(a, 0) + 1
+                f["hours"] = round(f["hours"] or 0, 1)
+                by_appid[a].append(f)
+        return {"updated_at": now_iso(), "count": len(rows), "shared_games": rows}
+    return cached("shared", 300, build)
 
 
+@cached_arg("games", 120)
 def games(limit):
     rows = q("""
         SELECT o.appid, o.name, o.playtime_forever, o.rtime_last_played, o.img_icon_url,
@@ -300,6 +342,7 @@ def games(limit):
     return {"updated_at": now_iso(), "count": len(rows), "owned": owned, "games": rows}
 
 
+@cached_fn("recent-2week", 120)
 def recent_two_week():
     rows = q("""
         SELECT appid, name, playtime_2weeks, playtime_forever
@@ -314,16 +357,19 @@ def recent_two_week():
     return {"updated_at": now_iso(), "count": len(rows), "recent": rows}
 
 
+@cached_arg("polls", 15)
 def polls(limit):
     return {"updated_at": now_iso(),
             "polls": q("SELECT * FROM status_polls ORDER BY timestamp DESC LIMIT ?", (limit,))}
 
 
+@cached_arg("friend-polls", 15)
 def friend_polls(limit):
     return {"updated_at": now_iso(),
             "friend_polls": q("SELECT steamid, personaname, personastate, gameextrainfo, gameid, timestamp FROM friend_status_polls ORDER BY timestamp DESC LIMIT ?", (limit,))}
 
 
+@cached_fn("sweeps", 60)
 def sweeps():
     rows = q("""
         SELECT s.steamid, COALESCE(c.personaname, fr.personaname, s.steamid) AS name,
@@ -338,6 +384,7 @@ def sweeps():
     return {"updated_at": now_iso(), "count": len(rows), "sweeps": rows}
 
 
+@cached_arg("news", 600)
 def news(limit):
     try:
         rows = q("SELECT appid, game_name, title, url, date, update_type FROM game_news_updates ORDER BY date DESC LIMIT ?", (limit,))
@@ -584,6 +631,7 @@ def records():
     return cached("records", 600, build)
 
 
+@cached_fn("bans", 600)
 def bans():
     rows = q("""
         SELECT b.steamid, COALESCE(c.personaname, b.steamid) AS name,
@@ -599,6 +647,7 @@ def bans():
             "flagged_friends": flagged, "bans": rows}
 
 
+@cached_fn("levels", 300)
 def levels():
     rows = q("""
         SELECT fl.steamid, COALESCE(c.personaname, fl.steamid) AS name,
@@ -615,6 +664,7 @@ def levels():
             "levels": rows}
 
 
+@cached_fn("badges", 300)
 def badges():
     rows = q("""
         SELECT fl.steamid, COALESCE(c.personaname, fl.steamid) AS name,
@@ -626,6 +676,7 @@ def badges():
     return {"updated_at": now_iso(), "count": len(rows), "badges": rows}
 
 
+@cached_fn("concurrent", 300)
 def concurrent():
     latest = q("""
         SELECT g.appid, COALESCE(og.name, 'App ' || g.appid) AS name,
@@ -639,6 +690,7 @@ def concurrent():
     return {"updated_at": now_iso(), "count": len(latest), "concurrent": latest}
 
 
+@cached_fn("countries", 300)
 def countries():
     rows = q("""
         SELECT COALESCE(NULLIF(loccountrycode, ''), '??') AS cc, COUNT(*) AS friends
@@ -1082,7 +1134,11 @@ class Handler(BaseHTTPRequestHandler):
             u = urlparse(self.path)
             path = u.path.rstrip("/") or "/"
             qs = parse_qs(u.query)
-            limit = min(int((qs.get("limit") or ["500"])[0]), 2000)
+            # per-endpoint default row caps. Only /api/games wants the whole
+            # table; the rest are list views where a 500 default meant 153
+            # fresh connections and a 1.7s response for /api/shared.
+            def lim(default, cap=2000):
+                return min(int((qs.get("limit") or [str(default)])[0]), cap)
 
             if path == "/api/status":
                 self.send_json(200, status())
@@ -1095,27 +1151,27 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/leaderboards":
                 self.send_json(200, leaderboards())
             elif path == "/api/shared":
-                self.send_json(200, shared(limit))
+                self.send_json(200, shared(lim(12)))
             elif path == "/api/games":
-                self.send_json(200, games(limit))
+                self.send_json(200, games(lim(500)))
             elif path == "/api/recent-2week":
                 self.send_json(200, recent_two_week())
             elif path == "/api/polls":
-                self.send_json(200, polls(limit))
+                self.send_json(200, polls(lim(40)))
             elif path == "/api/friend-polls":
-                self.send_json(200, friend_polls(limit))
+                self.send_json(200, friend_polls(lim(90)))
             elif path == "/api/sweeps":
                 self.send_json(200, sweeps())
             elif path == "/api/news":
-                self.send_json(200, news(limit))
+                self.send_json(200, news(lim(30)))
             elif path == "/api/stats":
                 self.send_json(200, stats())
             elif path == "/api/hot-week":
-                self.send_json(200, hot_week(limit))
+                self.send_json(200, hot_week(lim(10)))
             elif path == "/api/hourly":
                 self.send_json(200, hourly())
             elif path == "/api/night-owls":
-                self.send_json(200, night_owls(limit))
+                self.send_json(200, night_owls(lim(10)))
             elif path == "/api/presence-daily":
                 days = min(int((qs.get("days") or ["14"])[0]), 30)
                 self.send_json(200, presence_daily(days))

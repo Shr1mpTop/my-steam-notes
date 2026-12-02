@@ -19,8 +19,8 @@ function stateOf(f: { personastate: number; gameextrainfo: string }): "playing" 
 const STATE_LABEL: Record<string, string> = { playing: "in game", online: "online", away: "away", snooze: "snooze", offline: "offline" };
 
 export function MePanel({ dash }: { dash: { player?: { avatarfull?: string; personaname?: string; level?: number } } | null }) {
-  const me = usePoll<MeResp>("/api/me", 20000);
-  const status = usePoll<StatusResp>("/api/status", 20000);
+  const me = usePoll<MeResp>("/api/me", 20000, 9);
+  const status = usePoll<StatusResp>("/api/status", 20000, 10);
   const p = me.data;
   const pres = p?.latest_presence;
   const st = pres?.gameextrainfo ? "playing" : pres && pres.personastate > 0 ? "online" : "offline";
@@ -69,7 +69,7 @@ function fmtUp(s: number): string {
 }
 
 export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
-  const friends = usePoll<FriendsResp>("/api/friends", 45000);
+  const friends = usePoll<FriendsResp>("/api/friends", 45000, 10);
   const [mode, setMode] = useState<"all" | "active">("active");
   const rows = useMemo(() => {
     const list = [...(friends.data?.friends ?? [])];
@@ -167,19 +167,58 @@ export function PresenceTodayPanel() {
   );
 }
 
+const KEY_HELP: ReadonlyArray<readonly [string, string]> = [
+  ["j / k", "scroll down / up"],
+  ["g / G", "top / bottom"],
+  ["1 2 3", "jump to column"],
+  ["r", "refresh all"],
+  ["click title", "fold / unfold panel"],
+  ["esc", "close"],
+];
+
 export function Topbar({ onRefresh, spinning }: { onRefresh: () => void; spinning: boolean }) {
-  const status = usePoll<StatusResp>("/api/status", 20000);
-  const friends = usePoll<FriendsResp>("/api/friends", 45000);
+  const status = usePoll<StatusResp>("/api/status", 20000, 10);
+  const friends = usePoll<FriendsResp>("/api/friends", 45000, 10);
   const [now, setNow] = useState(() => new Date());
+  const [help, setHelp] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
+  // keyboard: j/k scroll · r refresh · 1/2/3 jump to column · ? help · esc close
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      switch (e.key) {
+        case "j": case "J": window.scrollBy({ top: 320, behavior: "smooth" }); break;
+        case "k": case "K": window.scrollBy({ top: -320, behavior: "smooth" }); break;
+        case "r": case "R": onRefresh(); break;
+        case "1": case "2": case "3": {
+          const col = document.querySelectorAll<HTMLElement>(".deck-col")[Number(e.key) - 1];
+          col?.scrollIntoView({ behavior: "smooth", block: "start" });
+          break;
+        }
+        case "?": setHelp((h) => !h); break;
+        case "Escape": setHelp(false); break;
+        case "g":
+          if (e.shiftKey) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          else window.scrollTo({ top: 0, behavior: "smooth" });
+          break;
+        default: return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onRefresh]);
   const col = status.data?.collector;
   const alive = !!status.data && !status.error;
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
   const online = (friends.data?.friends ?? []).filter((f) => !f.gameextrainfo && f.personastate > 0).length;
   return (
+    <>
     <header className="topbar">
       <div className="brand">
         <b>STEAM<i>·</i>DECK</b>
@@ -202,9 +241,18 @@ export function Topbar({ onRefresh, spinning }: { onRefresh: () => void; spinnin
       <div className="tb-right">
         {status.error && <span className="coral" style={{ fontSize: 10 }}>channel down · retrying</span>}
         <span className="tb-clock num">{now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Singapore" })}<small>{dateStr(now)}</small></span>
+        <button className={`tb-btn${help ? " on" : ""}`} onClick={() => setHelp((h) => !h)} title="keyboard shortcuts">?</button>
         <button className={`tb-btn${spinning ? " spin" : ""}`} onClick={onRefresh} title="refresh all">⟳</button>
       </div>
     </header>
+    {help && (
+      <div className="tb-help">
+        {KEY_HELP.map(([k, d]) => (
+          <span key={k}><b className="num">{k}</b>{d}</span>
+        ))}
+      </div>
+    )}
+    </>
   );
 }
 

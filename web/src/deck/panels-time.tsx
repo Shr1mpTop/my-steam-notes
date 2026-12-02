@@ -141,7 +141,7 @@ function v2c(total: number): string {
 }
 
 export function MyHistoryPanel() {
-  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000);
+  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 8);
   const daily = d.data?.daily ?? [];
   const s = d.data?.summary;
   const today = daily.length ? daily.length - 1 : undefined;
@@ -255,7 +255,7 @@ export function WeekdayPanel() {
 }
 
 export function FriendHeatPanel() {
-  const h = usePoll<FriendHeatResp>("/api/friend-heat", 120000);
+  const h = usePoll<FriendHeatResp>("/api/friend-heat", 120000, 8);
   const grid = h.data?.grid ?? [];
   const flat = grid.flat();
   const total = flat.reduce((a, b) => a + b, 0);
