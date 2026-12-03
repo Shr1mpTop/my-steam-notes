@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-03T21:55:33.800839+08:00",
+  "updated_at": "2026-12-03T22:25:30.065740+08:00",
   "player": {
     "personaname": "她饮茅台多了",
     "online": true,
@@ -8,10 +8,10 @@
     "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg"
   },
   "milestone": {
-    "total_hours": 6140.6,
+    "total_hours": 6141.1,
     "movies": 3070,
     "books": 1023,
-    "walking_km": 30703
+    "walking_km": 30705
   },
   "game_cloud": [
     {
@@ -28,9 +28,9 @@
     {
       "appid": 1172470,
       "name": "Apex Legends",
-      "playtime_hours": 791.6,
+      "playtime_hours": 792.1,
       "img_icon_url": "8986dd626da56db5f3fe09bc1b8871739de8b00d",
-      "rtime_last_played": 1796305065,
+      "rtime_last_played": 1796306866,
       "genres": [
         "Action",
         "Adventure",
@@ -1630,7 +1630,7 @@
       "appid": 1172470,
       "name": "Apex Legends",
       "playtime_2weeks_hours": 9.1,
-      "playtime_forever_hours": 791.6
+      "playtime_forever_hours": 792.1
     },
     {
       "appid": 730,
@@ -1670,6 +1670,13 @@
     }
   ],
   "heatmap": {
+    "2026-12-03": {
+      "playtime_minutes": 30,
+      "online_minutes": 30,
+      "games": {
+        "Apex Legends": 30
+      }
+    },
     "2026-12-01": {
       "playtime_minutes": 23,
       "online_minutes": 23,
@@ -3679,12 +3686,14 @@
     {
       "dow": 3,
       "hour": 22,
-      "count": 0.0,
-      "recent_count": 0.0,
-      "all_time_count": 460.0,
-      "game_minutes": 0.0,
+      "count": 10.5,
+      "recent_count": 10.5,
+      "all_time_count": 470.5,
+      "game_minutes": 10.5,
       "online_minutes": 0.0,
-      "games": {}
+      "games": {
+        "Apex Legends": 10.5
+      }
     },
     {
       "dow": 3,
@@ -4009,13 +4018,13 @@
     {
       "dow": 3,
       "hour": 21,
-      "count": 0.1,
-      "recent_count": 0.1,
-      "all_time_count": 354.5,
-      "game_minutes": 0.1,
+      "count": 4.5,
+      "recent_count": 4.5,
+      "all_time_count": 358.9,
+      "game_minutes": 4.5,
       "online_minutes": 0.0,
       "games": {
-        "Apex Legends": 0.1
+        "Apex Legends": 4.5
       }
     },
     {
@@ -4340,7 +4349,7 @@
     }
   ],
   "platform": {
-    "Windows": 6104.0,
+    "Windows": 6104.5,
     "Mac": 26.0,
     "Linux": 0.3,
     "Steam Deck": 0.0
@@ -4354,7 +4363,7 @@
     },
     {
       "name": "Apex Legends",
-      "hours": 791.6,
+      "hours": 792.1,
       "cumulative_pct": 45.1,
       "rank": 2
     },
@@ -4379,7 +4388,7 @@
     {
       "name": "Kingdom Come: Deliverance II",
       "hours": 159.4,
-      "cumulative_pct": 62.1,
+      "cumulative_pct": 62.2,
       "rank": 6
     },
     {
@@ -4601,7 +4610,7 @@
     {
       "name": "Medieval Dynasty",
       "hours": 18.1,
-      "cumulative_pct": 92.0,
+      "cumulative_pct": 92.1,
       "rank": 43
     },
     {
@@ -5388,7 +5397,7 @@
     },
     {
       "day": "Thu",
-      "minutes": 3979
+      "minutes": 4009
     },
     {
       "day": "Fri",
@@ -5438,7 +5447,7 @@
     {
       "appid": 1172470,
       "name": "Apex Legends",
-      "playtime_hours": 791.6,
+      "playtime_hours": 792.1,
       "total": 12,
       "unlocked": 11,
       "pct": 92,
@@ -6209,17 +6218,17 @@
     {
       "genre": "Action",
       "games": 35,
-      "hours": 4800.6
+      "hours": 4801.1
     },
     {
       "genre": "Free To Play",
       "games": 4,
-      "hours": 2831.7
+      "hours": 2832.2
     },
     {
       "genre": "Adventure",
       "games": 26,
-      "hours": 2499.7
+      "hours": 2500.2
     },
     {
       "genre": "RPG",
@@ -6311,29 +6320,29 @@
   "weekly_digest": [
     {
       "dates": [
+        "2026-12-03",
         "2026-12-01",
         "2026-11-30",
         "2026-11-29",
         "2026-11-28",
         "2026-11-27",
-        "2026-11-26",
-        "2026-11-24"
+        "2026-11-26"
       ],
-      "total_hours": 21.6,
+      "total_hours": 19.6,
       "games_count": 7,
       "top_games": [
         "No Asteroids",
         "Counter-Strike 2",
         "Apex Legends",
-        "Noble Fates",
-        "Zombies Aren't Real"
+        "Zombies Aren't Real",
+        "Noble Fates"
       ]
     }
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-11-26T21:55:34.379997+08:00",
-    "window_end": "2026-12-03T21:55:34.379997+08:00",
+    "window_start": "2026-11-26T22:25:30.232415+08:00",
+    "window_end": "2026-12-03T22:25:30.232415+08:00",
     "members": [
       {
         "id": "self",
@@ -6342,9 +6351,9 @@
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
         "is_self": true,
-        "last_seen_at": "2026-12-03T21:55:28.563885+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.551166+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.563885+08:00",
+          "timestamp": "2026-12-03T22:25:26.551166+08:00",
           "online": true,
           "game": "Apex Legends",
           "gameid": "1172470",
@@ -6556,7 +6565,14 @@
           },
           {
             "start": "2026-12-03T21:55:28.563885+08:00",
-            "end": "2026-12-03T21:55:34.379997+08:00",
+            "end": "2026-12-03T22:10:28.563885+08:00",
+            "status": "playing",
+            "game": "Apex Legends",
+            "gameid": "1172470"
+          },
+          {
+            "start": "2026-12-03T22:25:26.551166+08:00",
+            "end": "2026-12-03T22:25:30.232415+08:00",
             "status": "playing",
             "game": "Apex Legends",
             "gameid": "1172470"
@@ -6570,9 +6586,9 @@
         "avatarfull": "https://avatars.steamstatic.com/76c2c57990ae1af551df7337b66debf3946cccbc_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198390929632/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "Apex Legends",
           "gameid": "1172470",
@@ -6819,10 +6835,231 @@
           },
           {
             "start": "2026-12-03T21:55:28.569684+08:00",
-            "end": "2026-12-03T21:55:34.379997+08:00",
+            "end": "2026-12-03T22:10:28.569684+08:00",
             "status": "playing",
             "game": "Apex Legends",
             "gameid": "1172470"
+          },
+          {
+            "start": "2026-12-03T22:25:26.555137+08:00",
+            "end": "2026-12-03T22:25:30.232415+08:00",
+            "status": "playing",
+            "game": "Apex Legends",
+            "gameid": "1172470"
+          }
+        ]
+      },
+      {
+        "id": "76561198429741002",
+        "steamid": "76561198429741002",
+        "name": "ALEXIUSSS",
+        "avatarfull": "https://avatars.steamstatic.com/2de28b0248926290e5c47193aaae12afdcfd64a1_full.jpg",
+        "profileurl": "https://steamcommunity.com/profiles/76561198429741002/",
+        "is_self": false,
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
+        "current": {
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
+          "online": true,
+          "game": "KovaaK's",
+          "gameid": "824270",
+          "playing": true
+        },
+        "segments": [
+          {
+            "start": "2026-11-28T12:38:06.529155+08:00",
+            "end": "2026-11-28T12:53:06.529155+08:00",
+            "status": "playing",
+            "game": "Kingdom Rush Origins",
+            "gameid": "816340"
+          },
+          {
+            "start": "2026-11-28T12:55:26.889907+08:00",
+            "end": "2026-11-28T13:10:26.889907+08:00",
+            "status": "playing",
+            "game": "Kingdom Rush Origins",
+            "gameid": "816340"
+          },
+          {
+            "start": "2026-11-28T13:25:26.054320+08:00",
+            "end": "2026-11-28T13:40:26.054320+08:00",
+            "status": "playing",
+            "game": "Wallpaper Engine",
+            "gameid": "431960"
+          },
+          {
+            "start": "2026-11-28T14:25:25.466342+08:00",
+            "end": "2026-11-28T14:40:25.466342+08:00",
+            "status": "playing",
+            "game": "Wallpaper Engine",
+            "gameid": "431960"
+          },
+          {
+            "start": "2026-11-28T23:55:28.290918+08:00",
+            "end": "2026-11-29T00:10:28.290918+08:00",
+            "status": "playing",
+            "game": "Forza Horizon 5",
+            "gameid": "1551360"
+          },
+          {
+            "start": "2026-11-30T23:55:25.557602+08:00",
+            "end": "2026-12-01T00:10:25.557602+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T00:25:27.013799+08:00",
+            "end": "2026-12-01T00:40:27.013799+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T00:55:26.748266+08:00",
+            "end": "2026-12-01T01:10:26.748266+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T01:25:25.621786+08:00",
+            "end": "2026-12-01T01:40:25.621786+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T01:55:25.021017+08:00",
+            "end": "2026-12-01T02:10:25.021017+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T10:55:25.386909+08:00",
+            "end": "2026-12-01T11:10:25.386909+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T11:25:25.169950+08:00",
+            "end": "2026-12-01T11:40:25.169950+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T12:25:25.929202+08:00",
+            "end": "2026-12-01T12:31:33.445287+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T12:31:33.445287+08:00",
+            "end": "2026-12-01T12:46:33.445287+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T12:55:27.544343+08:00",
+            "end": "2026-12-01T13:10:27.544343+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T13:25:26.665578+08:00",
+            "end": "2026-12-01T13:40:26.665578+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T13:55:27.018712+08:00",
+            "end": "2026-12-01T14:10:27.018712+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T17:55:25.989087+08:00",
+            "end": "2026-12-01T18:10:25.989087+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-01T23:25:27.256850+08:00",
+            "end": "2026-12-01T23:40:27.256850+08:00",
+            "status": "playing",
+            "game": "Realm of Ink",
+            "gameid": "2597080"
+          },
+          {
+            "start": "2026-12-02T10:55:25.233547+08:00",
+            "end": "2026-12-02T11:10:25.233547+08:00",
+            "status": "playing",
+            "game": "Easy Red 2",
+            "gameid": "1324780"
+          },
+          {
+            "start": "2026-12-02T12:25:25.346664+08:00",
+            "end": "2026-12-02T12:40:25.346664+08:00",
+            "status": "playing",
+            "game": "KovaaK's",
+            "gameid": "824270"
+          },
+          {
+            "start": "2026-12-02T21:25:25.702727+08:00",
+            "end": "2026-12-02T21:40:25.702727+08:00",
+            "status": "playing",
+            "game": "Easy Red 2",
+            "gameid": "1324780"
+          },
+          {
+            "start": "2026-12-02T21:55:25.171959+08:00",
+            "end": "2026-12-02T22:10:25.171959+08:00",
+            "status": "playing",
+            "game": "Easy Red 2",
+            "gameid": "1324780"
+          },
+          {
+            "start": "2026-12-03T01:25:31.106280+08:00",
+            "end": "2026-12-03T01:40:31.106280+08:00",
+            "status": "playing",
+            "game": "Forza Horizon 5",
+            "gameid": "1551360"
+          },
+          {
+            "start": "2026-12-03T01:55:27.954999+08:00",
+            "end": "2026-12-03T02:10:27.954999+08:00",
+            "status": "playing",
+            "game": "Forza Horizon 5",
+            "gameid": "1551360"
+          },
+          {
+            "start": "2026-12-03T02:25:25.874487+08:00",
+            "end": "2026-12-03T02:40:25.874487+08:00",
+            "status": "playing",
+            "game": "Forza Horizon 5",
+            "gameid": "1551360"
+          },
+          {
+            "start": "2026-12-03T14:25:26.311356+08:00",
+            "end": "2026-12-03T14:40:26.311356+08:00",
+            "status": "playing",
+            "game": "KovaaK's",
+            "gameid": "824270"
+          },
+          {
+            "start": "2026-12-03T22:25:26.555137+08:00",
+            "end": "2026-12-03T22:25:30.232415+08:00",
+            "status": "playing",
+            "game": "KovaaK's",
+            "gameid": "824270"
           }
         ]
       },
@@ -6833,22 +7070,15 @@
         "avatarfull": "https://avatars.steamstatic.com/90281bcb08a9d28ef4c343c5f6b8b75f093e4a9b_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1335689384/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "Counter-Strike 2",
           "gameid": "730",
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-11-26T22:25:24.835060+08:00",
-            "end": "2026-11-26T22:40:24.835060+08:00",
-            "status": "playing",
-            "game": "Counter-Strike 2",
-            "gameid": "730"
-          },
           {
             "start": "2026-11-27T21:55:26.109776+08:00",
             "end": "2026-11-27T22:10:26.109776+08:00",
@@ -6949,7 +7179,14 @@
           },
           {
             "start": "2026-12-03T21:55:28.569684+08:00",
-            "end": "2026-12-03T21:55:34.379997+08:00",
+            "end": "2026-12-03T22:10:28.569684+08:00",
+            "status": "playing",
+            "game": "Counter-Strike 2",
+            "gameid": "730"
+          },
+          {
+            "start": "2026-12-03T22:25:26.555137+08:00",
+            "end": "2026-12-03T22:25:30.232415+08:00",
             "status": "playing",
             "game": "Counter-Strike 2",
             "gameid": "730"
@@ -6963,9 +7200,9 @@
         "avatarfull": "https://avatars.steamstatic.com/88c582db5d11cff9967db2673866294336eb5541_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198193795227/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -7051,22 +7288,15 @@
         "avatarfull": "https://avatars.steamstatic.com/0594730392a4405ffc59375bb5bc3be38f3b7337_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1430963765/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-11-26T22:25:24.835060+08:00",
-            "end": "2026-11-26T22:40:24.835060+08:00",
-            "status": "playing",
-            "game": "Dota 2",
-            "gameid": "570"
-          },
           {
             "start": "2026-11-27T21:55:26.109776+08:00",
             "end": "2026-11-27T22:10:26.109776+08:00",
@@ -7671,9 +7901,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198287273887/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -7801,9 +8031,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198295506047/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -7925,222 +8155,15 @@
         ]
       },
       {
-        "id": "76561198429741002",
-        "steamid": "76561198429741002",
-        "name": "ALEXIUSSS",
-        "avatarfull": "https://avatars.steamstatic.com/2de28b0248926290e5c47193aaae12afdcfd64a1_full.jpg",
-        "profileurl": "https://steamcommunity.com/profiles/76561198429741002/",
-        "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
-        "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
-          "online": true,
-          "game": "",
-          "gameid": "",
-          "playing": false
-        },
-        "segments": [
-          {
-            "start": "2026-11-28T12:38:06.529155+08:00",
-            "end": "2026-11-28T12:53:06.529155+08:00",
-            "status": "playing",
-            "game": "Kingdom Rush Origins",
-            "gameid": "816340"
-          },
-          {
-            "start": "2026-11-28T12:55:26.889907+08:00",
-            "end": "2026-11-28T13:10:26.889907+08:00",
-            "status": "playing",
-            "game": "Kingdom Rush Origins",
-            "gameid": "816340"
-          },
-          {
-            "start": "2026-11-28T13:25:26.054320+08:00",
-            "end": "2026-11-28T13:40:26.054320+08:00",
-            "status": "playing",
-            "game": "Wallpaper Engine",
-            "gameid": "431960"
-          },
-          {
-            "start": "2026-11-28T14:25:25.466342+08:00",
-            "end": "2026-11-28T14:40:25.466342+08:00",
-            "status": "playing",
-            "game": "Wallpaper Engine",
-            "gameid": "431960"
-          },
-          {
-            "start": "2026-11-28T23:55:28.290918+08:00",
-            "end": "2026-11-29T00:10:28.290918+08:00",
-            "status": "playing",
-            "game": "Forza Horizon 5",
-            "gameid": "1551360"
-          },
-          {
-            "start": "2026-11-30T23:55:25.557602+08:00",
-            "end": "2026-12-01T00:10:25.557602+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T00:25:27.013799+08:00",
-            "end": "2026-12-01T00:40:27.013799+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T00:55:26.748266+08:00",
-            "end": "2026-12-01T01:10:26.748266+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T01:25:25.621786+08:00",
-            "end": "2026-12-01T01:40:25.621786+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T01:55:25.021017+08:00",
-            "end": "2026-12-01T02:10:25.021017+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T10:55:25.386909+08:00",
-            "end": "2026-12-01T11:10:25.386909+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T11:25:25.169950+08:00",
-            "end": "2026-12-01T11:40:25.169950+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T12:25:25.929202+08:00",
-            "end": "2026-12-01T12:31:33.445287+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T12:31:33.445287+08:00",
-            "end": "2026-12-01T12:46:33.445287+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T12:55:27.544343+08:00",
-            "end": "2026-12-01T13:10:27.544343+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T13:25:26.665578+08:00",
-            "end": "2026-12-01T13:40:26.665578+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T13:55:27.018712+08:00",
-            "end": "2026-12-01T14:10:27.018712+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T17:55:25.989087+08:00",
-            "end": "2026-12-01T18:10:25.989087+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-01T23:25:27.256850+08:00",
-            "end": "2026-12-01T23:40:27.256850+08:00",
-            "status": "playing",
-            "game": "Realm of Ink",
-            "gameid": "2597080"
-          },
-          {
-            "start": "2026-12-02T10:55:25.233547+08:00",
-            "end": "2026-12-02T11:10:25.233547+08:00",
-            "status": "playing",
-            "game": "Easy Red 2",
-            "gameid": "1324780"
-          },
-          {
-            "start": "2026-12-02T12:25:25.346664+08:00",
-            "end": "2026-12-02T12:40:25.346664+08:00",
-            "status": "playing",
-            "game": "KovaaK's",
-            "gameid": "824270"
-          },
-          {
-            "start": "2026-12-02T21:25:25.702727+08:00",
-            "end": "2026-12-02T21:40:25.702727+08:00",
-            "status": "playing",
-            "game": "Easy Red 2",
-            "gameid": "1324780"
-          },
-          {
-            "start": "2026-12-02T21:55:25.171959+08:00",
-            "end": "2026-12-02T22:10:25.171959+08:00",
-            "status": "playing",
-            "game": "Easy Red 2",
-            "gameid": "1324780"
-          },
-          {
-            "start": "2026-12-03T01:25:31.106280+08:00",
-            "end": "2026-12-03T01:40:31.106280+08:00",
-            "status": "playing",
-            "game": "Forza Horizon 5",
-            "gameid": "1551360"
-          },
-          {
-            "start": "2026-12-03T01:55:27.954999+08:00",
-            "end": "2026-12-03T02:10:27.954999+08:00",
-            "status": "playing",
-            "game": "Forza Horizon 5",
-            "gameid": "1551360"
-          },
-          {
-            "start": "2026-12-03T02:25:25.874487+08:00",
-            "end": "2026-12-03T02:40:25.874487+08:00",
-            "status": "playing",
-            "game": "Forza Horizon 5",
-            "gameid": "1551360"
-          },
-          {
-            "start": "2026-12-03T14:25:26.311356+08:00",
-            "end": "2026-12-03T14:40:26.311356+08:00",
-            "status": "playing",
-            "game": "KovaaK's",
-            "gameid": "824270"
-          }
-        ]
-      },
-      {
         "id": "76561199079104056",
         "steamid": "76561199079104056",
         "name": "APRON-L1ko",
         "avatarfull": "https://avatars.steamstatic.com/2ee39ef9a8b79dd93c23c2fc82c635a58c7aa94a_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199079104056/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8212,9 +8235,9 @@
         "avatarfull": "https://avatars.steamstatic.com/acacec54c2cb39d998efbca9d09aa8295300b935_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1918619816/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8531,9 +8554,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ed77ac403e526c32ce2c3d4d7251340721253802_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199206700253/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8548,9 +8571,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ffc06397744cc94e908766d13978e684f122bcb8_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199223192140/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8601,22 +8624,15 @@
         "avatarfull": "https://avatars.steamstatic.com/43d241a322042373b3e0bb3a6d3b6a7b2246c337_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199181498419/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-11-26T22:25:24.835060+08:00",
-            "end": "2026-11-26T22:40:24.835060+08:00",
-            "status": "playing",
-            "game": "Phantom Blade Zero",
-            "gameid": "4115450"
-          },
           {
             "start": "2026-11-27T21:55:26.109776+08:00",
             "end": "2026-11-27T22:10:26.109776+08:00",
@@ -9095,9 +9111,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ce8bd9e4133908cbb60e42960592e74bd1154d20_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199073021692/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -9197,9 +9213,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e07ee377518079efd3fdc3e92f3ae07da8705b0e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198288081892/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9214,9 +9230,9 @@
         "avatarfull": "https://avatars.steamstatic.com/6a0f301f7a7811d73c94d652237a732315cc0072_full.jpg",
         "profileurl": "https://steamcommunity.com/id/zhining2003/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9231,9 +9247,9 @@
         "avatarfull": "https://avatars.steamstatic.com/9db4379c2531f5accd95570c7ac358f7169393dc_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198311844129/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9248,9 +9264,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fa8a4de374f1e716b6a7607fd74319fd0cdf936e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198311885845/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9265,9 +9281,9 @@
         "avatarfull": "https://avatars.steamstatic.com/7904882166fd95d68aa426a26ccac7753ea0f82e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198327290414/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9282,9 +9298,9 @@
         "avatarfull": "https://avatars.steamstatic.com/febdf0766bfe6668b76bcb4b3d35dd15ab3999e4_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198365517134/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9426,9 +9442,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198374143385/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9458,9 +9474,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e0fca1e09e6d16082f4c9ced7f25c2b54b52f097_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198399124819/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9475,9 +9491,9 @@
         "avatarfull": "https://avatars.steamstatic.com/66c72a56e810e1c21b29cd47ebc96366f621b880_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198835815502/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9492,9 +9508,9 @@
         "avatarfull": "https://avatars.steamstatic.com/738345e90541ec9e092fdad6321ae639eed49e4b_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198852270175/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9769,9 +9785,9 @@
         "avatarfull": "https://avatars.steamstatic.com/cbc910b68a51cfb6b2824ef6f0039b3415b3c7ac_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198864549038/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9786,9 +9802,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ba09f9d6f89a7bc6b40bc2301f6e81ccbd181d42_full.jpg",
         "profileurl": "https://steamcommunity.com/id/2916511428/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9803,9 +9819,9 @@
         "avatarfull": "https://avatars.steamstatic.com/f46a7ef0f2d3cb1c5c83d33525b17924963b28d8_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199031439722/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9820,9 +9836,9 @@
         "avatarfull": "https://avatars.steamstatic.com/8bbefbbf3fd390ef47bc80ca022b5a79b2430835_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199037013836/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9837,9 +9853,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e9d248c0e1db4982e5f91da0fd51cd7b653659fa_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199069419608/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9854,9 +9870,9 @@
         "avatarfull": "https://avatars.steamstatic.com/9fa5f109a7ae3611b68f8ecfb382962a3f90c10e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199112121158/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9970,9 +9986,9 @@
         "avatarfull": "https://avatars.steamstatic.com/31e5c6487abc19175aeab59a3e83ad4deac393b1_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199179790448/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9987,9 +10003,9 @@
         "avatarfull": "https://avatars.steamstatic.com/0f330f09e2a9a91c1714349a3211b88226f869d5_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199180168949/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10004,9 +10020,9 @@
         "avatarfull": "https://avatars.steamstatic.com/3eef8f740583f434badd193aa6ee195e5077fd9b_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199184636102/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10021,9 +10037,9 @@
         "avatarfull": "https://avatars.steamstatic.com/a00d822111fbffeca6c71f08f656e7c679b09345_full.jpg",
         "profileurl": "https://steamcommunity.com/id/_ver0nika_/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10109,9 +10125,9 @@
         "avatarfull": "https://avatars.steamstatic.com/88d338a8cfdfe1d2d072413cc4112ee2d710bc18_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199184830382/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10126,9 +10142,9 @@
         "avatarfull": "https://avatars.steamstatic.com/4f05eabf7f40a32a42ecb6cfa5cadb8b681c4071_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199192859169/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10143,9 +10159,9 @@
         "avatarfull": "https://avatars.steamstatic.com/bb00fc2cf902355cfe824b030e4ebe9b3d0e3b14_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199212735309/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10280,9 +10296,9 @@
         "avatarfull": "https://avatars.steamstatic.com/75ac698f154245e3a21dae1e37bed893bcbebacf_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199244274077/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10297,9 +10313,9 @@
         "avatarfull": "https://avatars.steamstatic.com/8b1bc1e6b6f881b7a319c5ec5d5f7b5f0954def4_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199244382639/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10314,9 +10330,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ee0e6adb9c075b0b40cbedba2f8699d1c040ca6c_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199387781925/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10367,9 +10383,9 @@
         "avatarfull": "https://avatars.steamstatic.com/289031dd2e5c0cf6a3b38afdc112d39e2ca77a3d_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199549273997/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10384,9 +10400,9 @@
         "avatarfull": "https://avatars.steamstatic.com/0037be44fede952e587c515b280ae1b4d94ddf91_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199179122984/",
         "is_self": false,
-        "last_seen_at": "2026-12-03T21:55:28.569684+08:00",
+        "last_seen_at": "2026-12-03T22:25:26.555137+08:00",
         "current": {
-          "timestamp": "2026-12-03T21:55:28.569684+08:00",
+          "timestamp": "2026-12-03T22:25:26.555137+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10536,14 +10552,14 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-03T21:55:34.533001+08:00",
+    "updated_at": "2026-12-03T22:25:30.272995+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
       {
         "name": "她饮茅台多了",
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
-        "hours": 6140.6,
+        "hours": 6141.1,
         "is_self": true
       }
     ],
@@ -10556,7 +10572,7 @@
       }
     ],
     "me_vs_them": {
-      "my_total_hours": 6140.6,
+      "my_total_hours": 6141.1,
       "my_total_rank": 1,
       "my_two_week_hours": 29.3,
       "my_two_week_rank": 1,
