@@ -39,6 +39,51 @@ export function DeckApp() {
     setTimeout(() => setSpin(false), 900);
   }, []);
   useEffect(() => { document.title = "STEAM·DECK"; }, []);
+  // scrollytelling: bands reveal when they enter the viewport (instead of all
+  // cascading at load), and the rail of the band covering viewport centre
+  // lights up — the page tells you where you are
+  useEffect(() => {
+    const bands = [...document.querySelectorAll<HTMLElement>(".band")];
+    if (!("IntersectionObserver" in window)) {
+      bands.forEach((b) => b.classList.add("vis"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("vis");
+            io.unobserve(en.target);
+          }
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.04 },
+    );
+    bands.forEach((b) => io.observe(b));
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const mid = window.innerHeight * 0.45;
+        let live: HTMLElement | null = null;
+        document.querySelectorAll<HTMLElement>(".band").forEach((b) => {
+          const r = b.getBoundingClientRect();
+          const covers = r.top <= mid && r.bottom >= mid;
+          b.classList.toggle("band-live", covers);
+          if (covers) live = b;
+        });
+        void live;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   // masthead parallax (case #075 family): ascii brand drifts up slightly as
   // the page scrolls, adding depth between chrome and content
   useEffect(() => {
@@ -345,7 +390,14 @@ const DeckBody = memo(function DeckBody({ dash, onPick }: { dash: DashboardData 
       {/* band 01 — FRONT PAGE: identity + the live matrix, the star of the page */}
       <Band n="01" v="FRONT PAGE" t="LIVE MATRIX · NOW">
         <div className="band-grid band-front">
-          <MePanel dash={dash} />
+          <div className="stack">
+            <MePanel dash={dash} />
+            <Panel title="SELF · AS TEXT" sub="// text-image" accent="indigo">
+              <AsciiImg src={dash?.player?.avatarfull ?? ""} cols={40} rows={20} className="ascii-img self-ascii" />
+              {(!dash?.player?.avatarfull) && <Skeleton n={3} />}
+            </Panel>
+            <ConcurrentPanel />
+          </div>
           <WhoPlaysWhenPanel />
         </div>
       </Band>
@@ -401,7 +453,6 @@ const DeckBody = memo(function DeckBody({ dash, onPick }: { dash: DashboardData 
         <div className="band-grid band-4">
           <ValuePanel />
           <RecentPanel />
-          <ConcurrentPanel />
           <HotWeekPanel />
           <GenresPanel />
           <PlatformPanel />
