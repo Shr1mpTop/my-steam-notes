@@ -170,7 +170,9 @@ const GRADS: Record<Tone, readonly [string, string]> = {
 };
 
 /** Hero figure: 26px gradient-clipped number + uppercase label (+ dim sub).
- *  createElement keeps this file .ts; pure — no state, no side effects. */
+ *  createElement keeps this file .ts; pure — no state, no side effects.
+ *  The number span is keyed by its rendered value: when a poll changes it,
+ *  React remounts the span and .hero-v replays its bloom (alive data). */
 export function heroNum(value: ReactNode, label: string, tone: Tone = "indigo", sub?: ReactNode): ReactNode {
   const [a, b] = GRADS[tone];
   return createElement(
@@ -179,7 +181,8 @@ export function heroNum(value: ReactNode, label: string, tone: Tone = "indigo", 
     createElement(
       "span",
       {
-        className: "num",
+        key: typeof value === "string" || typeof value === "number" ? String(value) : undefined,
+        className: "num hero-v",
         style: {
           fontSize: 26,
           fontWeight: 800,

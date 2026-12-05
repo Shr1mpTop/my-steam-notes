@@ -87,18 +87,38 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  /* ambient canvas: three quiet light pools, indigo NE / ice NW / violet S */
-  background:
-    radial-gradient(1100px 520px at 82% -12%, rgba(124, 140, 255, 0.09), transparent 62%),
-    radial-gradient(900px 480px at -8% 12%, rgba(88, 182, 255, 0.06), transparent 60%),
-    radial-gradient(1000px 600px at 50% 118%, rgba(179, 140, 255, 0.05), transparent 62%),
-    var(--bg);
+  background: var(--bg);
   color: var(--txt);
   font-family: var(--sans);
   font-size: 12px;
   line-height: 1.35;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+/* ambient aurora — two light pools that NEVER stop drifting (the page is
+   alive even when no data changes). transform-only, GPU-cheap. */
+body::before, body::after {
+  content: ""; position: fixed; inset: -18%; z-index: -1; pointer-events: none;
+}
+body::before {
+  background:
+    radial-gradient(46% 34% at 24% 14%, rgba(124, 140, 255, 0.11), transparent 68%),
+    radial-gradient(38% 30% at 76% 10%, rgba(179, 140, 255, 0.09), transparent 70%);
+  animation: aurora-a 44s ease-in-out infinite alternate;
+}
+body::after {
+  background:
+    radial-gradient(36% 28% at 80% 88%, rgba(61, 220, 151, 0.08), transparent 70%),
+    radial-gradient(32% 26% at 10% 74%, rgba(88, 182, 255, 0.08), transparent 70%);
+  animation: aurora-b 60s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  from { transform: translate3d(-3%, -2%, 0) scale(1) rotate(0.001deg); }
+  to   { transform: translate3d(4%, 3%, 0) scale(1.1) rotate(0.001deg); }
+}
+@keyframes aurora-b {
+  from { transform: translate3d(3%, 2%, 0) scale(1.08) rotate(0.001deg); }
+  to   { transform: translate3d(-4%, -3%, 0) scale(1) rotate(0.001deg); }
 }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
@@ -264,9 +284,11 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   display: flex; flex-direction: column;
   min-width: 0;
   position: relative;
-  /* glass slab: vertical sheen over translucent depth layer */
+  /* glass slab: vertical sheen + cursor-tracking accent spotlight baked into
+     the surface (DeckApp feeds --mx/--my; follows --accent per panel) */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.008) 44px, rgba(255, 255, 255, 0) 64px),
+    radial-gradient(560px circle at var(--mx, 50%) var(--my, -30%), color-mix(in srgb, var(--accent, var(--indigo)) 7%, transparent), transparent 62%),
     var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -404,7 +426,9 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   display: flex; flex-direction: column; gap: 3px;
   min-width: 0;
   padding: 9px 12px 10px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44px), var(--glass);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 44px),
+    radial-gradient(300px circle at var(--mx, 50%) var(--my, -30%), color-mix(in srgb, var(--spot, var(--indigo)) 9%, transparent), transparent 65%),
+    var(--glass);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
@@ -783,6 +807,46 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 /* guard: hover's border-color shorthand must not grey out the accent top line
    (specificity tie + source order meant it did in v1) */
 .panel[class*="accent-"]:hover { border-top-color: var(--accent); }
+
+/* ────────────────────────────────────────────────────────────
+   ⑦b LIVE DATA LAYER — the deck reacts to its own data:
+   values flash when a poll changes them (keyed remounts),
+   new stream events slide in, cells ripple on mount, the
+   current hour breathes. KPI spotlight per data-accent.
+   ──────────────────────────────────────────────────────────── */
+
+.kpi[data-accent="indigo"] { --spot: var(--indigo); }
+.kpi[data-accent="mint"]   { --spot: var(--mint); }
+.kpi[data-accent="amber"]  { --spot: var(--amber); }
+.kpi[data-accent="ice"]    { --spot: var(--ice); }
+.kpi[data-accent="violet"] { --spot: var(--violet); }
+.kpi[data-accent="coral"]  { --spot: var(--coral); }
+
+/* hero + KPI values: soft bloom each time the value actually changes
+   (fmt.heroNum / KpiStrip key the span by its rendered value) */
+.hero-v, .kpi-v { animation: val-bloom 0.55s var(--ease-out) backwards; }
+@keyframes val-bloom {
+  0%   { opacity: 0.4; filter: brightness(1.8) saturate(1.4); transform: translateY(2px); }
+  100% { opacity: 1; filter: none; transform: none; }
+}
+.hero-v { display: inline-block; }
+
+/* matrix / heat cells ripple in on mount — because keys embed the value,
+   only cells whose number actually changed re-animate on each poll */
+.mx-cell { animation: cell-in 0.3s var(--ease-out) backwards; }
+.heat i { animation: cell-in 0.35s var(--ease-out) backwards; }
+@keyframes cell-in { from { opacity: 0; transform: scale(0.6); } }
+
+/* new poll-stream events slide in (keyed by ts·who — only fresh rows) */
+.stream-row { animation: row-in 0.3s var(--ease-out) backwards; }
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
+
+/* current-hour marker breathes a mint halo */
+.mx-now { animation: now-pulse 2.6s ease-in-out infinite; }
+@keyframes now-pulse {
+  0%, 100% { text-shadow: none; }
+  50% { text-shadow: 0 0 14px color-mix(in srgb, var(--mint) 65%, transparent), 0 0 4px color-mix(in srgb, var(--mint) 40%, transparent); }
+}
 
 /* ────────────────────────────────────────────────────────────
    ⑧ REDUCED MOTION — must remain the final rule in this file

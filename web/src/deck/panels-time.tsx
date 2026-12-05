@@ -126,7 +126,7 @@ export function WhoPlaysWhenPanel() {
               {/* header */}
               <span style={HDR_STICKY} />
               {Array.from({ length: 24 }, (_, h) => (
-                <span key={h} className="num" style={{ ...HDR_STICKY, color: h === nowH ? "var(--mint)" : "var(--txt-4)", fontWeight: h === nowH ? 700 : 400, textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
+                <span key={h} className={`num${h === nowH ? " mx-now" : ""}`} style={{ ...HDR_STICKY, color: h === nowH ? "var(--mint)" : "var(--txt-4)", fontWeight: h === nowH ? 700 : 400, textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
               ))}
               <span className="num" style={{ ...HDR_STICKY, color: "var(--txt-4)", textAlign: "right" }}>min</span>
               <span className="num" style={{ ...HDR_STICKY, ...NOW_EDGE, color: nowPlaying ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}>NOW</span>
@@ -204,7 +204,7 @@ function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
         const hh2 = String((h + 1) % 24).padStart(2, "0");
         return (
           <span
-            key={h}
+            key={`${h}-${v}`}
             className="mx-cell"
             onMouseEnter={(e) => showTip(e, (
               <>
@@ -519,7 +519,7 @@ export function PollStreamPanel({ limit = 14 }: { limit?: number }) {
       {events.length === 0 && (self.data || fr.data) && <Empty>no game events yet</Empty>}
       {events.map((e) => (
         <div
-          className="row"
+          className="row stream-row"
           key={`${e.ts}-${e.who}`}
           style={{ ...(e.me ? ME_ROW : undefined), ...ROW_T }}
           onMouseEnter={(e2) => showTip(e2, (

@@ -37,6 +37,27 @@ export function DeckApp() {
     setTimeout(() => setSpin(false), 900);
   }, []);
   useEffect(() => { document.title = "STEAM·DECK"; }, []);
+  // cursor spotlight: feed --mx/--my to the hovered panel / KPI card so its
+  // baked-in accent glow follows the pointer (one delegated listener)
+  useEffect(() => {
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const el = (e.target as Element | null)?.closest?.(".panel, .kpi") as HTMLElement | null;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   return (
     <>
       <DeckTopbar spinning={spin} onRefresh={onRefresh} />
@@ -180,32 +201,32 @@ function KpiStrip({ dash }: { dash: DashboardData | null }) {
     <div className="kpi-strip" role="list" aria-label="deck vitals">
       <div className="kpi" role="listitem" data-accent="amber">
         <span className="kpi-l">player</span>
-        <span className="kpi-v num">{dash?.player ? dash.player.level.toLocaleString() : "—"}</span>
+        <span className="kpi-v num" key={`p${dash?.player?.personaname ?? "—"}`}>{dash?.player ? dash.player.level.toLocaleString() : "—"}</span>
         <span className="kpi-sub ellip">{dash?.player?.personaname ?? "—"}</span>
       </div>
       <div className="kpi" role="listitem" data-accent="indigo">
         <span className="kpi-l">library</span>
-        <span className="kpi-v num">{stats ? stats.total_games.toLocaleString() : "—"}</span>
+        <span className="kpi-v num" key={`l${stats ? stats.total_games : "—"}`}>{stats ? stats.total_games.toLocaleString() : "—"}</span>
         <span className="kpi-sub ellip">{stats ? `${stats.played_games} played · ${stats.loyalty_label}` : "—"}</span>
       </div>
       <div className="kpi" role="listitem" data-accent="ice">
         <span className="kpi-l">total time</span>
-        <span className="kpi-v num">{dash?.milestone ? hours(dash.milestone.total_hours) : "—"}</span>
+        <span className="kpi-v num" key={`t${dash?.milestone ? dash.milestone.total_hours : "—"}`}>{dash?.milestone ? hours(dash.milestone.total_hours) : "—"}</span>
         <span className="kpi-sub">{peak ? `peak ${hours(peak.minutes)} / day` : "—"}</span>
       </div>
       <div className="kpi" role="listitem" data-accent="mint">
         <span className="kpi-l">playing now</span>
-        <span className="kpi-v num">{friends.data ? playing : "—"}</span>
+        <span className="kpi-v num" key={`n${friends.data ? playing : "—"}`}>{friends.data ? playing : "—"}</span>
         <span className="kpi-sub ellip">{nowPlaying ?? "—"}</span>
       </div>
       <div className="kpi" role="listitem" data-accent="violet">
         <span className="kpi-l">friends online</span>
-        <span className="kpi-v num">{friends.data ? online : "—"}</span>
+        <span className="kpi-v num" key={`o${friends.data ? online : "—"}`}>{friends.data ? online : "—"}</span>
         <span className="kpi-sub">{friends.data ? `${friends.data.count} tracked` : "—"}</span>
       </div>
       <div className="kpi" role="listitem" data-accent={hbAccent}>
         <span className="kpi-l">collector</span>
-        <span className="kpi-v num">{col ? ago(col.updated_at) : status.error ? "down" : "—"}</span>
+        <span className="kpi-v num" key={`c${col ? col.updated_at : status.error ? "down" : "—"}`}>{col ? ago(col.updated_at) : status.error ? "down" : "—"}</span>
         <span className="kpi-sub">{col ? `ticks ${col.ticks.toLocaleString()} · err ${col.errors}` : "—"}</span>
       </div>
     </div>

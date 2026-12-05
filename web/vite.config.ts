@@ -76,6 +76,10 @@ export default defineConfig({
     },
   },
   build: {
+    // three-vendor legitimately lands ~920KB; the default warning writes to
+    // stderr and PowerShell escalates that into failing exit codes (this
+    // killed deploy-app.ps1 once already)
+    chunkSizeWarningLimit: 1200,
     rolldownOptions: {
       input: {
         main: resolve(webDir, 'index.html'),
