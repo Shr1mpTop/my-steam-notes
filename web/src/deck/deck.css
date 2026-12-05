@@ -509,6 +509,10 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .kpi-strip > .kpi:first-child { grid-column: span 2; }
 .kpi-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .kpi-id .avatar { width: 26px; height: 26px; border-radius: var(--radius-lg, 8px); }
+@media (max-width: 640px) {
+  /* deterministic 2-col grid on phones — auto-fit + span-2 overflows at 390px */
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .kpi:hover {
   transform: translateY(-2px);
   border-color: var(--line-2);

@@ -49,6 +49,16 @@ export function WhoPlaysWhenPanel() {
   const [day, setDay] = useState<string>("today");
   const [open, setOpen] = useState<string | null>(null);
   const [minTotal, setMinTotal] = useState(0);
+  // narrow viewports: drop the NOW column and shrink the name column so the
+  // 24 cells keep readable width (inline grid template can't use media queries)
+  const [narrow, setNarrow] = useState(() => (typeof window !== "undefined" ? window.matchMedia?.("(max-width: 700px)").matches ?? false : false));
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 700px)");
+    if (!mq) return;
+    const on = (e: MediaQueryListEvent) => setNarrow(e.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
   const live = day === "today";
   const m = usePoll<FriendHourlyMatrixResp>(`/api/friend-hourly-matrix?date=${day}`, live ? 60000 : 600000);
   const rows = useMemo(() => (m.data?.friends ?? []).filter((f) => f.total >= minTotal), [m.data, minTotal]);
@@ -134,14 +144,14 @@ export function WhoPlaysWhenPanel() {
       {m.data && rows.length > 0 && (
         <div className="mx-scrollwrap">
           <div className="scroller" style={{ maxHeight: 430 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "132px repeat(24, minmax(0, 1fr)) 34px 96px", gap: 2, alignItems: "center", fontSize: 9 }}>
+            <div style={{ display: "grid", gridTemplateColumns: narrow ? "92px repeat(24, minmax(0, 1fr)) 30px 0" : "132px repeat(24, minmax(0, 1fr)) 34px 96px", gap: 2, alignItems: "center", fontSize: 9 }}>
               {/* header */}
               <span style={HDR_STICKY} />
               {Array.from({ length: 24 }, (_, h) => (
                 <span key={h} className={`num${h === nowH ? " mx-now" : ""}`} style={{ ...HDR_STICKY, color: h === nowH ? "var(--mint)" : "var(--txt-4)", fontWeight: h === nowH ? 700 : 400, textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
               ))}
               <span className="num" style={{ ...HDR_STICKY, color: "var(--txt-4)", textAlign: "right" }}>min</span>
-              <span className="num" style={{ ...HDR_STICKY, ...NOW_EDGE, color: nowPlaying ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}>NOW</span>
+              {!narrow && <span className="num" style={{ ...HDR_STICKY, ...NOW_EDGE, color: nowPlaying ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}>NOW</span>}
               {rows.map((f) => (
                 <FriendHourRow
                   key={f.steamid}
@@ -150,7 +160,8 @@ export function WhoPlaysWhenPanel() {
                   open={open === f.steamid}
                   onToggle={() => setOpen(open === f.steamid ? null : f.steamid)}
                   dateLabel={dateLabel || "Σ"}
-                  nowGame={m.data?.now?.[f.steamid]}
+                  nowGame={narrow ? undefined : m.data?.now?.[f.steamid]}
+                  narrow={narrow}
                 />
               ))}
             </div>
@@ -177,13 +188,14 @@ export function WhoPlaysWhenPanel() {
   );
 }
 
-function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
+function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame, narrow }: {
   f: FriendHourlyRow;
   T: number[];
   open: boolean;
   onToggle: () => void;
   dateLabel: string;
   nowGame?: { game: string; ts: string };
+  narrow?: boolean;
 }) {
   const peak = f.hours.indexOf(Math.max(...f.hours));
   // game totals across all hours for the expanded view
@@ -249,21 +261,23 @@ function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
         );
       })}
       <span className="num" style={{ fontSize: 9.5, textAlign: "right", color: v2c(f.total) }}>{compactMin(f.total)}</span>
-      <span
-        style={{ fontSize: 8, color: nowGame ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4, display: "inline-flex", alignItems: "center", gap: 3, minWidth: 0, ...NOW_EDGE }}
-        onMouseEnter={(e) => showTip(e, (
-          <>
-            <div className="dt-hd">{f.name} · now</div>
-            {nowGame
-              ? <div className="dt-row"><span className="dt-game">{nowGame.game}</span><b>{ago(nowGame.ts)}</b></div>
-              : <div className="dt-row dim"><span className="dt-game">not in game</span></div>}
-          </>
-        ), "mint")}
-        onMouseLeave={hideTip}
-      >
-        {nowGame && <i className="live-dot pulse" style={{ width: 4, height: 4, flex: "none" }} />}
-        <span className="ellip" style={{ flex: 1, minWidth: 0 }}>{nowGame ? nowGame.game : "—"}</span>
-      </span>
+      {!narrow && (
+        <span
+          style={{ fontSize: 8, color: nowGame ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4, display: "inline-flex", alignItems: "center", gap: 3, minWidth: 0, ...NOW_EDGE }}
+          onMouseEnter={(e) => showTip(e, (
+            <>
+              <div className="dt-hd">{f.name} · now</div>
+              {nowGame
+                ? <div className="dt-row"><span className="dt-game">{nowGame.game}</span><b>{ago(nowGame.ts)}</b></div>
+                : <div className="dt-row dim"><span className="dt-game">not in game</span></div>}
+            </>
+          ), "mint")}
+          onMouseLeave={hideTip}
+        >
+          {nowGame && <i className="live-dot pulse" style={{ width: 4, height: 4, flex: "none" }} />}
+          <span className="ellip" style={{ flex: 1, minWidth: 0 }}>{nowGame ? nowGame.game : "—"}</span>
+        </span>
+      )}
       {open && (
         <div className="mx-expand" style={{ gridColumn: "1 / -1", padding: "4px 0 6px 20px", display: "grid", gap: 4 }}>
           {/* what they played, totals for the selected day / window */}
