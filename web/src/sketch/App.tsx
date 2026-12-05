@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "../app/api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "../app/api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, hoursFmt, fmtClock } from "./sketchy";
+import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { attachStage } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
@@ -506,8 +507,32 @@ function ShelfBand() {
 }
 
 /* ── App ── */
+function useTxtMode(): boolean {
+  return useSyncExternalStore(subscribeTxt, getTextMode, () => false);
+}
+
+function TxtToggle() {
+  const txt = useTxtMode();
+  return (
+    <button className={`txt-toggle${txt ? " on" : ""}`} onClick={toggleTextMode} title="text mode (T)" aria-pressed={txt}>
+      TXT
+    </button>
+  );
+}
+
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
+  const txt = useTxtMode();
+  useEffect(() => {
+    document.documentElement.classList.toggle("txt-mode", txt);
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.key === "t" || e.key === "T") toggleTextMode();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [txt]);
   const dash = usePoll<DashboardData>(dashboardPath(), 60000).data;
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
@@ -520,6 +545,7 @@ export function SketchApp() {
   return (
     <>
       <canvas ref={canvasRef} className="stage-canvas" />
+      <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} />
       <TodayBand dash={dash} onPick={setPick} />
       <WireBand />
