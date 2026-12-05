@@ -297,6 +297,9 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   display: flex; flex-direction: column;
   min-width: 0;
   position: relative;
+  /* pinned-paper: hang offset from per-slot var (--dy); motion uses the
+     individual translate/rotate props only */
+  translate: 0 var(--dy, 0px);
   /* glass slab: vertical sheen over translucent depth layer (cursor spotlight
      lives in the composited .spot layer — keeps pointermove paint-free) */
   background:
@@ -306,7 +309,7 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   border-radius: var(--r);
   overflow: hidden;
   box-shadow: var(--shadow-1);
-  transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+  transition: translate var(--dur-2) var(--ease-out), rotate var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
 /* cursor spotlight: composited transform layer, colour follows --accent.
    DeckApp feeds --mx/--my (px) on pointermove; the layer MOVES instead of
@@ -674,6 +677,12 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .chart .gl { stroke: rgba(148, 163, 190, 0.1); stroke-width: 1; }
 /* hourly svg columns grow from the baseline (case #079 draw-in family) */
 .hcol-bar { transform-box: fill-box; transform-origin: bottom; animation: spark-in 0.45s var(--ease-out) backwards; }
+/* TEXT MODE char sparkline (▁▂▃▄▅▆▇█) */
+.spark-ascii {
+  margin: 0; font-family: var(--mono); font-size: 10px; line-height: 1.15;
+  letter-spacing: 0.08em; color: var(--indigo);
+  white-space: pre; overflow: hidden; user-select: none;
+}
 
 /* sparkline strip */
 .spark { display: flex; align-items: flex-end; gap: 1px; height: 100%; }
@@ -844,28 +853,23 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 @keyframes expand-in { from { opacity: 0; transform: translateY(-4px); } }
 
 /* ────────────────────────────────────────────────────────────
-   ⑦ MOTION — staggered entrance + hover physics
+   ⑦ MOTION — pinned-paper physics. Individual transform props:
+   `rotate` holds each panel's tilt; `translate` is the only
+   property animated (entrance / hover lift / fold FLIP), so the
+   tilt never fights the motion.
    ──────────────────────────────────────────────────────────── */
-
-/* panels breathe in: springy cascade, ≤0.42s stagger cap.
-   Anchored from the 2nd child — each column now opens with .sechead, so
-   the first panel is nth-child(2) (doubly covered by `.sechead + .panel`). */
-.deck-col > .panel { animation: panel-in var(--dur-3) var(--ease-out) backwards; }
-.deck-col > .sechead + .panel,
-.deck-col > .panel:nth-child(2) { animation-delay: 0.02s; }
-.deck-col > .panel:nth-child(3) { animation-delay: 0.07s; }
-.deck-col > .panel:nth-child(4) { animation-delay: 0.12s; }
-.deck-col > .panel:nth-child(5) { animation-delay: 0.17s; }
-.deck-col > .panel:nth-child(6) { animation-delay: 0.22s; }
-.deck-col > .panel:nth-child(7) { animation-delay: 0.27s; }
-.deck-col > .panel:nth-child(8) { animation-delay: 0.32s; }
-.deck-col > .panel:nth-child(9) { animation-delay: 0.37s; }
-.deck-col > .panel:nth-child(n+10) { animation-delay: 0.42s; }
-@keyframes panel-in {
-  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
-  65% { opacity: 1; transform: translateY(-1px) scale(1.001); }
-  100% { opacity: 1; transform: none; }
+.panel {
+  transition: translate var(--dur-2) var(--ease-out), rotate var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
+.panel:hover {
+  translate: 0 calc(var(--dy, 0px) - 4px);
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-2);
+}
+.panel:hover::before { opacity: 1; }
+/* guard: hover's border-color shorthand must not grey out the accent top line
+   (specificity tie + source order meant it did in v1) */
+.panel[class*="accent-"]:hover { border-top-color: var(--accent); }
 
 /* KPI strip: quick cascade as the deck settles */
 .kpi-strip > .kpi { animation: kpi-in 0.35s var(--ease-out) backwards; }
@@ -877,18 +881,6 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .kpi-strip > .kpi:nth-child(6) { animation-delay: 0.30s; }
 .kpi-strip > .kpi:nth-child(n+7) { animation-delay: 0.35s; }
 @keyframes kpi-in { from { opacity: 0; transform: translateY(8px); } }
-
-/* hover physics: lift + deeper shadow (animation owns transform only
-   while entering; afterwards the transition takes over — no conflict) */
-.panel:hover {
-  transform: translateY(-2px);
-  border-color: var(--line-2);
-  box-shadow: var(--shadow-2);
-}
-.panel:hover::before { opacity: 1; }
-/* guard: hover's border-color shorthand must not grey out the accent top line
-   (specificity tie + source order meant it did in v1) */
-.panel[class*="accent-"]:hover { border-top-color: var(--accent); }
 
 /* ────────────────────────────────────────────────────────────
    ④ BROADCAST BANDS — editorial front-page structure: vertical
@@ -921,11 +913,12 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .band-rule { flex: 1; width: 1px; background: linear-gradient(180deg, var(--line-2), transparent); }
 
 .band-body { flex: 1; min-width: 0; display: grid; gap: var(--gap); align-content: start; }
-.band-grid { display: grid; gap: var(--gap); align-items: start; min-width: 0; }
-.band-front { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-.band-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.band-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.band-time { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.band-grid { display: grid; gap: 20px 16px; align-items: start; min-width: 0; }
+/* collage desk: deliberately uneven column rhythms per band */
+.band-front { grid-template-columns: 0.92fr 1.24fr; }
+.band-3 { grid-template-columns: 1.16fr 0.9fr 1.04fr; }
+.band-4 { grid-template-columns: 1.06fr 0.9fr 1.04fr 0.98fr; }
+.band-time { grid-template-columns: 1.18fr 0.82fr; }
 .stack { display: grid; gap: var(--gap); min-width: 0; align-content: start; }
 @media (max-width: 1280px) {
   .band-3, .band-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -937,17 +930,29 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   .band-n { font-size: 11px; }
 }
 
+/* pinned-paper collage: alternating tilt + hang offsets per slot; the lead
+   story stays straight and reads first. Individual transform properties so
+   hover lift, entrance and FLIP never fight the tilt. */
+.band-grid > .panel:nth-child(odd) { rotate: -0.45deg; }
+.band-grid > .panel:nth-child(even) { rotate: 0.38deg; }
+.band-grid > .panel:nth-child(1) { translate: 0 3px; }
+.band-grid > .panel:nth-child(2) { translate: 0 20px; }
+.band-grid > .panel:nth-child(3) { translate: 0 9px; }
+.band-grid > .panel:nth-child(4) { translate: 0 26px; }
+.band-grid > .panel:nth-child(n+5) { translate: 0 14px; }
+.band-grid > .panel:first-child { rotate: 0deg; translate: 0 0; }
+
 /* panel entrance cascade inside each band (replaces the old column stagger) */
-.band-grid > .panel { animation: panel-in 0.4s var(--ease-out) backwards; }
+.band-grid > .panel { animation: panel-in 0.45s var(--ease-out) backwards; }
 .band-grid > .panel:nth-child(1) { animation-delay: 0.08s; }
 .band-grid > .panel:nth-child(2) { animation-delay: 0.13s; }
 .band-grid > .panel:nth-child(3) { animation-delay: 0.18s; }
 .band-grid > .panel:nth-child(4) { animation-delay: 0.23s; }
 .band-grid > .panel:nth-child(n+5) { animation-delay: 0.28s; }
 @keyframes panel-in {
-  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
-  65% { opacity: 1; transform: translateY(-1px) scale(1.001); }
-  100% { opacity: 1; transform: none; }
+  0% { opacity: 0; translate: 0 26px; }
+  65% { opacity: 1; translate: 0 -2px; }
+  100% { opacity: 1; translate: 0 0; }
 }
 
 /* ────────────────────────────────────────────────────────────

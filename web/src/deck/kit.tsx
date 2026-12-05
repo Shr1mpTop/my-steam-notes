@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip, confBind, confPartsAll, confClear } from "./fmt";
+import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip, subscribeTxt, getTextMode, confBind, confPartsAll, confClear } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * STEAM·DECK primitives — zero-dependency, SVG micro-charts, tuned for
@@ -93,17 +93,18 @@ function flipPlay(): void {
   const first = flipFirst;
   flipFirst = null;
   if (!first || first.size === 0) return;
-  // double rAF: land after React has committed the fold/unfold layout
+  // double rAF: land after React has committed the fold/unfold layout.
+  // Animates the `translate` property so per-panel tilt (rotate) survives.
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      document.querySelectorAll<HTMLElement>(".deck-col .panel").forEach((p) => {
+      document.querySelectorAll<HTMLElement>(".band-grid > .panel").forEach((p) => {
         const last = first.get(p.dataset.title ?? "");
         if (!last) return;
         const now = p.getBoundingClientRect();
         const dy = last.top - now.top;
         if (Math.abs(dy) < 1.5) return;
         p.animate(
-          [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0px)" }],
+          [{ translate: `0 ${dy}px` }, { translate: "0 0px" }],
           { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
         );
       });
@@ -196,7 +197,14 @@ export function Spark({
   color?: string;
   title?: (i: number, v: number) => string;
 }) {
+  const txt = useSyncExternalStore(subscribeTxt, getTextMode, () => false);
   const max = Math.max(...values, 1);
+  // TEXT MODE: the sparkline IS text — block-char plot on one line
+  if (txt) {
+    const ramp = "▁▂▃▄▅▆▇█";
+    const line = values.map((v) => ramp[Math.round((Math.max(0, v) / max) * (ramp.length - 1))]).join("");
+    return <pre className="spark-ascii num" aria-hidden="true">{line}</pre>;
+  }
   return (
     <div className="spark" style={{ height }}>
       {values.map((v, i) => {
@@ -645,6 +653,7 @@ export function ConfettiLayer(): ReactNode {
       last = t;
       const parts = confPartsAll();
       if (parts.length === 0) return; // idle: no clear, no draw
+      const txtNow = getTextMode();
       ctx.clearRect(0, 0, w, h);
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
@@ -658,14 +667,22 @@ export function ConfettiLayer(): ReactNode {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += p.vr * dt;
-        ctx.save();
         ctx.globalAlpha = Math.min(1, p.life * 1.6);
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
+        if (txtNow) {
+          // TEXT MODE: the drops are characters
+          ctx.font = "10px monospace";
+          ctx.fillStyle = p.color;
+          ctx.fillText("▓", p.x, p.y);
+        } else {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
       }
+      ctx.globalAlpha = 1;
     };
     const onVis = () => {
       if (document.hidden) {
