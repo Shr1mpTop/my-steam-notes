@@ -1,4 +1,4 @@
-﻿# STEAM·DECK × Codrops Creative Hub — 创意路标
+# STEAM·DECK × Codrops Creative Hub — 创意路标
 
 > 目标（用户指令）：前端风格 90% 仿照 Codrops Hub 创意案例 + TAAG Isometric1 ASCII 字 + text-image 字符画。
 > 本文件是选题池：131 个案例（hub-crawl 2026-12-05 抓取，全部 6 页）按"可落到零依赖数据看板"分批。
@@ -29,10 +29,11 @@
 ## Batch C — Canvas 2D（无 WebGL）
 - [ ] 005 Retro Loops + 116 Dithering → FriendHeat 图的抖动 ASCII 化视图切换
 - [x] 103 Dither / ASCII Effect Pro → **FriendHeat ascii 密度字符视图**（grid⇄ascii 切换，3484740）
-- [ ] 091 Canvas Grid Mouse Effect → masthead ASCII 品牌字的鼠标扰动网格（✅ 降级版已上线：ghost/ink mask 显影）
-- [ ] 081 Gravity Mouse Trail → 全局重力尾迹（rAF canvas，可开关）
+- [x] 091 Canvas Grid Mouse Effect → **masthead ghost/ink mask 显影**（降级版，cursor-reveal）
+- [x] 081 Gravity Mouse Trail → **重力鼠标尾迹 canvas**（8e1fd5c）
+- [x] 052/124 家族 → **自定义光标 dot+lagging ring**（fine-pointer only，交互物上放大）
 - [ ] 046 Paper Drops → 达成纪录时的纸屑雨（全站彩蛋）
-- [ ] 052 Fluid Pixel Cursor → 像素流体光标（备选）
+- [x] ★ Boot sequence 开场（自研，session-once）
 
 ## Batch D — 需要 WebGL（仅当值得且可手写 shader 时）
 - [ ] 059 Datamosh → 日期切换时的故障转场
