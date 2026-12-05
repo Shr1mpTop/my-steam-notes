@@ -412,14 +412,21 @@ export interface RecentResp {
   recent: RecentRow[];
 }
 
+export interface HourGame {
+  game: string;
+  minutes: number;
+}
+
 export interface FriendHourlyRow {
   steamid: string;
   name: string;
   avatar: string;
-  /** playing minutes per local hour 0..23 over the retained poll window */
+  /** playing minutes per local hour 0..23 (single day, or window for date=all) */
   hours: number[];
   /** most-played game per hour (null when not playing) */
   games: (string | null)[];
+  /** top games per hour with minutes (best first) — cell tooltips + expanded rows */
+  gsets?: HourGame[][];
   total: number;
 }
 export interface FriendHourlyMatrixResp {
@@ -427,6 +434,16 @@ export interface FriendHourlyMatrixResp {
   count: number;
   from: string;
   to: string;
+  /** "day" = single local day (date param) · "all" = whole retained window */
+  mode?: "day" | "all";
+  /** selected day for mode=day, else null */
+  date?: string | null;
+  /** distinct dates with poll data (retention window) — day picker */
+  days?: string[];
+  /** newest poll row overall — data freshness even when viewing past days */
+  last_poll?: string;
+  /** steamid -> live game from the latest friend poll round */
+  now?: Record<string, { game: string; ts: string }>;
   friends: FriendHourlyRow[];
 }
 

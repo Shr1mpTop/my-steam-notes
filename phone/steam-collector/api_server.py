@@ -24,6 +24,7 @@ tunnel only, same trust model as the other phone APIs).
 """
 import json
 import os
+import re
 import sqlite3
 import time
 from datetime import datetime, timezone, timedelta
@@ -232,50 +233,89 @@ def leaderboards():
             "leaderboard_total": board, "leaderboard_2weeks": board_2w}
 
 
-def friend_hourly_matrix():
-    """Per-friend × 24h playing minutes over the retained poll window, with the
-    game most played in each hour cell. Powers the "who plays what, when" table.
+def friend_hourly_matrix(day=None):
+    """Per-friend × 24h playing minutes with the per-hour game breakdown.
+
+    date=YYYY-MM-DD -> that single local day (per-hour cells, live for today);
+    date=today (default when the UI asks) -> today, TTL 60s so the matrix
+    tracks the collector in near-real-time;
+    date=all -> the whole retained poll window aggregated by hour-of-day
+    (the legacy view; also what a bare /api/friend-hourly-matrix returns, so
+    existing consumers keep their shape).
+
+    Each hour cell carries `gsets` (top games with minutes) and the response
+    carries `now` (friends_current live game) + `days` (available dates) so
+    the UI can show WHAT is being played and browse back in time.
     """
+    if not day or day == "today":
+        day = datetime.now(TZ).strftime("%Y-%m-%d")
+        ttl = 60
+    elif day == "all" or not re.match(r"^\d{4}-\d{2}-\d{2}$", day):
+        day, ttl = "all", 300
+    else:
+        ttl = 3600  # past days are immutable; safe to cache long
+
     def build():
-        rows = q("""
+        if day == "all":
+            where, args = "", []
+        else:
+            where, args = "WHERE date(fp.timestamp, '+8 hours') = ?", [day]
+        where_game = (where + " AND " if where else "WHERE ") + \
+            "fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != ''"
+        rows = q(f"""
             SELECT fp.steamid,
                    COALESCE(c.personaname, fr.personaname, fp.steamid) AS name,
                    COALESCE(c.avatarfull, fr.avatarfull, '') AS avatar,
                    CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
-                   COUNT(*) AS minutes,
                    SUM(CASE WHEN fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != '' THEN 1 ELSE 0 END) AS playing
             FROM friend_status_polls fp
             LEFT JOIN friends_current c ON c.steamid = fp.steamid
             LEFT JOIN steam_friends fr ON fr.steamid = fp.steamid
+            {where}
             GROUP BY fp.steamid, h
-        """)
-        # top game per (friend, hour) among playing polls
-        tops = q("""
+        """, args)
+        # per (friend, hour, game) breakdown, best game first
+        gdet = q(f"""
             SELECT fp.steamid, CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
                    fp.gameextrainfo AS game, COUNT(*) AS n
             FROM friend_status_polls fp
-            WHERE fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != ''
+            {where_game}
             GROUP BY fp.steamid, h, game
             ORDER BY fp.steamid, h, n DESC
-        """)
-        top: dict[tuple, str] = {}
-        for t in tops:
-            top.setdefault((t["steamid"], t["h"]), t["game"])
-        span = q("SELECT MIN(timestamp) AS a, MAX(timestamp) AS b FROM friend_status_polls")[0]
+        """, args)
+        games: dict[tuple, list] = {}
+        for t in gdet:
+            lst = games.setdefault((t["steamid"], t["h"]), [])
+            if len(lst) < 3:  # top 3 per cell keeps the payload small
+                lst.append({"game": t["game"], "minutes": t["n"]})
+        span = q(f"SELECT MIN(timestamp) AS a, MAX(timestamp) AS b FROM friend_status_polls fp {where}", args)[0]
+        last_poll = q("SELECT MAX(timestamp) AS m FROM friend_status_polls")[0]["m"]
+        days = [r["d"] for r in q(
+            "SELECT DISTINCT date(timestamp, '+8 hours') AS d FROM friend_status_polls ORDER BY d")]
+        # live "playing right now" from the last friend poll round
+        now = {r["steamid"]: {"game": r["gameextrainfo"], "ts": r["updated_at"]}
+               for r in q("SELECT steamid, gameextrainfo, updated_at FROM friends_current "
+                          "WHERE gameextrainfo IS NOT NULL AND gameextrainfo != ''")}
         friends: dict[str, dict] = {}
         for r in rows:
             f = friends.setdefault(r["steamid"], {"steamid": r["steamid"], "name": r["name"],
                                                   "avatar": r["avatar"], "hours": [0] * 24,
-                                                  "games": [None] * 24, "total": 0})
+                                                  "games": [None] * 24,
+                                                  "gsets": [[] for _ in range(24)],
+                                                  "total": 0})
             f["hours"][r["h"]] = r["playing"]          # playing polls ≈ minutes (60s poll)
             f["total"] += r["playing"]
-            g = top.get((r["steamid"], r["h"]))
-            if g:
-                f["games"][r["h"]] = g
+            gl = games.get((r["steamid"], r["h"])) or []
+            f["gsets"][r["h"]] = gl
+            if gl:
+                f["games"][r["h"]] = gl[0]["game"]
         out = sorted(friends.values(), key=lambda x: -x["total"])
-        return {"updated_at": now_iso(), "count": len(out),
-                "from": span["a"], "to": span["b"], "friends": out}
-    return cached("friend-hourly-matrix", 600, build)
+        return {"updated_at": now_iso(),
+                "mode": "all" if day == "all" else "day",
+                "date": None if day == "all" else day,
+                "count": len(out), "from": span["a"], "to": span["b"],
+                "last_poll": last_poll, "days": days, "now": now, "friends": out}
+    return cached(f"fhm:{day}", ttl, build)
 
 
 def shared(limit):
@@ -1209,7 +1249,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/friend-heat":
                 self.send_json(200, friend_heat())
             elif path == "/api/friend-hourly-matrix":
-                self.send_json(200, friend_hourly_matrix())
+                self.send_json(200, friend_hourly_matrix((qs.get("date") or [""])[0]))
             elif path == "/api/coplay":
                 self.send_json(200, coplay())
             elif path == "/api/news-pulse":
