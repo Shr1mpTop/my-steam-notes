@@ -156,6 +156,7 @@ export function WhoPlaysWhenPanel() {
             </div>
           </div>
           {rows.length * 18 + 14 > 430 && <div className="fade-more" />}
+          <div className="mx-breath" aria-hidden="true" />
         </div>
       )}
       {m.data && rows.length > 0 && (

@@ -140,6 +140,8 @@ export function Panel({
       className={`panel${accent ? ` accent-${accent}` : ""}${className ? ` ${className}` : ""}${isFolded ? " folded" : ""}`}
       data-title={title}
     >
+      {/* cursor spotlight: composited transform layer — no background repaint */}
+      <span className="spot" aria-hidden="true" />
       <header
         className="ph"
         onClick={(e) => {
@@ -469,7 +471,7 @@ export function CursorTrail(): null {
     }
     let w = 0;
     let h = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = 1; // trail is tiny translucent dots — dpr 1 halves the fill cost
     const resize = () => {
       w = window.innerWidth;
       h = window.innerHeight;
@@ -584,7 +586,10 @@ export function CustomCursor(): ReactNode {
     const tick = () => {
       rx += (tx - rx) * 0.16;
       ry += (ty - ry) * 0.16;
-      if (ringRef.current) ringRef.current.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+      // write-gate: don't touch the compositor while the ring has settled
+      if (Math.abs(tx - rx) > 0.25 || Math.abs(ty - ry) > 0.25) {
+        if (ringRef.current) ringRef.current.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+      }
       raf = requestAnimationFrame(tick);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -638,9 +643,9 @@ export function ConfettiLayer(): ReactNode {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
       last = t;
-      ctx.clearRect(0, 0, w, h);
       const parts = confPartsAll();
-      if (parts.length === 0) return;
+      if (parts.length === 0) return; // idle: no clear, no draw
+      ctx.clearRect(0, 0, w, h);
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
         p.life -= dt;

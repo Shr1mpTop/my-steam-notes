@@ -252,7 +252,10 @@ function KpiStrip({ dash }: { dash: DashboardData | null }) {
     <div className="kpi-strip" role="list" aria-label="deck vitals">
       <div className="kpi" role="listitem" data-accent="amber">
         <span className="kpi-l">player</span>
-        <span className="kpi-v num" key={`p${dash?.player?.personaname ?? "—"}`}>{dash?.player ? dash.player.level.toLocaleString() : "—"}</span>
+        <div className="kpi-id">
+          {Avatar(dash?.player?.avatarfull, dash?.player?.personaname ?? "—")}
+          <span className="kpi-v num" key={`p${dash?.player?.personaname ?? "—"}`}>{dash?.player ? dash.player.level.toLocaleString() : "—"}</span>
+        </div>
         <span className="kpi-sub ellip">{dash?.player?.personaname ?? "—"}</span>
       </div>
       <div className="kpi" role="listitem" data-accent="indigo">

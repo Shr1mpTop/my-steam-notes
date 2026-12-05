@@ -248,11 +248,19 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   align-items: start;
 }
 .deck-col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+/* editorial staircase: columns land at different heights — kills the
+   uniform-grid feel without changing what lives where */
+.deck-cols > .deck-col:nth-child(2) { margin-top: 26px; }
+.deck-cols > .deck-col:nth-child(3) { margin-top: 52px; }
 @media (max-width: 1180px) {
   .deck-cols { grid-template-columns: 1fr 1fr; }
+  .deck-cols > .deck-col:nth-child(2) { margin-top: 26px; }
+  .deck-cols > .deck-col:nth-child(3) { margin-top: 0; }
+  .deck-cols > .deck-col:nth-child(even) { margin-top: 26px; }
 }
 @media (max-width: 640px) {
   .deck-cols { grid-template-columns: 1fr; }
+  .deck-cols > .deck-col { margin-top: 0; }
 }
 
 /* legacy bento hints — columns own width; kept for API compatibility */
@@ -270,7 +278,12 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   flex: none;
   font-family: var(--mono);
 }
-.sechead-idx { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: var(--txt-4); }
+.sechead-idx {
+  font-size: 20px; font-weight: 800; letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--txt-4);
+  padding-right: 2px;
+}
 .sechead-t { font-size: 9.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--txt-hi); }
 .sechead-hint { font-family: var(--sans); font-size: 10px; letter-spacing: 0; text-transform: none; color: var(--txt-3); min-width: 0; }
 .sechead-rule { flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-2), transparent); }
@@ -284,11 +297,10 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   display: flex; flex-direction: column;
   min-width: 0;
   position: relative;
-  /* glass slab: vertical sheen + cursor-tracking accent spotlight baked into
-     the surface (DeckApp feeds --mx/--my; follows --accent per panel) */
+  /* glass slab: vertical sheen over translucent depth layer (cursor spotlight
+     lives in the composited .spot layer — keeps pointermove paint-free) */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.008) 44px, rgba(255, 255, 255, 0) 64px),
-    radial-gradient(560px circle at var(--mx, 50%) var(--my, -30%), color-mix(in srgb, var(--accent, var(--indigo)) 7%, transparent), transparent 62%),
     var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -296,6 +308,23 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   box-shadow: var(--shadow-1);
   transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
+/* cursor spotlight: composited transform layer, colour follows --accent.
+   DeckApp feeds --mx/--my (px) on pointermove; the layer MOVES instead of
+   repainting, so gliding the cursor costs nothing but compositing. */
+.panel .spot {
+  position: absolute; left: 0; top: 0;
+  width: 420px; height: 420px;
+  margin-left: -210px; margin-top: -210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent, var(--indigo)) 11%, transparent), transparent 68%);
+  transform: translate3d(var(--mx, -600px), var(--my, -600px), 0);
+  opacity: 0;
+  transition: opacity var(--dur-2) ease;
+  pointer-events: none;
+  will-change: transform;
+}
+.panel:hover .spot { opacity: 1; }
+.panel > .ph, .panel > .panel-body { position: relative; z-index: 1; }
 /* top inner highlight hairline (base 0.6 → hover 1.0 = quiet brighten) */
 .panel::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
@@ -467,6 +496,19 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   box-shadow: var(--shadow-1);
   transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
 }
+/* HUD corner brackets (terminal aesthetic) — brighten with the accent on hover */
+.kpi::before, .kpi::after {
+  content: ""; position: absolute; width: 10px; height: 10px; pointer-events: none;
+  border-color: var(--line-2);
+  transition: border-color var(--dur-2) ease;
+}
+.kpi::before { left: 5px; top: 5px; border-left: 1px solid var(--line-2); border-top: 1px solid var(--line-2); }
+.kpi::after { right: 5px; bottom: 5px; border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+.kpi:hover::before, .kpi:hover::after { border-color: var(--spot, var(--indigo)); }
+/* player card is the hero: double width + identity row */
+.kpi-strip > .kpi:first-child { grid-column: span 2; }
+.kpi-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.kpi-id .avatar { width: 26px; height: 26px; border-radius: var(--radius-lg, 8px); }
 .kpi:hover {
   transform: translateY(-2px);
   border-color: var(--line-2);
@@ -883,13 +925,17 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .mx-cell { animation: cell-in 0.3s var(--ease-out) backwards; }
 .heat i { animation: cell-in 0.35s var(--ease-out) backwards; }
 @keyframes cell-in { from { opacity: 0; transform: scale(0.6); } }
-/* idle breathing (case #121): empty matrix cells ripple in a slow wave —
-   delay is inline from the hour index so the wave sweeps across the row */
-.mx-cell.zero { animation: cell-breathe 8s ease-in-out infinite; }
-@keyframes cell-breathe {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
+/* idle-life (case #121): ONE sweeping band replaces per-cell animations —
+   a translucent mint/indigo wave glides across the matrix every 9s */
+.mx-scrollwrap { position: relative; }
+.mx-breath {
+  position: absolute; top: 2px; bottom: 4px; left: 0; width: 34%;
+  pointer-events: none; z-index: 2;
+  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.05) 45%, rgba(124, 140, 255, 0.05) 58%, transparent);
+  animation: mx-breath 9s linear infinite;
+  will-change: transform;
 }
+@keyframes mx-breath { from { transform: translate3d(-70%, 0, 0); } to { transform: translate3d(360%, 0, 0); } }
 
 /* new poll-stream events slide in (keyed by ts·who — only fresh rows) */
 .stream-row { animation: row-in 0.3s var(--ease-out) backwards; }
