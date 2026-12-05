@@ -84,6 +84,9 @@ function TodayBand({ onPick }: { onPick: (id: string) => void }) {
     <Band n="01" v="TODAY · WHO IS PLAYING">
       <div className="band-row">
         <Note seed={1} w="100%" dy={0} rot={-0.35} title="Density Matrix" hint="friend × hour · playing polls today" count={`${players} playing`}>
+          <pre className="hour-ruler" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, h) => (h % 6 === 0 ? String(h).padStart(2, "0") : "··")).join("")}
+          </pre>
           <div className="density">
             {friends.map((f) => {
               const chars = f.hours.map((v) => {
@@ -132,8 +135,12 @@ function WireBand() {
     <Band n="02" v="THE WIRE">
       <div className="band-row">
         <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · 30s wire">
-          {events.map((e) => (
-            <div key={`${e.ts}-${e.who}`} className="wire-row">
+          {events.map((e, i) => (
+            <div
+              key={`${e.ts}-${e.who}`}
+              className="wire-row"
+              style={{ animation: `wire-in 0.35s var(--ease) backwards`, animationDelay: `${Math.min(i, 10) * 55}ms` }}
+            >
               <span className="tm">{fmtClock(e.ts)}</span>
               <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
               <span className="gm">▸ {e.game}</span>
@@ -380,6 +387,34 @@ function RhythmBand() {
   );
 }
 
+/* ── band 08: the shelf — covers as pencil-sketch cards ── */
+function ShelfBand() {
+  const g = usePoll<{ games: { appid: number; name: string; header_image: string | null; hours: number }[] }>("/api/games?limit=48", 600000, 3);
+  const covers = (g.data?.games ?? []).filter((x) => x.header_image).slice(0, 24);
+  return (
+    <Band n="08" v="THE SHELF">
+      <div className="band-row shelf-row">
+        {covers.map((game, i) => (
+          <article key={game.appid} className="cover-note" style={{ "--dy": `${(i % 4) * 8 + (i % 2) * 6}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}>
+            <RoughFrame seed={20 + (i % 12)} />
+            <span className="clip" aria-hidden="true">
+              <svg width="20" height="26" viewBox="0 0 24 24" fill="none" stroke="#55524a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </span>
+            {game.header_image && <img src={game.header_image} alt="" loading="lazy" referrerPolicy="no-referrer" className="cover-img" />}
+            <div className="cover-meta">
+              <span className="nm">{game.name}</span>
+              <span className="hrs">{hoursFmt(game.hours * 60)}</span>
+            </div>
+          </article>
+        ))}
+        {covers.length === 0 && <div className="wire-row"><span className="gm">shelf warming up…</span></div>}
+      </div>
+    </Band>
+  );
+}
+
 /* ── App ── */
 export function SketchApp() {
   const [pick, setPick] = useState<string | null>(null);
@@ -401,6 +436,7 @@ export function SketchApp() {
       <VaultBand />
       <WorldBand />
       <RhythmBand />
+      <ShelfBand />
       {pick && <FriendDossier steamid={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>

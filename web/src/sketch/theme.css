@@ -179,6 +179,53 @@ pre { margin: 0; }
 .density b { color: var(--ink); font-weight: 700; }
 .density .row:hover { color: var(--ink); }
 .density .row .name { display: inline-block; width: 0; }
+/* hour ruler above the matrix — same font + letter-spacing so ticks align */
+.hour-ruler {
+  margin: 0 0 6px;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1;
+  letter-spacing: 0.34em;
+  color: var(--ink-3);
+  white-space: pre; user-select: none;
+}
+
+/* ── wire rows type in ── */
+.wire-row { animation: wire-in 0.3s var(--ease) backwards; }
+@keyframes wire-in { from { opacity: 0; translate: -8px 0; } }
+
+/* ── the shelf: pencil-sketch cover cards ── */
+.band-row.shelf-row { display: flex; flex-wrap: wrap; gap: 18px 14px; align-items: flex-start; }
+.cover-note {
+  position: relative; width: 172px;
+  padding: 8px 8px 10px;
+  background: #fffdf6;
+  border: 1.4px solid rgba(51, 50, 46, 0.7);
+  border-radius: 10px 12px 9px 13px / 12px 9px 13px 10px;
+  box-shadow: 0 10px 18px rgba(30, 28, 20, 0.3), 0 2px 4px rgba(30, 28, 20, 0.25);
+  transition: translate 0.25s var(--ease), box-shadow 0.25s var(--ease), filter 0.3s ease;
+}
+.cover-note:hover {
+  translate: 0 -4px;
+  filter: none;
+  box-shadow: 0 16px 28px rgba(30, 28, 20, 0.4), 0 3px 6px rgba(30, 28, 20, 0.3);
+}
+.cover-note .cover-img {
+  width: 100%; aspect-ratio: 460 / 215; object-fit: cover; display: block;
+  border-radius: 4px;
+  filter: grayscale(1) contrast(1.08) brightness(1.02); /* pencil-sketch grey */
+  transition: filter 0.3s ease;
+}
+.cover-note:hover .cover-img { filter: none; } /* hover reveals the colour */
+.cover-note .cover-meta {
+  display: flex; align-items: baseline; gap: 6px; margin-top: 6px;
+}
+.cover-note .cover-meta .nm {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13.5px; color: var(--ink);
+}
+.cover-note .cover-meta .hrs { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
+.density b { color: var(--ink); font-weight: 700; }
+.density .row:hover { color: var(--ink); }
+.density .row .name { display: inline-block; width: 0; }
 .density .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 /* ── leaderboard ── */
