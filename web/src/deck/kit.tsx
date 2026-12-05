@@ -616,3 +616,92 @@ export function AsciiImg({ src, cols = 44, rows = 22, className, style }: {
     <pre className={className} style={style} aria-hidden="true">{art}</pre>
   );
 }
+
+/* ---------------- BootSequence — one-shot terminal intro (once/session) ---------------- *
+ * The Isometric1 brand draws line by line, a few boot log lines append, then
+ * the overlay dissolves and the deck's own cascade takes over. Skips on
+ * click/key, skips entirely under prefers-reduced-motion. */
+const BOOT_ART = String.raw`      ___            ___            ___            ___            ___                      ___            ___            ___            ___
+     /\  \          /\  \          /\  \          /\  \          /\__\                    /\  \          /\  \          /\  \          /\__\
+    /::\  \         \:\  \        /::\  \        /::\  \        /::|  |                  /::\  \        /::\  \        /::\  \        /:/  /
+   /:/\ \  \         \:\  \      /:/\:\  \      /:/\:\  \      /:|:|  |                 /:/\:\  \      /:/\:\  \      /:/\:\  \      /:/__/
+  _\:\~\ \  \        /::\  \    /::\~\:\  \    /::\~\:\  \    /:/|:|__|__              /:/  \:\__\    /::\~\:\  \    /:/  \:\  \    /::\__\____
+ /\ \:\ \ \__\      /:/\:\__\  /:/\:\ \:\__\  /:/\:\ \:\__\  /:/ |::::\__\            /:/__/ \:|__|  /:/\:\ \:\__\  /:/__/ \:\__\  /:/\:::::\__\
+ \:\ \:\ \/__/     /:/  \/__/  \:\~\:\ \/__/  \/__\:\/:/  /  \/__/~~/:/  /            \:\  \ /:/  /  \:\~\:\ \/__/  \:\  \  \/__/  \/_|:|~~|~
+  \:\ \:\__\      /:/  /        \:\ \:\__\         \::/  /         /:/  /              \:\  /:/  /    \:\ \:\__\     \:\  \           |:|  |
+   \:\/:/  /      \/__/          \:\ \/__/         /:/  /         /:/  /                \:\/:/  /      \:\ \/__/      \:\  \          |:|  |
+    \::/  /                       \:\__\          /:/  /         /:/  /                  \::/__/        \:\__\         \:\__\         |:|  |
+     \/__/                         \/__/          \/__/          \/__/                    ~~             \/__/          \/__/          \|__|`;
+
+const BOOT_LOGS = [
+  "mount collector link ......... OK",
+  "steam.db ..................... WAL",
+  "friends roster ............... 45",
+  "matrix api ................... 38 endpoints",
+  "render deck .................. GO",
+];
+
+export function BootSequence(): ReactNode {
+  // once per browser session; reduced-motion browsers go straight to the deck
+  const [phase, setPhase] = useState<"typing" | "out" | "gone">(() => {
+    try {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return "gone";
+      return sessionStorage.getItem("deck.boot") ? "gone" : "typing";
+    } catch {
+      return "gone";
+    }
+  });
+  useEffect(() => {
+    if (phase !== "typing") return;
+    const skip = () => setPhase("out");
+    window.addEventListener("keydown", skip, { once: true });
+    const t1 = window.setTimeout(() => setPhase("out"), 2500);
+    return () => {
+      window.removeEventListener("keydown", skip);
+      window.clearTimeout(t1);
+    };
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== "out") return;
+    const skip = () => setPhase("gone");
+    window.addEventListener("keydown", skip, { once: true });
+    const t2 = window.setTimeout(() => setPhase("gone"), 650);
+    try {
+      sessionStorage.setItem("deck.boot", "1");
+    } catch {
+      /* private mode — replay is harmless */
+    }
+    return () => {
+      window.removeEventListener("keydown", skip);
+      window.clearTimeout(t2);
+    };
+  }, [phase]);
+  if (phase === "gone") return null;
+  const artLines = BOOT_ART.split("\n");
+  return (
+    <div
+      className={`boot${phase === "out" ? " boot-out" : ""}`}
+      onClick={() => setPhase("out")}
+      role="presentation"
+    >
+      <div className="boot-in">
+        <pre className="boot-art" aria-label="STEAM DECK">
+          {artLines.map((l, i) => (
+            <span key={i} className="boot-line" style={{ animationDelay: `${i * 95}ms` }}>
+              {l}
+              {"\n"}
+            </span>
+          ))}
+        </pre>
+        <div className="boot-log num">
+          {BOOT_LOGS.map((l, i) => (
+            <div key={l} className="boot-logline" style={{ animationDelay: `${1150 + i * 130}ms` }}>
+              <span className="boot-ok">›</span> {l}
+            </div>
+          ))}
+        </div>
+        <div className="boot-hint dim">click / any key to skip</div>
+      </div>
+    </div>
+  );
+}

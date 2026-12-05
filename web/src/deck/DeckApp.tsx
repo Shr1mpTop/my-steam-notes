@@ -11,7 +11,7 @@ import { MePanel, FriendsNowPanel, FriendDayPanel, PresenceTodayPanel } from "./
 import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, WhoPlaysWhenPanel, PresenceDailyPanel, PollStreamPanel } from "./panels-time";
 import { LeaderboardPanel, SharedPanel, AchievePanel, RarePanel, MoversPanel, GenresPanel, PlatformPanel, ValuePanel, LibraryPanel, RecentPanel, ConcurrentPanel, HotWeekPanel } from "./panels-social";
 import { NewsPanel, RecordsPanel, LevelsPanel, CountriesPanel, BansPanel, SweepsPanel, CoplayPanel, TableStatsPanel } from "./panels-world";
-import { Stat, Skeleton, Err, Avatar, Panel, DataTip, AsciiImg, CursorTrail } from "./kit";
+import { Stat, Skeleton, Err, Avatar, Panel, DataTip, AsciiImg, CursorTrail, BootSequence } from "./kit";
 import { hours, ago, dateStr } from "./fmt";
 import type { DashboardData } from "../types";
 import brandArt from "./ascii-brand.txt?raw";
@@ -61,6 +61,7 @@ export function DeckApp() {
   }, []);
   return (
     <>
+      <BootSequence />
       <DeckTopbar spinning={spin} onRefresh={onRefresh} />
       <Masthead />
       <KpiStrip dash={dash.data} />

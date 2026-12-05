@@ -986,6 +986,34 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 /* gravity mouse trail canvas (case #081) — above grain, below DataTip */
 .cursor-trail { position: fixed; inset: 0; z-index: 96; pointer-events: none; }
 
+/* ── boot sequence: one-shot terminal intro (session-once, skippable) ── */
+.boot {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center;
+  background: var(--bg);
+  animation: boot-fade 0.6s var(--ease-out) forwards;
+  cursor: pointer;
+}
+.boot.boot-out { animation: boot-out 0.6s var(--ease-out) forwards; }
+@keyframes boot-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes boot-out { to { opacity: 0; visibility: hidden; } }
+.boot-in { display: grid; gap: 18px; justify-items: center; padding: 0 16px; min-width: 0; }
+.boot-art {
+  margin: 0; max-width: 96vw; overflow: hidden;
+  font-family: var(--mono); font-size: 7px; line-height: 1.18;
+  white-space: pre; user-select: none;
+  color: transparent;
+  background-image: linear-gradient(110deg, var(--indigo) 8%, var(--ice) 38%, var(--mint) 64%, var(--violet) 92%);
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 12px rgba(124, 140, 255, 0.3));
+}
+.boot-line { display: block; animation: boot-line 0.16s var(--ease-out) backwards; }
+@keyframes boot-line { from { opacity: 0; transform: translateY(4px); } }
+.boot-log { display: grid; gap: 2px; font-size: 10.5px; color: var(--txt-2); }
+.boot-logline { animation: boot-line 0.18s var(--ease-out) backwards; }
+.boot-ok { color: var(--mint); font-weight: 700; }
+.boot-hint { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; animation: pulse 2.2s ease-in-out infinite; }
+
 /* ────────────────────────────────────────────────────────────
    ⑧ REDUCED MOTION — must remain the final rule in this file
    ──────────────────────────────────────────────────────────── */
