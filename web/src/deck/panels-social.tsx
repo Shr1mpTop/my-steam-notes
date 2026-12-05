@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   usePoll,
   iconUrl,
@@ -9,6 +9,7 @@ import {
   type GenresResp,
   type LeaderboardsResp,
   type LibraryValueResp,
+  type MoverRow,
   type MoversResp,
   type PlatformResp,
   type RareAchievementsResp,
@@ -16,18 +17,25 @@ import {
   type SharedResp,
   type HotWeekResp,
 } from "../app/api";
-import { Panel, Donut, Stat, Skeleton, Empty, Err , Avatar } from "./kit";
-import { hours, daysAgo, showTip, hideTip, tipLines } from "./fmt";
-
-/** Proportional mini-bar width (4–46px) for DataTip dt-bar rows. */
-function barW(v: number, max: number): number {
-  if (!Number.isFinite(v) || !Number.isFinite(max) || max <= 0) return 4;
-  return Math.max(4, Math.min(46, Math.round((v / max) * 46)));
-}
+import { Panel, Donut, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
+import { hours, daysAgo, showTip, hideTip, tipLines, barW, pctOf, heroNum, ROW_T, HAIR } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * Group 3 — social comparison + library
  * ------------------------------------------------------------------ */
+
+const ROW_P = { padding: "1px 0" } as const;
+const TRACK_W = { width: 44, flex: "none" } as const;
+const GENRE_COLORS = ["indigo", "violet", "ice", "mint", "amber", "coral", "txt-2", "txt-4"] as const;
+/** upstream returns "App <id>" when the title isn't in owned_games; hide those */
+const HIDDEN_APP = /^App \d+$/;
+
+const PLAT_LEGEND = [
+  ["win", "indigo", "Win"],
+  ["mac", "ice", "Mac"],
+  ["lin", "violet", "Lin"],
+  ["deck", "amber", "Deck"],
+] as const satisfies readonly (readonly [keyof PlatformResp["platform"], string, string])[];
 
 export function LeaderboardPanel() {
   const b = usePoll<LeaderboardsResp>("/api/leaderboards", 90000, 8);
@@ -37,13 +45,13 @@ export function LeaderboardPanel() {
   const lbAll = b.data?.leaderboard_total ?? [];
   const maxT = Math.max(...lbAll.map((r) => r.hours), 1);
   const maxW = Math.max(...(b.data?.leaderboard_2weeks ?? lbAll).map((r) => r.two_week_hours), 1);
+  const leader = rows[0];
   return (
     <Panel
       title="LEADERBOARD"
       sub={`// ${mode === "total" ? "total hours" : "2 weeks"}`}
       accent="amber"
       scroll
-     
       meta={
         <span className="seg">
           <button className={mode === "total" ? "on" : ""} onClick={() => setMode("total")}>total</button>
@@ -54,6 +62,12 @@ export function LeaderboardPanel() {
       {b.error && <Err error={b.error} />}
       {!b.data && <Skeleton n={10} />}
       {b.data && rows.length === 0 && <Empty>no one played in the last 2 weeks</Empty>}
+      {leader && (
+        <>
+          {heroNum(hours(mode === "total" ? leader.hours : leader.two_week_hours), `no.1 · ${leader.is_self ? "me" : leader.name}`, "amber")}
+          <div style={HAIR} />
+        </>
+      )}
       <table className="tbl">
         <tbody>
           {rows.map((r, i) => {
@@ -101,6 +115,7 @@ export function SharedPanel() {
     <Panel title="SHARED" sub="// common ground" accent="violet" meta={<span><b>{s.data?.count ?? "—"}</b> games</span>}>
       {s.error && <Err error={s.error} />}
       {!s.data && <Skeleton n={6} />}
+      {s.data && rows.length === 0 && <Empty>no shared games yet</Empty>}
       {rows.map((g) => {
         const max = Math.max(g.my_hours, g.friend_hours_total, 1);
         const isOpen = open === g.appid;
@@ -133,7 +148,7 @@ export function SharedPanel() {
               {isOpen ? "▾" : "▸"} {g.friend_count} friends · top {g.friends[0]?.name ?? "—"} {hours(g.friends[0]?.hours ?? 0)}
             </div>
             {isOpen &&
-              (g.friends ?? []).slice(0, 8).map((f, fi) => (
+              g.friends.slice(0, 8).map((f, fi) => (
                 <div
                   key={fi}
                   className="dim"
@@ -155,17 +170,26 @@ export function SharedPanel() {
 export function AchievePanel() {
   const a = usePoll<AchieveCompareResp>("/api/achieve-compare", 600000);
   const rows = a.data?.ladder ?? [];
+  // hero: my completion when ranked, else the ladder leader
+  const focus = rows.find((l) => l.is_self) ?? rows[0];
+  const focusPct = focus ? (focus.total ? (focus.achieved / focus.total) * 100 : 0) : 0;
   return (
     <Panel title="ACHIEVE" sub={`// ${a.data?.game ?? "…"}`} accent="amber" meta={<span><b>{rows[0]?.total ?? "—"}</b> total</span>}>
       {a.error && <Err error={a.error} />}
       {!a.data && <Skeleton n={5} />}
+      {focus && (
+        <>
+          {heroNum(`${focusPct.toFixed(0)}%`, focus.is_self ? "my completion" : "top completion", "amber", `${focus.achieved}/${focus.total} achievements`)}
+          <div style={HAIR} />
+        </>
+      )}
       {rows.slice(0, 6).map((l, i) => {
         const pct = l.total ? (l.achieved / l.total) * 100 : 0;
         return (
           <div
             key={l.name}
             className="row"
-            style={{ padding: "1px 0" }}
+            style={ROW_P}
             onMouseEnter={(e) =>
               showTip(
                 e,
@@ -178,7 +202,7 @@ export function AchievePanel() {
             }
             onMouseLeave={hideTip}
           >
-            <span className="num dim" style={{ width: 12 }}>{i + 1}</span>
+            <span className="num dim" style={{ width: 12, color: i < 3 ? "var(--amber)" : undefined, fontWeight: i < 3 ? 700 : 400 }}>{i + 1}</span>
             {Avatar(l.avatar, l.name)}
             <div className="who"><b className={`ellip${l.is_self ? " indigo" : ""}`}>{l.is_self ? "★ ME" : l.name}</b></div>
             <div className="track" style={{ width: 60, flex: "none" }}><i className="amber" style={{ width: `${pct}%` }} /></div>
@@ -197,11 +221,17 @@ export function RarePanel() {
     <Panel title="RARE ACHV" sub="// global unlock %" accent="ice" meta={<span><b>{r.data?.rare.length ?? "—"}</b> unlocked</span>}>
       {r.error && <Err error={r.error} />}
       {!r.data && <Skeleton n={6} />}
+      {rows[0] && (
+        <>
+          {heroNum(`${rows[0].pct}%`, "rarest unlock", "ice", rows[0].label)}
+          <div style={HAIR} />
+        </>
+      )}
       {rows.map((x) => (
         <div
           key={`${x.game}-${x.apiname}`}
           className="row"
-          style={{ padding: "1px 0" }}
+          style={ROW_P}
           onMouseEnter={(e) => showTip(e, tipLines(`${x.label}\n${x.game}\nglobal unlock ${x.pct}% · ${x.days_ago > 0 ? `${x.days_ago}d ago` : "today"}`), "amber")}
           onMouseLeave={hideTip}
         >
@@ -211,6 +241,34 @@ export function RarePanel() {
         </div>
       ))}
     </Panel>
+  );
+}
+
+/* One shared row shape for gainers/losers — only accent, edge stripe, label and
+ * the sign of the delta differ. */
+function MoverRowView({ x, kind, max2w }: { x: MoverRow; kind: "gain" | "lose"; max2w: number }) {
+  const gain = kind === "gain";
+  return (
+    <div
+      className="row"
+      style={{ padding: "1px 0", boxShadow: `inset 2px 0 0 var(--${gain ? "mint" : "coral"})`, ...ROW_T }}
+      onMouseEnter={(e) =>
+        showTip(
+          e,
+          <>
+            <div className="dt-hd">{x.name} <span>{gain ? "gainer" : "loser"}</span></div>
+            <div className="dt-row"><span className="dt-game">2 weeks</span><i className="dt-bar" style={{ width: barW(x.now_2w, max2w) }} /><b>{hours(x.now_2w)}</b></div>
+            <div className="dt-row dim"><span className="dt-game">prev 2w {hours(x.prev_2w)} · total {hours(x.prev_total)} → {hours(x.now_total)} ({x.d_total >= 0 ? "+" : ""}{hours(x.d_total)})</span></div>
+          </>,
+          gain ? "mint" : "coral",
+        )
+      }
+      onMouseLeave={hideTip}
+    >
+      <span className="ellip" style={{ flex: 1, fontSize: 10.5 }}>{x.name}</span>
+      <span className={`num ${gain ? "mint" : "coral"}`} style={{ fontSize: 10 }}>{gain ? "+" : ""}{hours(x.d_total)}</span>
+      <span className="num dim" style={{ fontSize: 9.5, width: 40, textAlign: "right" }}>{hours(x.now_total)}</span>
+    </div>
   );
 }
 
@@ -224,52 +282,14 @@ export function MoversPanel() {
       {m.error && <Err error={m.error} />}
       {!m.data && <Skeleton n={5} />}
       {m.data && g.length === 0 && l.length === 0 && <Empty>no change between snapshots</Empty>}
-      {g.map((x) => (
-        <div
-          key={`g${x.appid}`}
-          className="row"
-          style={{ padding: "1px 0", boxShadow: "inset 2px 0 0 var(--mint)", transition: "background 0.12s" }}
-          onMouseEnter={(e) =>
-            showTip(
-              e,
-              <>
-                <div className="dt-hd">{x.name} <span>gainer</span></div>
-                <div className="dt-row"><span className="dt-game">2 weeks</span><i className="dt-bar" style={{ width: barW(x.now_2w, max2w) }} /><b>{hours(x.now_2w)}</b></div>
-                <div className="dt-row dim"><span className="dt-game">prev 2w {hours(x.prev_2w)} · total {hours(x.prev_total)} → {hours(x.now_total)} ({x.d_total >= 0 ? "+" : ""}{hours(x.d_total)})</span></div>
-              </>,
-              "mint",
-            )
-          }
-          onMouseLeave={hideTip}
-        >
-          <span className="ellip" style={{ flex: 1, fontSize: 10.5 }}>{x.name}</span>
-          <span className="num mint" style={{ fontSize: 10 }}>+{hours(x.d_total)}</span>
-          <span className="num dim" style={{ fontSize: 9.5, width: 40, textAlign: "right" }}>{hours(x.now_total)}</span>
-        </div>
-      ))}
-      {l.map((x) => (
-        <div
-          key={`l${x.appid}`}
-          className="row"
-          style={{ padding: "1px 0", boxShadow: "inset 2px 0 0 var(--coral)", transition: "background 0.12s" }}
-          onMouseEnter={(e) =>
-            showTip(
-              e,
-              <>
-                <div className="dt-hd">{x.name} <span>loser</span></div>
-                <div className="dt-row"><span className="dt-game">2 weeks</span><i className="dt-bar" style={{ width: barW(x.now_2w, max2w) }} /><b>{hours(x.now_2w)}</b></div>
-                <div className="dt-row dim"><span className="dt-game">prev 2w {hours(x.prev_2w)} · total {hours(x.prev_total)} → {hours(x.now_total)} ({x.d_total >= 0 ? "+" : ""}{hours(x.d_total)})</span></div>
-              </>,
-              "coral",
-            )
-          }
-          onMouseLeave={hideTip}
-        >
-          <span className="ellip" style={{ flex: 1, fontSize: 10.5 }}>{x.name}</span>
-          <span className="num coral" style={{ fontSize: 10 }}>{hours(x.d_total)}</span>
-          <span className="num dim" style={{ fontSize: 9.5, width: 40, textAlign: "right" }}>{hours(x.now_total)}</span>
-        </div>
-      ))}
+      {g[0] && (
+        <>
+          {heroNum(`+${hours(g[0].d_total)}`, `top gainer · ${g[0].name}`, "mint")}
+          <div style={HAIR} />
+        </>
+      )}
+      {g.map((x) => <MoverRowView key={`g${x.appid}`} x={x} kind="gain" max2w={max2w} />)}
+      {l.map((x) => <MoverRowView key={`l${x.appid}`} x={x} kind="lose" max2w={max2w} />)}
     </Panel>
   );
 }
@@ -278,20 +298,19 @@ export function GenresPanel() {
   const g = usePoll<GenresResp>("/api/genres", 600000);
   const mix = (g.data?.mix ?? []).slice(0, 8);
   const total = mix.reduce((a, x) => a + x.hours, 0) || 1;
-  const COLORS = ["indigo", "violet", "ice", "mint", "amber", "coral", "txt-2", "txt-4"];
   return (
     <Panel title="GENRES" sub="// hours-weighted" accent="violet">
       {g.error && <Err error={g.error} />}
       {!g.data && <Skeleton n={4} h={30} />}
       {g.data && (
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <Donut size={68} thickness={7} center={`${mix.length ? Math.round((mix[0].hours / total) * 100) : 0}%`} label={mix[0]?.genre ?? "—"} slices={mix.map((x, i) => ({ value: x.hours, color: `var(--${COLORS[i % COLORS.length]})`, title: `${x.genre} ${x.hours}h` }))} />
+          <Donut size={68} thickness={7} center={`${mix.length ? pctOf(mix[0].hours, total) : 0}%`} label={mix[0]?.genre ?? "—"} slices={mix.map((x, i) => ({ value: x.hours, color: `var(--${GENRE_COLORS[i % GENRE_COLORS.length]})`, title: `${x.genre} ${x.hours}h` }))} />
           <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 2 }}>
             {mix.map((x, i) => (
               <div key={x.genre} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10.5 }}>
-                <i style={{ width: 7, height: 7, borderRadius: 2, background: `var(--${COLORS[i % COLORS.length]})`, flex: "none" }} />
+                <i style={{ width: 7, height: 7, borderRadius: 2, background: `var(--${GENRE_COLORS[i % GENRE_COLORS.length]})`, flex: "none" }} />
                 <span className="ellip" style={{ flex: 1, color: "var(--txt-2)" }}>{x.genre}</span>
-                <span className="num" style={{ fontSize: 10 }}>{Math.round((x.hours / total) * 100)}%</span>
+                <span className="num" style={{ fontSize: 10 }}>{pctOf(x.hours, total)}%</span>
                 <span className="num dim" style={{ fontSize: 9.5, width: 34, textAlign: "right" }}>{x.games}</span>
               </div>
             ))}
@@ -324,8 +343,8 @@ export function PlatformPanel() {
             ]}
           />
           <div style={{ display: "flex", gap: 12, justifyContent: "center", fontSize: 10 }}>
-            {[["win", "indigo", "Win"], ["mac", "ice", "Mac"], ["lin", "violet", "Lin"], ["deck", "amber", "Deck"]].map(([k, c, n]) => (
-              <span key={k} className="dim"><i style={{ display: "inline-block", width: 7, height: 7, borderRadius: 2, background: `var(--${c})`, marginRight: 4 }} />{n} <b className="num" style={{ color: "var(--txt)" }}>{pf[k as "win"].hours}h</b></span>
+            {PLAT_LEGEND.map(([k, c, n]) => (
+              <span key={k} className="dim"><i style={{ display: "inline-block", width: 7, height: 7, borderRadius: 2, background: `var(--${c})`, marginRight: 4 }} />{n} <b className="num" style={{ color: "var(--txt)" }}>{pf[k].hours}h</b></span>
             ))}
           </div>
           {p.data?.top_mac && p.data.top_mac.length > 0 && (
@@ -346,9 +365,8 @@ export function ValuePanel() {
       {!v.data && <Skeleton n={4} h={30} />}
       {s && (
         <>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span className="big num amber">${s.value_usd.toFixed(0)}</span>
-            <span className="dim" style={{ fontSize: 10 }}>of <s className="num">${s.list_usd.toFixed(0)}</s></span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {heroNum(`$${s.value_usd.toFixed(0)}`, "library value", "amber", <>of <s className="num" style={{ textDecorationColor: "var(--coral)" }}>${s.list_usd.toFixed(0)}</s></>)}
             <span className="tag amber" style={{ marginLeft: "auto" }}>saved ${s.saved_usd.toFixed(0)}</span>
           </div>
           <div className="stat-row">
@@ -358,11 +376,11 @@ export function ValuePanel() {
             <Stat v={s.dormant_n} l="dust count" tone="coral" />
           </div>
           <div
-            style={{ display: "flex", height: 5, borderRadius: 3, overflow: "hidden", background: "rgba(255,255,255,0.05)" }}
+            style={{ display: "flex", height: 6, borderRadius: 3, overflow: "hidden", background: "rgba(255,255,255,0.05)" }}
             onMouseEnter={(e) => showTip(e, tipLines(`hours distribution\n${s.hours_pct}% of hours in priced games`), "mint")}
             onMouseLeave={hideTip}
           >
-            <i style={{ width: `${s.hours_pct}%`, background: "var(--mint)" }} />
+            <i style={{ width: `${s.hours_pct}%`, background: "linear-gradient(90deg, var(--mint), var(--ice))" }} />
           </div>
           <div className="dim" style={{ fontSize: 9.5 }}>hours played · {s.hours_pct}% in priced titles</div>
         </>
@@ -374,16 +392,18 @@ export function ValuePanel() {
 export function LibraryPanel() {
   const g = usePoll<GamesResp>("/api/games", 300000, -2);
   const [n, setN] = useState(24);
-  const all = g.data?.games ?? [];
+  const all = useMemo(() => g.data?.games ?? [], [g.data]);
   const [now] = useState(() => Date.now());
-  const never = all.filter((x) => x.hours < 1).length;
-  const dormant = all.filter((x) => x.hours >= 1 && x.rtime_last_played > 0 && now - x.rtime_last_played * 1000 > 180 * 86_400_000).length;
+  const { never, dormant } = useMemo(() => ({
+    never: all.filter((x) => x.hours < 1).length,
+    dormant: all.filter((x) => x.hours >= 1 && x.rtime_last_played > 0 && now - x.rtime_last_played * 1000 > 180 * 86_400_000).length,
+  }), [all, now]);
   const shown = all.slice(0, n);
   return (
     <Panel
       title="LIBRARY"
       sub="// by hours"
-     meta={
+      meta={
         <span>
           <span><b className="num">{g.data?.owned ?? "—"}</b> owned</span>
           <span><b className="mint num">{all.length - never}</b> played</span>
@@ -406,12 +426,13 @@ export function LibraryPanel() {
   );
 }
 
-export function LibTile({ g, rank, now, maxH = 0, top10 = false }: { g: GameRow; rank?: number; now: number; maxH?: number; top10?: boolean }) {
+function LibTile({ g, rank, now, maxH = 0, top10 = false }: { g: GameRow; rank?: number; now: number; maxH?: number; top10?: boolean }) {
   return (
     <a
       href={`https://store.steampowered.com/app/${g.appid}`}
       target="_blank"
       rel="noreferrer"
+      style={{ borderRadius: "var(--radius-lg, 8px)", boxShadow: "var(--shadow-1, none)" }}
       onMouseEnter={(e) =>
         showTip(
           e,
@@ -448,14 +469,20 @@ export function RecentPanel() {
   const rows = r.data?.recent ?? [];
   const max = Math.max(...rows.map((x) => x.hours_2w), 1);
   return (
-    <Panel title="MY 2 WEEKS" sub="// recent sessions" accent="mint" meta={<span><b>{rows.reduce((a, x) => a + x.hours_2w, 0).toFixed(1)}h</b> total</span>}>
+    <Panel title="MY 2 WEEKS" sub="// recent sessions" accent="mint" meta={<span><b>{rows.length}</b> games</span>}>
       {r.error && <Err error={r.error} />}
       {!r.data && <Skeleton n={5} />}
+      {rows[0] && (
+        <>
+          {heroNum(`${rows.reduce((a, x) => a + x.hours_2w, 0).toFixed(1)}h`, "played · 2 weeks", "mint")}
+          <div style={HAIR} />
+        </>
+      )}
       {rows.map((x) => (
         <div
           key={x.appid}
           className="row"
-          style={{ padding: "1px 0" }}
+          style={ROW_P}
           onMouseEnter={(e) =>
             showTip(
               e,
@@ -470,7 +497,7 @@ export function RecentPanel() {
           onMouseLeave={hideTip}
         >
           <div className="who"><b className="ellip" style={{ fontSize: 10.5 }}>{x.name}</b></div>
-          <div className="track" style={{ width: 44, flex: "none" }}><i className="mint" style={{ width: `${(x.hours_2w / max) * 100}%` }} /></div>
+          <div className="track" style={TRACK_W}><i className="mint" style={{ width: `${(x.hours_2w / max) * 100}%` }} /></div>
           <span className="num mint" style={{ fontSize: 10, width: 40, textAlign: "right" }}>{x.hours_2w}h</span>
           <span className="num dim" style={{ fontSize: 9.5, width: 46, textAlign: "right" }}>{hours(x.hours_total)}</span>
         </div>
@@ -481,16 +508,23 @@ export function RecentPanel() {
 
 export function ConcurrentPanel() {
   const c = usePoll<ConcurrentResp>("/api/concurrent", 600000);
-  const rows = (c.data?.concurrent ?? []).filter((x) => !/^App \d+$/.test(x.name));
+  const rows = (c.data?.concurrent ?? []).filter((x) => !HIDDEN_APP.test(x.name));
+  const totalPlayers = rows.reduce((a, x) => a + x.player_count, 0);
   return (
     <Panel title="CONCURRENT" sub="// players now" accent="ice" meta={<span><b>{rows.length}</b> tracked</span>}>
       {c.error && <Err error={c.error} />}
       {!c.data && <Skeleton n={5} />}
+      {rows[0] && (
+        <>
+          {heroNum(totalPlayers.toLocaleString(), "players tracked", "ice")}
+          <div style={HAIR} />
+        </>
+      )}
       {rows.map((x) => (
         <div
           key={x.appid}
           className="row"
-          style={{ padding: "1px 0" }}
+          style={ROW_P}
           onMouseEnter={(e) =>
             showTip(
               e,
@@ -520,19 +554,24 @@ function agoShort(ts: number): string {
 
 export function HotWeekPanel() {
   const h = usePoll<HotWeekResp>("/api/hot-week", 600000);
-  // upstream returns "App <id>" when the title isn't in owned_games; hide those
-  const rows = (h.data?.hot_games ?? []).filter((x) => !/^App \d+$/.test(x.name));
+  const rows = (h.data?.hot_games ?? []).filter((x) => !HIDDEN_APP.test(x.name));
   const max = Math.max(...rows.map((x) => x.week_hours), 1);
   return (
     <Panel title="HOT WEEK" sub="// friends 2w" accent="violet" meta={<span><b>{rows.length}</b> games</span>}>
       {h.error && <Err error={h.error} />}
       {!h.data && <Skeleton n={3} />}
       {rows.length === 0 && h.data && <Empty>no data</Empty>}
+      {rows[0] && (
+        <>
+          {heroNum(`${rows[0].week_hours}h`, "hottest · 2 weeks", "violet", `${rows[0].players} players`)}
+          <div style={HAIR} />
+        </>
+      )}
       {rows.map((x) => (
         <div
           key={x.appid}
           className="row"
-          style={{ padding: "1px 0" }}
+          style={ROW_P}
           onMouseEnter={(e) =>
             showTip(
               e,
@@ -547,7 +586,7 @@ export function HotWeekPanel() {
           onMouseLeave={hideTip}
         >
           <div className="who"><b className="ellip" style={{ fontSize: 10.5 }}>{x.name}</b><span>{x.players} players · mine {x.my_hours}h</span></div>
-          <div className="track" style={{ width: 44, flex: "none" }}><i className="violet" style={{ width: `${(x.week_hours / max) * 100}%` }} /></div>
+          <div className="track" style={TRACK_W}><i className="violet" style={{ width: `${(x.week_hours / max) * 100}%` }} /></div>
           <span className="num violet" style={{ fontSize: 10 }}>{x.week_hours}h</span>
         </div>
       ))}

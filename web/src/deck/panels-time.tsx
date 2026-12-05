@@ -14,7 +14,7 @@ import {
   type PresenceDailyResp,
 } from "../app/api";
 import { Panel, Spark, HourCols, Heat, HBars, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
-import { hours, minutes, WD_LABELS, ago, showTip, hideTip } from "./fmt";
+import { hours, minutes, WD_LABELS, ago, showTip, hideTip, nonzeroQuartiles, tipBar, compactMin, heroNum, ROW_T, SECT } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * Group 2 — time + heat
@@ -27,6 +27,17 @@ const serverHour = () =>
   Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, ...SV_TZ }));
 
 const HDR_STICKY = { position: "sticky", top: 0, zIndex: 1, background: "var(--panel)" } as const;
+const NOW_EDGE = { borderLeft: "1px solid var(--line)" } as const;
+
+/** yyyy-mm-dd (UTC-tagged) -> weekday number, shared by the day strip + spark weekend tint */
+const utcWeekday = (d: string): number => new Date(`${d}T00:00:00Z`).getUTCDay();
+
+const CELL_BASE = {
+  display: "block", height: 16, borderRadius: 2, textAlign: "center", lineHeight: "16px",
+  fontFamily: "var(--mono)", fontSize: 8,
+} as const;
+const MX_BG = ["rgba(255,255,255,0.035)", "rgba(61,220,151,0.18)", "rgba(61,220,151,0.42)", "rgba(61,220,151,0.7)"] as const;
+const ME_ROW = { background: "var(--indigo-dim)", margin: "0 -4px", padding: "2px 4px", borderRadius: 3 } as const;
 
 /** Who plays what, when — one row per friend × 24 hourly cells.
  *  Default = NOW: today's cells fill in live as the collector polls (60s).
@@ -41,12 +52,13 @@ export function WhoPlaysWhenPanel() {
   const live = day === "today";
   const m = usePoll<FriendHourlyMatrixResp>(`/api/friend-hourly-matrix?date=${day}`, live ? 60000 : 600000);
   const rows = useMemo(() => (m.data?.friends ?? []).filter((f) => f.total >= minTotal), [m.data, minTotal]);
-  // quantile shading: quartiles of the NONZERO cells so one streamer-grade
-  // outlier doesn't flatten everybody else into a single dim tone
-  const nz = rows.flatMap((f) => f.hours).filter((v) => v > 0).sort((a, b) => a - b);
-  const qp = (p: number) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 1);
-  const T = [qp(0.25), qp(0.5), qp(0.75)];
-  const vmax = Math.max(1, ...rows.flatMap((f) => f.hours));
+  // quartile shading + window aggregates: memoized so opening a row / flipping
+  // the day strip doesn't re-sort ~45×24 cells on every render. Thresholds come
+  // from fmt.nonzeroQuartiles — the panels-side twin of kit <Heat/>'s shading.
+  const { T, vmax, sumMin } = useMemo(() => {
+    const cells = rows.flatMap((f) => f.hours);
+    return { T: nonzeroQuartiles(cells), vmax: Math.max(1, ...cells), sumMin: rows.reduce((a, f) => a + f.total, 0) };
+  }, [rows]);
   const nowH = live ? serverHour() : -1;
   const nowPlaying = Object.keys(m.data?.now ?? {}).length;
   const dateLabel = m.data?.mode === "day" ? m.data.date?.slice(5) ?? "" : "";
@@ -83,7 +95,7 @@ export function WhoPlaysWhenPanel() {
           <span className="seg">
             <button className={live ? "on" : ""} onClick={() => setDay("today")}>NOW</button>
             {histDays.map((d) => {
-              const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+              const wd = utcWeekday(d);
               return (
                 <button
                   key={d}
@@ -100,6 +112,12 @@ export function WhoPlaysWhenPanel() {
         </div>
         <span className="count dim">{m.data ? <span><b>{rows.length}</b>/{m.data.count}</span> : ""}</span>
       </div>
+      {m.data && rows.length > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {heroNum(minutes(sumMin), "Σ playtime · window", "mint")}
+          <span className="tag mint" style={{ marginLeft: "auto" }}>{nowPlaying} playing now</span>
+        </div>
+      )}
       {m.data && rows.length === 0 && <Empty>no playing polls {m.data.mode === "day" ? "on this day" : "in window"}</Empty>}
       {m.data && rows.length > 0 && (
         <div className="mx-scrollwrap">
@@ -111,7 +129,7 @@ export function WhoPlaysWhenPanel() {
                 <span key={h} className="num" style={{ ...HDR_STICKY, color: h === nowH ? "var(--mint)" : "var(--txt-4)", fontWeight: h === nowH ? 700 : 400, textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
               ))}
               <span className="num" style={{ ...HDR_STICKY, color: "var(--txt-4)", textAlign: "right" }}>min</span>
-              <span className="num" style={{ ...HDR_STICKY, color: nowPlaying ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}>NOW</span>
+              <span className="num" style={{ ...HDR_STICKY, ...NOW_EDGE, color: nowPlaying ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}>NOW</span>
               {rows.map((f) => (
                 <FriendHourRow
                   key={f.steamid}
@@ -194,7 +212,7 @@ function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
                 {gl.length > 0 ? gl.map((g) => (
                   <div className="dt-row" key={g.game}>
                     <span className="dt-game">{g.game}</span>
-                    <i className="dt-bar" style={{ width: Math.max(4, Math.round((g.minutes / gmax) * 46)) }} />
+                    <i className="dt-bar" style={{ width: tipBar(g.minutes, gmax) }} />
                     <b>{minutes(g.minutes)}</b>
                   </div>
                 )) : (
@@ -204,21 +222,21 @@ function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
             ), "mint")}
             onMouseLeave={hideTip}
             style={{
-              display: "block", height: 16, borderRadius: 2, textAlign: "center", lineHeight: "16px",
-              fontFamily: "var(--mono)", fontSize: 8, fontWeight: v >= T[2] ? 700 : 400,
-              background: q === 0 ? "rgba(255,255,255,0.035)" : q === 1 ? "rgba(61,220,151,0.18)" : q === 2 ? "rgba(61,220,151,0.42)" : q === 3 ? "rgba(61,220,151,0.7)" : "var(--mint)",
+              ...CELL_BASE,
+              fontWeight: v >= T[2] ? 700 : 400,
+              background: q === 4 ? "var(--mint)" : MX_BG[q],
               color: q >= 3 ? "#06120c" : v > 0 ? "rgba(230,233,240,0.75)" : "transparent",
               outline: h === peak && v > 0 ? "1px solid rgba(245,185,66,0.6)" : "none",
               cursor: "default",
             }}
           >
-            {v >= 60 ? `${Math.round(v / 60)}h` : v > 0 ? v : ""}
+            {v > 0 ? compactMin(v) : ""}
           </span>
         );
       })}
-      <span className="num" style={{ fontSize: 9.5, textAlign: "right", color: v2c(f.total) }}>{f.total >= 60 ? `${Math.round(f.total / 60)}h` : f.total}</span>
+      <span className="num" style={{ fontSize: 9.5, textAlign: "right", color: v2c(f.total) }}>{compactMin(f.total)}</span>
       <span
-        style={{ fontSize: 8, color: nowGame ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4, display: "inline-flex", alignItems: "center", gap: 3, minWidth: 0 }}
+        style={{ fontSize: 8, color: nowGame ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4, display: "inline-flex", alignItems: "center", gap: 3, minWidth: 0, ...NOW_EDGE }}
         onMouseEnter={(e) => showTip(e, (
           <>
             <div className="dt-hd">{f.name} · now</div>
@@ -274,12 +292,16 @@ export function MyHistoryPanel() {
   const daily = d.data?.daily ?? [];
   const s = d.data?.summary;
   const today = daily.length ? daily.length - 1 : undefined;
+  // once per render instead of four inline Math.max/slice(-30).reduce passes
+  const maxDay = Math.max(...daily.map((x) => x.hours));
+  const playedDays = daily.filter((x) => x.hours > 0).length;
+  const games7 = daily.slice(-7).reduce((a, x) => a + x.games, 0);
+  const total30 = daily.slice(-30).reduce((a, x) => a + x.hours, 0);
   return (
     <Panel
       title="MY PLAY"
       sub="// 60 days"
       accent="indigo"
-     
       meta={
         <span>
           <span><b className="indigo">{s ? hours(s.avg_7d) : "—"}</b> 7d avg</span>
@@ -292,9 +314,13 @@ export function MyHistoryPanel() {
       {!d.data && !d.error && <Skeleton n={4} h={30} />}
       {d.data && (
         <>
-          <div style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "2px 0" }}>
-            <span className="big num">{s?.best_day ? hours(s.best_day.hours) : "—"}</span>
-            <span className="dim" style={{ fontSize: 10 }}>peak {s?.best_day?.d.slice(5)} · {s?.best_day?.top_game}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            {heroNum(
+              s?.best_day ? hours(s.best_day.hours) : "—",
+              "peak day",
+              "indigo",
+              s?.best_day ? `${s.best_day.d.slice(5)} · ${s.best_day.top_game ?? "—"}` : undefined,
+            )}
             <span className="dim" style={{ fontSize: 10, marginLeft: "auto" }}>longest streak <b className="num" style={{ color: "var(--txt)" }}>{s?.longest_streak ?? "—"}d</b></span>
           </div>
           <div style={{ flex: 1, minHeight: 80 }}>
@@ -302,7 +328,7 @@ export function MyHistoryPanel() {
               values={daily.map((x) => x.hours)}
               height={96}
               today={today}
-              weekend={(i) => { const wd = new Date(daily[i].d + "T00:00:00Z").getUTCDay(); return wd === 0 || wd === 6; }}
+              weekend={(i) => { const wd = utcWeekday(daily[i].d); return wd === 0 || wd === 6; }}
               title={(i, v) => `${daily[i].d} · ${v.toFixed(1)}h · ${daily[i].games} games${daily[i].top_game ? ` · ${daily[i].top_game}` : ""}`}
             />
           </div>
@@ -316,10 +342,10 @@ export function MyHistoryPanel() {
             <span>{daily[daily.length - 1]?.d.slice(5)}</span>
           </div>
           <div className="stat-row">
-            <Stat v={daily.filter((x) => x.hours > 0).length} l="played days" />
-            <Stat v={Math.max(...daily.map((x) => x.hours), 0) >= 10 ? hours(Math.max(...daily.map((x) => x.hours))) : `${Math.max(...daily.map((x) => x.hours)).toFixed(1)}`} l="max day" tone="amber" />
-            <Stat v={daily.slice(-7).reduce((a, x) => a + x.games, 0)} l="games 7d" tone="ice" />
-            <Stat v={daily.slice(-30).reduce((a, x) => a + x.hours, 0) >= 10 ? hours(daily.slice(-30).reduce((a, x) => a + x.hours, 0)) : daily.slice(-30).reduce((a, x) => a + x.hours, 0).toFixed(1)} l="total 30d" tone="mint" />
+            <Stat v={playedDays} l="played days" />
+            <Stat v={maxDay >= 10 ? hours(maxDay) : maxDay.toFixed(1)} l="max day" tone="amber" />
+            <Stat v={games7} l="games 7d" tone="ice" />
+            <Stat v={total30 >= 10 ? hours(total30) : total30.toFixed(1)} l="total 30d" tone="mint" />
           </div>
         </>
       )}
@@ -338,13 +364,14 @@ export function HourlyPanel() {
       title="MY HOURS"
       sub="// 24h distribution"
       accent="violet"
-      meta={<span><b className="amber">{String(peak).padStart(2, "0")}:00</b> peak</span>}
+      meta={<span><b className="amber">{minutes(total)}</b> total</span>}
     >
       {h.error && <Err error={h.error} />}
       {!h.data && !h.error && <Skeleton n={3} h={40} />}
       {h.data && (
         <>
-          <HourCols values={vals} height={64} fmtTip={(hh, v) => `${String(hh).padStart(2, "0")}:00 · ${minutes(v)}`} />
+          {heroNum(`${HOUR_SHORT(peak)}:00`, "peak hour", "violet")}
+          <HourCols values={vals} height={64} fmtTip={(hh, v) => `${HOUR_SHORT(hh)}:00 · ${minutes(v)}`} />
           <div style={{ display: "flex", gap: 10, fontSize: 9.5, color: "var(--txt-3)", marginTop: 2 }}>
             <span><i style={{ display: "inline-block", width: 7, height: 7, borderRadius: 2, background: "var(--violet)", marginRight: 3 }} />00–06 <b className="num" style={{ color: "var(--txt-2)" }}>{total ? Math.round((night / total) * 100) : 0}%</b></span>
             <span><i style={{ display: "inline-block", width: 7, height: 7, borderRadius: 2, background: "var(--amber)", marginRight: 3 }} />06–12</span>
@@ -363,10 +390,17 @@ export function WeekdayPanel() {
     // wd: 0=Sun..6=Sat -> sort Mon first
     return [...(r.data?.weekday ?? [])].sort((a, b) => ((a.wd + 6) % 7) - ((b.wd + 6) % 7));
   }, [r.data]);
+  const best = rows.length ? rows.reduce((a, b) => (b.avg_h > a.avg_h ? b : a)) : null;
   return (
     <Panel title="WEEKDAY" sub="// rhythm" accent="amber" meta={<span>avg h / day</span>}>
       {r.error && <Err error={r.error} />}
       {!r.data && !r.error && <Skeleton n={7} />}
+      {r.data && best && (
+        <>
+          {heroNum(`${best.avg_h}h`, `top · 周${WD_LABELS[best.wd]}`, "amber", `${best.played_days}/${best.days} days played`)}
+          <div style={{ height: 2 }} />
+        </>
+      )}
       {r.data && (
         <HBars
           rows={rows.map((x) => ({
@@ -396,31 +430,30 @@ export function FriendHeatPanel() {
       title="FRIEND HEAT"
       sub="// 7×24 · 120d polls"
       accent="violet"
-     
-      meta={<span>total <b className="num">{total.toLocaleString()}</b> · peak <b className="amber">周{WD_LABELS[peak.wd]} {String(peak.h).padStart(2, "0")}:00</b></span>}
+      meta={<span>total <b className="num">{total.toLocaleString()}</b> · peak <b className="amber">周{WD_LABELS[peak.wd]} {HOUR_SHORT(peak.h)}:00</b></span>}
     >
       {h.error && <Err error={h.error} />}
       {!h.data && !h.error && <Skeleton n={6} h={18} />}
       {h.data && (
         <>
-          <Heat grid={grid} cellTitle={(wd, hh, v) => `周${WD_LABELS[wd]} ${String(hh).padStart(2, "0")}:00 · ${v} polls`} />
+          <Heat grid={grid} cellTitle={(wd, hh, v) => `周${WD_LABELS[wd]} ${HOUR_SHORT(hh)}:00 · ${v} polls`} />
           <div style={{ marginTop: 6 }}>
-            <div className="dim" style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 2 }}>playing now · last 24h curve</div>
-            <HourCols values={curve} height={44} fmtTip={(hh, v) => `${String(hh).padStart(2, "0")}:00 · ${v} friends in game`} />
+            <div style={{ ...SECT, marginBottom: 2 }}>playing now · last 24h curve</div>
+            <HourCols values={curve} height={44} fmtTip={(hh, v) => `${HOUR_SHORT(hh)}:00 · ${v} friends in game`} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <div>
-              <div className="dim" style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 3 }}>week top games</div>
+              <div style={{ ...SECT, marginBottom: 3 }}>week top games</div>
               {(h.data.week ?? []).slice(0, 5).map((w, i) => (
                 <div key={w.name} className="row" style={{ padding: "1px 0" }}>
-                  <span className="num dim" style={{ width: 12 }}>{i + 1}</span>
+                  <span className="num dim" style={{ width: 12, color: i < 3 ? "var(--amber)" : undefined, fontWeight: i < 3 ? 700 : 400 }}>{i + 1}</span>
                   <span className="ellip" style={{ flex: 1, fontSize: 10.5 }}>{w.name}</span>
                   <span className="num" style={{ fontSize: 10 }}>{w.poll_hours}h</span>
                 </div>
               ))}
             </div>
             <div>
-              <div className="dim" style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 3 }}>night owls · 00–06</div>
+              <div style={{ ...SECT, marginBottom: 3 }}>night owls · 00–06</div>
               <NightOwlMini />
             </div>
           </div>
@@ -436,7 +469,7 @@ function NightOwlMini() {
     <>
       {(o.data?.night_owls ?? []).slice(0, 5).map((x, i) => (
         <div key={x.name} className="row" style={{ padding: "1px 0" }}>
-          <span className="num dim" style={{ width: 12 }}>{i + 1}</span>
+          <span className="num dim" style={{ width: 12, color: i < 3 ? "var(--amber)" : undefined, fontWeight: i < 3 ? 700 : 400 }}>{i + 1}</span>
           <span className="ellip" style={{ flex: 1, fontSize: 10.5 }}>{x.name}</span>
           <span className="num amber" style={{ fontSize: 10 }}>{x.night_hours}h</span>
         </div>
@@ -448,21 +481,23 @@ function NightOwlMini() {
 export function PresenceDailyPanel() {
   const p = usePoll<PresenceDailyResp>("/api/presence-daily?days=30", 300000);
   const rows = (p.data?.daily ?? []).slice(-14);
+  // once per render; "—" discipline kept for empty windows (no /0)
+  const activeSum = rows.reduce((a, r) => a + r.friends_active, 0);
+  const avgActive = activeSum ? Math.round(activeSum / rows.length) : "—";
   return (
-    <Panel title="FRIEND PRESENCE" sub="// 14d online hours" accent="ice" meta={<span><b>{rows.reduce((a, r) => a + r.friends_active, 0) ? Math.round(rows.reduce((a, r) => a + r.friends_active, 0) / rows.length) : "—"}</b> avg active/day</span>}>
+    <Panel title="FRIEND PRESENCE" sub="// 14d online hours" accent="ice" meta={<span><b>{rows.length}</b>d window</span>}>
       {p.error && <Err error={p.error} />}
       {!p.data && !p.error && <Skeleton n={4} h={30} />}
       {p.data && (
-        <Spark values={rows.map((r) => r.online_hours)} height={52} color="ice" title={(i) => `${rows[i].d} · ${rows[i].online_hours}h online · ${rows[i].friends_active} friends`} />
-      )}
-      {p.data && (
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--mono)", fontSize: 9, color: "var(--txt-3)" }}>
-          <span>{rows[0]?.d.slice(5)}</span>
-          <span>{rows[rows.length - 1]?.d.slice(5)}</span>
-        </div>
-      )}
-      {p.data && (
-        <HBars rows={rows.slice(-7).reverse().map((r) => ({ key: r.d, label: r.d.slice(5), value: r.online_hours, right: `${r.online_hours}h`, sub: `${r.friends_active} friends`, color: "ice" }))} />
+        <>
+          {heroNum(avgActive, "avg active / day", "ice")}
+          <Spark values={rows.map((r) => r.online_hours)} height={52} color="ice" title={(i) => `${rows[i].d} · ${rows[i].online_hours}h online · ${rows[i].friends_active} friends`} />
+          <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--mono)", fontSize: 9, color: "var(--txt-3)" }}>
+            <span>{rows[0]?.d.slice(5)}</span>
+            <span>{rows[rows.length - 1]?.d.slice(5)}</span>
+          </div>
+          <HBars rows={rows.slice(-7).reverse().map((r) => ({ key: r.d, label: r.d.slice(5), value: r.online_hours, right: `${r.online_hours}h`, sub: `${r.friends_active} friends`, color: "ice" }))} />
+        </>
       )}
     </Panel>
   );
@@ -476,15 +511,17 @@ export function PollStreamPanel({ limit = 14 }: { limit?: number }) {
     const b = (fr.data?.friend_polls ?? []).filter((p) => p.gameextrainfo).map((p) => ({ ts: p.timestamp, who: p.personaname, me: false, game: p.gameextrainfo }));
     return [...a, ...b].sort((x, y) => (y.ts > x.ts ? 1 : -1)).slice(0, limit);
   }, [self.data, fr.data, limit]);
+  const streamErr = self.error || fr.error;
   return (
     <Panel title="POLL STREAM" sub="// game events" accent="mint" meta={<span className="tag mint">30s</span>}>
-      {(self.error || fr.error) && <Err error={(self.error || fr.error) as string} />}
+      {streamErr && <Err error={streamErr} />}
       {events.length === 0 && !self.data && !fr.data && <Skeleton n={5} />}
       {events.length === 0 && (self.data || fr.data) && <Empty>no game events yet</Empty>}
-      {events.map((e, i) => (
+      {events.map((e) => (
         <div
-          className="row" key={i}
-          style={{ ...(e.me ? { background: "var(--indigo-dim)", margin: "0 -4px", padding: "2px 4px", borderRadius: 3 } : undefined), transition: "background 0.12s" }}
+          className="row"
+          key={`${e.ts}-${e.who}`}
+          style={{ ...(e.me ? ME_ROW : undefined), ...ROW_T }}
           onMouseEnter={(e2) => showTip(e2, (
             <>
               <div className="dt-hd">{e.me ? "ME" : e.who} <span>{fmtClock(e.ts)} · {ago(e.ts)} ago</span></div>

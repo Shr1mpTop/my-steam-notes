@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { usePoll, fmtClock, type FriendDayResp, type FriendRow, type FriendsResp, type MeResp, type PresenceTodayResp, type StatusResp } from "../app/api";
-import { Panel, Stat, Skeleton, Empty, Err , Avatar } from "./kit";
-import { hours, minutes, ago, dateStr, showTip, hideTip } from "./fmt";
+import { Panel, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
+import { hours, minutes, ago, showTip, hideTip, tipBar, heroNum, ROW_T } from "./fmt";
 import type { ReactNode } from "react";
 
 /* ------------------------------------------------------------------ *
  * Group 1 — identity + live presence
  * ------------------------------------------------------------------ */
 
-function stateOf(f: { personastate: number; gameextrainfo: string }): "playing" | "online" | "offline" | "away" | "snooze" {
+type PresenceState = "playing" | "online" | "away" | "snooze" | "offline";
+
+function stateOf(f: { personastate: number; gameextrainfo: string }): PresenceState {
   if (f.gameextrainfo) return "playing";
   if (f.personastate === 1) return "online";
   if (f.personastate === 3) return "away";
@@ -16,15 +18,20 @@ function stateOf(f: { personastate: number; gameextrainfo: string }): "playing" 
   return "offline";
 }
 
-const STATE_LABEL: Record<string, string> = { playing: "in game", online: "online", away: "away", snooze: "snooze", offline: "offline" };
+const STATE_LABEL: Record<PresenceState, string> = { playing: "in game", online: "online", away: "away", snooze: "snooze", offline: "offline" };
 
-const TIP_ACCENT: Record<string, "mint" | "ice" | "amber" | "violet"> = { playing: "mint", online: "ice", away: "amber", snooze: "violet" };
+const TIP_ACCENT: Partial<Record<PresenceState, "mint" | "ice" | "amber" | "violet">> = { playing: "mint", online: "ice", away: "amber", snooze: "violet" };
+
+/** "Xh ago" from a unix lastlogoff stamp — null when unknown (never fabricated). */
+function lastSeenAgo(f: FriendRow): string | null {
+  return f.lastlogoff ? `${ago(new Date(f.lastlogoff * 1000).toISOString())} ago` : null;
+}
 
 /* Hover card for a friends-now row. Playing/online/away/snooze get a state-accented
  * card; offline gets a plain card (accent omitted) only when lastlogoff is known —
  * never fabricated, everything comes off the row itself. */
-function friendTip(f: FriendRow, s: string, maxGC: number): { node: ReactNode; accent?: string } | null {
-  const lastSeen = s === "offline" && f.lastlogoff ? `${ago(new Date(f.lastlogoff * 1000).toISOString())} ago` : null;
+function friendTip(f: FriendRow, s: PresenceState, maxGC: number): { node: ReactNode; accent?: string } | null {
+  const lastSeen = s === "offline" ? lastSeenAgo(f) : null;
   const sweep = f.total_minutes != null && f.total_minutes > 0 ? hours(f.total_minutes / 60) : null;
   if (s === "offline" && !lastSeen) return null;
   return {
@@ -55,26 +62,26 @@ export function MePanel({ dash }: { dash: { player?: { avatarfull?: string; pers
   const player = dash?.player;
   return (
     <Panel title="ME" sub="// identity" accent="indigo" meta={<span>{pres ? <span className="num">{ago(pres.timestamp)}</span> : "…"}</span>}>
-      <div style={{ display: "flex", gap: 9, alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
         {Avatar(player?.avatarfull, player?.personaname ?? "ME", true)}
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
-            <span className="ellip">{player?.personaname || "—"}</span>
-            {player?.level && <span className="tag amber">LV {player.level}</span>}
+          <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.01em", display: "flex", alignItems: "center", gap: 6 }}>
+            <span className="ellip" style={{ color: "var(--txt-hi, #fff)" }}>{player?.personaname || "—"}</span>
+            {player?.level ? <span className="tag amber">LV {player.level}</span> : null}
           </div>
-          <div className={`state ${st}`} style={{ marginTop: 2 }}>
+          <div className={`state ${st}`} style={{ marginTop: 3 }}>
             <span className={`live-dot${st === "offline" ? " off" : " pulse"}`} />
             {pres?.gameextrainfo ? <span className="ellip" style={{ fontFamily: "var(--mono)" }}>{pres.gameextrainfo}</span> : STATE_LABEL[st]}
           </div>
         </div>
       </div>
+      {heroNum(p ? hours(p.total_hours) : "—", "total playtime", "mint", p ? `${p.library_games} games owned` : undefined)}
       <div className="stat-row">
         <Stat v={p ? p.library_games : "—"} l="library" />
-        <Stat v={p ? hours(p.total_hours) : "—"} l="total" tone="mint" />
         <Stat v={p ? hours(p.two_week_hours) : "—"} l="2 weeks" tone="ice" />
         <Stat v={col ? `${(col.steam_calls_total / 1000).toFixed(1)}k` : "—"} l="api calls" />
       </div>
-      <div className="kv" style={{ marginTop: 2 }}>
+      <div className="kv" style={{ marginTop: 4, paddingTop: 6, borderTop: "1px solid var(--line)" }}>
         <span>uptime</span>
         <b className="ice">{col ? fmtUp(col.uptime_seconds) : "—"}</b>
         <span>ticks</span>
@@ -104,7 +111,7 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
     list.sort((a, b) => rank(a) - rank(b) || (b.game_count ?? 0) - (a.game_count ?? 0));
     return mode === "active" ? list.filter((f) => stateOf(f) !== "offline") : list;
   }, [friends.data, mode]);
-  const counts = { playing: 0, online: 0, away: 0, offline: 0 } as Record<string, number>;
+  const counts: Record<PresenceState, number> = { playing: 0, online: 0, away: 0, snooze: 0, offline: 0 };
   (friends.data?.friends ?? []).forEach((f) => { counts[stateOf(f)]++; });
   const maxGC = Math.max(...rows.map((f) => f.game_count ?? 0), 1);
   if (friends.error) return <Panel title="FRIENDS" sub="// now" accent="violet"><Err error={friends.error} /></Panel>;
@@ -114,7 +121,6 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
       sub="// now"
       accent="violet"
       scroll
-     
       meta={
         <>
           <span><b className="mint">{counts.playing}</b> play</span>
@@ -128,25 +134,29 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
       }
     >
       {!friends.data && <Skeleton n={8} />}
+      {friends.data && rows.length === 0 && <Empty>nobody in this view</Empty>}
       {rows.map((f) => {
         const s = stateOf(f);
         const tip = friendTip(f, s, maxGC);
+        const subColor = s === "playing" || s === "offline" ? undefined : s === "online" ? "var(--ice)" : s === "away" ? "var(--amber)" : "var(--violet)";
         return (
           <div
             className="row click"
             key={f.steamid}
             onClick={() => onPick(f.steamid)}
-            style={{ transition: "background 0.12s", ...(s === "playing" ? { boxShadow: "inset 2px 0 0 var(--mint)" } : {}) }}
+            style={{ ...ROW_T, padding: "3px 2px", ...(s === "playing" ? { background: "var(--mint-dim)", boxShadow: "inset 2px 0 0 var(--mint)" } : {}) }}
             onMouseEnter={tip ? (e) => showTip(e, tip.node, tip.accent) : undefined}
             onMouseLeave={tip ? hideTip : undefined}
           >
             {Avatar(f.avatarfull, f.personaname)}
             <div className="who">
               <b className="ellip">{f.personaname}</b>
-              <span className={`ellip${s === "playing" ? " mint" : ""}`}>{s === "playing" ? f.gameextrainfo : s === "offline" ? (f.lastlogoff ? ago(new Date(f.lastlogoff * 1000).toISOString()) + " ago" : "offline") : STATE_LABEL[s]}</span>
+              <span className="ellip" style={{ color: subColor }}>
+                {s === "playing" ? f.gameextrainfo : s === "offline" ? (lastSeenAgo(f) ?? "offline") : STATE_LABEL[s]}
+              </span>
             </div>
             <span className={`state ${s}`}><span className={`live-dot${s === "offline" ? " idle" : s === "playing" ? " pulse" : ""}`} /></span>
-            <span className="num dim" style={{ fontSize: 10 }}>{f.game_count ?? "—"}</span>
+            <span className="num dim" style={{ fontSize: 10, width: 34, textAlign: "right" }}>{f.game_count ?? "—"}</span>
           </div>
         );
       })}
@@ -166,14 +176,14 @@ export function FriendDayPanel() {
       <table className="tbl">
         <thead><tr><th>who</th><th>game</th><th className="r">span</th><th className="r">min</th></tr></thead>
         <tbody>
-          {rows.map((s, i) => (
+          {rows.map((s) => (
             <tr
-              key={i}
-              style={{ transition: "background 0.12s" }}
+              key={`${s.name}-${s.first_seen}`}
+              style={ROW_T}
               onMouseEnter={(e) => showTip(e, (
                 <>
                   <div className="dt-hd">{s.name} <span>{fmtClock(s.first_seen)}–{fmtClock(s.last_seen)}</span></div>
-                  <div className="dt-row"><span className="dt-game">{s.game || "—"}</span><i className="dt-bar" style={{ width: Math.max(4, Math.round((s.minutes / maxMin) * 46)) }} /><b>{s.minutes}m</b></div>
+                  <div className="dt-row"><span className="dt-game">{s.game || "—"}</span><i className="dt-bar" style={{ width: tipBar(s.minutes, maxMin) }} /><b>{s.minutes}m</b></div>
                   <div className="dt-row dim"><span className="dt-game">{s.polls} polls</span></div>
                 </>
               ), "mint")}
@@ -199,129 +209,32 @@ export function PresenceTodayPanel() {
     <Panel title="PRESENCE" sub="// today leaders" accent="ice" meta={<span><b>{t.data?.count ?? "—"}</b> seen</span>}>
       {t.error && <Err error={t.error} />}
       {!t.data && !t.error && <Skeleton n={6} />}
+      {t.data && rows.length === 0 && <Empty>no presence recorded today</Empty>}
       {rows.slice(0, 10).map((r, i) => (
         <div
           className="row"
           key={r.name}
-          style={{ transition: "background 0.12s" }}
+          style={ROW_T}
           onMouseEnter={(e) => showTip(e, (
             <>
               <div className="dt-hd">{r.name} <span>#{i + 1} today</span></div>
               {r.game
-                ? <div className="dt-row"><span className="dt-game">{r.game}</span><i className="dt-bar" style={{ width: Math.max(4, Math.round((r.minutes / max) * 46)) }} /><b>{r.minutes}m</b></div>
+                ? <div className="dt-row"><span className="dt-game">{r.game}</span><i className="dt-bar" style={{ width: tipBar(r.minutes, max) }} /><b>{r.minutes}m</b></div>
                 : <div className="dt-row dim"><span className="dt-game">no game</span><b>{r.minutes}m</b></div>}
             </>
           ), "ice")}
           onMouseLeave={hideTip}
         >
-          <span className="num dim" style={{ width: 14 }}>{i + 1}</span>
+          <span className="num dim" style={{ width: 14, color: i < 3 ? "var(--amber)" : undefined, fontWeight: i < 3 ? 700 : 400 }}>{i + 1}</span>
           {Avatar(r.avatar, r.name)}
           <div className="who">
             <b className="ellip">{r.name}</b>
             <span className={`ellip${r.game ? " mint" : ""}`}>{r.game || "online · no game"}</span>
           </div>
-          <div className="track" style={{ width: 44, flex: "none" }}><i className="ice" style={{ width: `${(r.minutes / max) * 100}%` }} /></div>
+          <div className="track" style={{ flex: 1 }}><i className="ice" style={{ width: `${(r.minutes / max) * 100}%` }} /></div>
           <span className="num" style={{ fontSize: 10, width: 40, textAlign: "right" }}>{minutes(r.minutes)}</span>
         </div>
       ))}
     </Panel>
-  );
-}
-
-const KEY_HELP: ReadonlyArray<readonly [string, string]> = [
-  ["j / k", "scroll down / up"],
-  ["g / G", "top / bottom"],
-  ["1 2 3", "jump to column"],
-  ["r", "refresh all"],
-  ["click title", "fold / unfold panel"],
-  ["esc", "close"],
-];
-
-export function Topbar({ onRefresh, spinning }: { onRefresh: () => void; spinning: boolean }) {
-  const status = usePoll<StatusResp>("/api/status", 20000, 10);
-  const friends = usePoll<FriendsResp>("/api/friends", 45000, 10);
-  const [now, setNow] = useState(() => new Date());
-  const [help, setHelp] = useState(false);
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  // keyboard: j/k scroll · r refresh · 1/2/3 jump to column · ? help · esc close
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      switch (e.key) {
-        case "j": case "J": window.scrollBy({ top: 320, behavior: "smooth" }); break;
-        case "k": case "K": window.scrollBy({ top: -320, behavior: "smooth" }); break;
-        case "r": case "R": onRefresh(); break;
-        case "1": case "2": case "3": {
-          const col = document.querySelectorAll<HTMLElement>(".deck-col")[Number(e.key) - 1];
-          col?.scrollIntoView({ behavior: "smooth", block: "start" });
-          break;
-        }
-        case "?": setHelp((h) => !h); break;
-        case "Escape": setHelp(false); break;
-        case "g":
-          if (e.shiftKey) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-          else window.scrollTo({ top: 0, behavior: "smooth" });
-          break;
-        default: return;
-      }
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onRefresh]);
-  const col = status.data?.collector;
-  const alive = !!status.data && !status.error;
-  const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
-  const online = (friends.data?.friends ?? []).filter((f) => !f.gameextrainfo && f.personastate > 0).length;
-  return (
-    <>
-    <header className="topbar">
-      <div className="brand">
-        <b>STEAM<i>·</i>DECK</b>
-        <span>steam.zhili-he.top</span>
-      </div>
-      <span className="tb-sep" />
-      <span className="tb-stat">
-        <span className={`live-dot${!alive ? " off" : col?.online ? " pulse" : ""}`} />
-        <span className="k">heartbeat</span>
-        <b className="num">{col ? ago(col.updated_at) : "—"}</b>
-      </span>
-      <span className="tb-stat"><span className="k">uptime</span><b className="num">{col ? fmtUp(col.uptime_seconds) : "—"}</b></span>
-      <span className="tb-stat"><span className="k">ticks</span><b className="num">{col?.ticks ?? "—"}</b></span>
-      <span className="tb-stat"><span className="k">api</span><b className="num">{col ? col.steam_calls_total.toLocaleString() : "—"}</b></span>
-      <span className="tb-stat"><span className="k">errors</span><b className={`num${col?.errors ? " coral" : ""}`}>{col?.errors ?? "—"}</b></span>
-      <span className="tb-sep" />
-      <span className="tb-stat"><span className="k">playing</span><b className="num mint">{playing}</b></span>
-      <span className="tb-stat"><span className="k">online</span><b className="num ice">{online}</b></span>
-      <span className="tb-stat"><span className="k">friends</span><b className="num">{friends.data?.count ?? "—"}</b></span>
-      <div className="tb-right">
-        {status.error && <span className="coral" style={{ fontSize: 10 }}>channel down · retrying</span>}
-        <span className="tb-clock num">{now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Singapore" })}<small>{dateStr(now)}</small></span>
-        <button className={`tb-btn${help ? " on" : ""}`} onClick={() => setHelp((h) => !h)} title="keyboard shortcuts">?</button>
-        <button className={`tb-btn${spinning ? " spin" : ""}`} onClick={onRefresh} title="refresh all">⟳</button>
-      </div>
-    </header>
-    {help && (
-      <div className="tb-help">
-        {KEY_HELP.map(([k, d]) => (
-          <span key={k}><b className="num">{k}</b>{d}</span>
-        ))}
-      </div>
-    )}
-    </>
-  );
-}
-
-export function SectionLabel({ children, right }: { children: ReactNode; right?: ReactNode }) {
-  return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "6px 2px 0", borderBottom: "1px solid var(--line)" }}>
-      <span style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--txt-2)" }}>{children}</span>
-      {right && <span className="dim" style={{ marginLeft: "auto", fontSize: 10 }}>{right}</span>}
-    </div>
   );
 }

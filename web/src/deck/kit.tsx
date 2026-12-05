@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip } from "./fmt";
 
@@ -26,9 +26,10 @@ export function DataTip() {
     };
   }, []);
   if (!st) return null;
+  // anchor: horizontally centered on st.x, card bottom (or top, flipped) at st.y
   const tf = st.below
-    ? `translate(-50%, 0) translateY(${st.y + 22}px)`
-    : `translate(-50%, -100%) translateY(${st.y - 8}px)`;
+    ? `translate(${st.x}px, ${st.y + 22}px) translate(-50%, 0)`
+    : `translate(${st.x}px, ${st.y - 8}px) translate(-50%, -100%)`;
   return (
     <div className={`datatip${st.accent ? ` accent-${st.accent}` : ""}`} style={{ transform: tf }}>
       {st.content}
@@ -345,7 +346,7 @@ export function Heat({
         {labels && [0, 6, 12, 18].map((h) => <span key={h} style={{ fontSize: 8, fontFamily: "var(--mono)", color: "var(--txt-3)", gridColumn: h + 2, gridRow: 1}}>{String(h).padStart(2, "0")}</span>)}
         {labels && [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23].map((h) => <span key={`s${h}`} />)}
         {grid.map((row, wd) => (
-          <>
+          <Fragment key={wd}>
             {labels && <span key={`l${wd}`} style={{ fontSize: 8, fontFamily: "var(--mono)", color: wd === 0 || wd === 6 ? "var(--violet)" : "var(--txt-3)", alignSelf: "center" }}>{WD[wd]}</span>}
             {row.map((v, h) => {
               const l = v <= 0 ? 0 : v <= t1 ? 1 : v <= t2 ? 2 : v <= t3 ? 3 : 4;
@@ -357,7 +358,7 @@ export function Heat({
                 : {};
               return <i key={`${wd}-${h}`} data-l={l} {...tipProps} style={{ cursor: "default" }} />;
             })}
-          </>
+          </Fragment>
         ))}
       </div>
       <div className="heat-legend" style={{ marginTop: 5, justifyContent: "flex-end" }}>

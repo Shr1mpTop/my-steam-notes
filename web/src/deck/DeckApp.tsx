@@ -1,42 +1,241 @@
-import { useEffect, useState } from "react";
-import { refreshAll, usePoll, type FriendDetailResp } from "../app/api";
-import { Topbar, MePanel, FriendsNowPanel, FriendDayPanel, PresenceTodayPanel } from "./panels-live";
+import { memo, useCallback, useEffect, useState } from "react";
+import {
+  refreshAll,
+  usePoll,
+  dashboardPath,
+  type FriendDetailResp,
+  type FriendsResp,
+  type StatusResp,
+} from "../app/api";
+import { MePanel, FriendsNowPanel, FriendDayPanel, PresenceTodayPanel } from "./panels-live";
 import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, WhoPlaysWhenPanel, PresenceDailyPanel, PollStreamPanel } from "./panels-time";
 import { LeaderboardPanel, SharedPanel, AchievePanel, RarePanel, MoversPanel, GenresPanel, PlatformPanel, ValuePanel, LibraryPanel, RecentPanel, ConcurrentPanel, HotWeekPanel } from "./panels-social";
 import { NewsPanel, RecordsPanel, LevelsPanel, CountriesPanel, BansPanel, SweepsPanel, CoplayPanel, TableStatsPanel } from "./panels-world";
 import { Stat, Skeleton, Err, Avatar, Panel, DataTip } from "./kit";
-import { hours, ago } from "./fmt";
+import { hours, ago, dateStr } from "./fmt";
 import type { DashboardData } from "../types";
 import "./deck.css";
 
 /* ------------------------------------------------------------------ *
  * STEAM·DECK — single-screen dense command deck.
- * Three independent masonry columns (left: me · middle: friends live ·
- * right: comparison + world), then a full-width library shelf.
- * Every panel owns its polling/skeleton/error, so columns can be
- * reshuffled without data plumbing.
+ * Chrome (top status band + KPI vitals strip + section heads) lives here
+ * in the shell; every panel still owns its own polling/skeleton/error.
+ * The panel field (three columns + library shelf) is memoized as one
+ * block, so chrome state (pick/spin) never re-renders 30 panels.
  * ------------------------------------------------------------------ */
+
+const DASH_PATH = dashboardPath();
 
 export function DeckApp() {
   const [pick, setPick] = useState<string | null>(null);
   const [spin, setSpin] = useState(false);
-  const dash = usePoll<DashboardData>(dashboardPathSafe(), 60000);
+  const dash = usePoll<DashboardData>(DASH_PATH, 60000);
+  const closeSheet = useCallback(() => setPick(null), []);
+  const onRefresh = useCallback(() => {
+    setSpin(true);
+    refreshAll();
+    setTimeout(() => setSpin(false), 900);
+  }, []);
   useEffect(() => { document.title = "STEAM·DECK"; }, []);
   return (
     <>
-      <Topbar
-        spinning={spin}
-        onRefresh={() => {
-          setSpin(true);
-          refreshAll();
-          setTimeout(() => setSpin(false), 900);
-        }}
-      />
-      <div className="deck-cols">
+      <DeckTopbar spinning={spin} onRefresh={onRefresh} />
+      <KpiStrip dash={dash.data} />
+      <DeckBody dash={dash.data} onPick={setPick} />
+      {pick && <FriendSheet steamid={pick} onClose={closeSheet} />}
+      <DataTip />
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Top status band — glass bar: brand · collector vitals · friend
+ * pulses · live clock. Also owns the global keyboard map
+ * (j/k scroll · g/G top/bottom · 1/2/3 jump to column · r refresh ·
+ * ? help · esc close) and the shortcut cheat-sheet.
+ * ------------------------------------------------------------------ */
+
+const KEY_HELP: ReadonlyArray<readonly [string, string]> = [
+  ["j / k", "scroll down / up"],
+  ["g / G", "top / bottom"],
+  ["1 2 3", "jump to column"],
+  ["r", "refresh all"],
+  ["click title", "fold / unfold panel"],
+  ["esc", "close"],
+];
+
+function fmtUp(s: number): string {
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+
+function DeckTopbar({ spinning, onRefresh }: { spinning: boolean; onRefresh: () => void }) {
+  // same endpoints/intervals the old Topbar polled — shared engine entries,
+  // no extra traffic (KpiStrip subscribes to the same two)
+  const status = usePoll<StatusResp>("/api/status", 20000, 10);
+  const friends = usePoll<FriendsResp>("/api/friends", 45000, 10);
+  const [now, setNow] = useState(() => new Date());
+  const [help, setHelp] = useState(false);
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  // keyboard: j/k scroll · r refresh · 1/2/3 jump to column · ? help · esc close
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      switch (e.key) {
+        case "j": case "J": window.scrollBy({ top: 320, behavior: "smooth" }); break;
+        case "k": case "K": window.scrollBy({ top: -320, behavior: "smooth" }); break;
+        case "r": case "R": onRefresh(); break;
+        case "1": case "2": case "3": {
+          const col = document.querySelectorAll<HTMLElement>(".deck-col")[Number(e.key) - 1];
+          col?.scrollIntoView({ behavior: "smooth", block: "start" });
+          break;
+        }
+        case "?": setHelp((h) => !h); break;
+        case "Escape": setHelp(false); break;
+        case "g":
+          if (e.shiftKey) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          else window.scrollTo({ top: 0, behavior: "smooth" });
+          break;
+        default: return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onRefresh]);
+  const col = status.data?.collector;
+  const alive = !!status.data && !status.error;
+  const list = friends.data?.friends ?? [];
+  const playing = list.filter((f) => f.gameextrainfo).length;
+  const online = list.filter((f) => !f.gameextrainfo && f.personastate > 0).length;
+  return (
+    <>
+      <header className="topbar">
+        <div className="brand">
+          <i className="brand-mark" aria-hidden="true" />
+          <b>STEAM<i>·</i>DECK</b>
+          <span>steam.zhili-he.top</span>
+        </div>
+        <span className="tb-sep" />
+        <span className="tb-stat tb-beacon" data-alive={!alive ? "down" : col?.online ? "live" : "idle"}>
+          <span className={`live-dot${!alive ? " off" : col?.online ? " pulse" : ""}`} />
+          <span className="k">heartbeat</span>
+          <b className="num">{col ? ago(col.updated_at) : "—"}</b>
+        </span>
+        <span className="tb-stat"><span className="k">uptime</span><b className="num">{col ? fmtUp(col.uptime_seconds) : "—"}</b></span>
+        <span className="tb-stat"><span className="k">ticks</span><b className="num">{col?.ticks ?? "—"}</b></span>
+        <span className="tb-stat"><span className="k">api</span><b className="num">{col ? col.steam_calls_total.toLocaleString() : "—"}</b></span>
+        <span className="tb-stat"><span className="k">errors</span><b className={`num${col?.errors ? " coral" : ""}`}>{col?.errors ?? "—"}</b></span>
+        <span className="tb-sep" />
+        <span className="tb-stat"><span className="k">playing</span><b className="num mint">{playing}</b></span>
+        <span className="tb-stat"><span className="k">online</span><b className="num ice">{online}</b></span>
+        <span className="tb-stat"><span className="k">friends</span><b className="num">{friends.data?.count ?? "—"}</b></span>
+        <div className="tb-right">
+          {status.error && <span className="coral" style={{ fontSize: 10 }}>channel down · retrying</span>}
+          <span className="tb-clock num">{now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Singapore" })}<small>{dateStr(now)}</small></span>
+          <button className={`tb-btn${help ? " on" : ""}`} onClick={() => setHelp((h) => !h)} title="keyboard shortcuts">?</button>
+          <button className={`tb-btn${spinning ? " spin" : ""}`} onClick={onRefresh} title="refresh all">⟳</button>
+        </div>
+      </header>
+      {help && (
+        <div className="tb-help">
+          {KEY_HELP.map(([k, d]) => (
+            <span key={k}><b className="num">{k}</b>{d}</span>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * KPI vitals strip — the deck's headline numbers in one glass row:
+ * player · library · total time · playing now · friends online ·
+ * collector heartbeat. Fed by the dashboard poll + the same
+ * status/friends entries the topbar uses (zero extra endpoints).
+ * data-accent hooks the CSS layer to the frozen glow tokens.
+ * ------------------------------------------------------------------ */
+
+function KpiStrip({ dash }: { dash: DashboardData | null }) {
+  const status = usePoll<StatusResp>("/api/status", 20000, 10);
+  const friends = usePoll<FriendsResp>("/api/friends", 45000, 10);
+  const col = status.data?.collector;
+  const list = friends.data?.friends ?? [];
+  const playing = list.filter((f) => f.gameextrainfo).length;
+  const online = list.filter((f) => !f.gameextrainfo && f.personastate > 0).length;
+  const nowPlaying = list.find((f) => f.gameextrainfo)?.gameextrainfo;
+  const stats = dash?.stats;
+  // dashboard.json's legacy peak_day can carry absurd pre-recompute values;
+  // a real day can never exceed 1440 minutes — hide anything above that
+  const peak = stats?.peak_day && stats.peak_day.minutes > 0 && stats.peak_day.minutes <= 1440 ? stats.peak_day : null;
+  const hbAccent = !status.data && !status.error ? "dim" : status.error ? "coral" : col?.errors ? "amber" : "mint";
+  return (
+    <div className="kpi-strip" role="list" aria-label="deck vitals">
+      <div className="kpi" role="listitem" data-accent="amber">
+        <span className="kpi-l">player</span>
+        <span className="kpi-v num">{dash?.player ? dash.player.level.toLocaleString() : "—"}</span>
+        <span className="kpi-sub ellip">{dash?.player?.personaname ?? "—"}</span>
+      </div>
+      <div className="kpi" role="listitem" data-accent="indigo">
+        <span className="kpi-l">library</span>
+        <span className="kpi-v num">{stats ? stats.total_games.toLocaleString() : "—"}</span>
+        <span className="kpi-sub ellip">{stats ? `${stats.played_games} played · ${stats.loyalty_label}` : "—"}</span>
+      </div>
+      <div className="kpi" role="listitem" data-accent="ice">
+        <span className="kpi-l">total time</span>
+        <span className="kpi-v num">{dash?.milestone ? hours(dash.milestone.total_hours) : "—"}</span>
+        <span className="kpi-sub">{peak ? `peak ${hours(peak.minutes)} / day` : "—"}</span>
+      </div>
+      <div className="kpi" role="listitem" data-accent="mint">
+        <span className="kpi-l">playing now</span>
+        <span className="kpi-v num">{friends.data ? playing : "—"}</span>
+        <span className="kpi-sub ellip">{nowPlaying ?? "—"}</span>
+      </div>
+      <div className="kpi" role="listitem" data-accent="violet">
+        <span className="kpi-l">friends online</span>
+        <span className="kpi-v num">{friends.data ? online : "—"}</span>
+        <span className="kpi-sub">{friends.data ? `${friends.data.count} tracked` : "—"}</span>
+      </div>
+      <div className="kpi" role="listitem" data-accent={hbAccent}>
+        <span className="kpi-l">collector</span>
+        <span className="kpi-v num">{col ? ago(col.updated_at) : status.error ? "down" : "—"}</span>
+        <span className="kpi-sub">{col ? `ticks ${col.ticks.toLocaleString()} · err ${col.errors}` : "—"}</span>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Panel field — memoized block. Re-renders only when its own inputs
+ * change (dashboard poll / pick handler), never on topbar state.
+ * ------------------------------------------------------------------ */
+
+function SecHead({ n, t, hint }: { n: string; t: string; hint?: string }) {
+  return (
+    <div className="sechead">
+      <span className="sechead-idx num">{n}</span>
+      <span className="sechead-t">{t}</span>
+      {hint && <span className="sechead-hint">{hint}</span>}
+      <span className="sechead-rule" aria-hidden="true" />
+    </div>
+  );
+}
+
+const DeckBody = memo(function DeckBody({ dash, onPick }: { dash: DashboardData | null; onPick: (id: string) => void }) {
+  return (
+    <>
+      <main className="deck-cols">
         {/* ---------- left: identity + my time + my library ---------- */}
-        <div className="deck-col">
-          <ColHead n="01" t="Me · Time · Library" />
-          <MePanel dash={dash.data} />
+        <section className="deck-col" aria-label="me · time · library">
+          <SecHead n="01" t="Me · Time · Library" hint="identity · history · inventory" />
+          <MePanel dash={dash} />
           <MyHistoryPanel />
           <HourlyPanel />
           <WeekdayPanel />
@@ -46,12 +245,12 @@ export function DeckApp() {
           <PlatformPanel />
           <ConcurrentPanel />
           <TableStatsPanel />
-        </div>
+        </section>
 
         {/* ---------- middle: friends live ---------- */}
-        <div className="deck-col">
-          <ColHead n="02" t="Friends · Live" />
-          <FriendsNowPanel onPick={setPick} />
+        <section className="deck-col" aria-label="friends live">
+          <SecHead n="02" t="Friends · Live" hint="presence · rhythm · pulses" />
+          <FriendsNowPanel onPick={onPick} />
           <FriendHeatPanel />
           <WhoPlaysWhenPanel />
           <PresenceTodayPanel />
@@ -60,11 +259,11 @@ export function DeckApp() {
           <PollStreamPanel limit={18} />
           <HotWeekPanel />
           <SweepsPanel />
-        </div>
+        </section>
 
         {/* ---------- right: comparison + world ---------- */}
-        <div className="deck-col">
-          <ColHead n="03" t="Compare · World" />
+        <section className="deck-col" aria-label="compare · world">
+          <SecHead n="03" t="Compare · World" hint="ranks · records · risk" />
           <LeaderboardPanel />
           <SharedPanel />
           <AchievePanel />
@@ -77,36 +276,15 @@ export function DeckApp() {
           <CountriesPanel />
           <BansPanel />
           <Legend />
-        </div>
-      </div>
+        </section>
+      </main>
       {/* ---------- full-width shelf ---------- */}
-      <div style={{ padding: "0 var(--gap) var(--gap)", maxWidth: 1920, margin: "0 auto" }}>
+      <div className="deck-shelf">
         <LibraryPanel />
       </div>
-      {pick && <FriendSheet steamid={pick} onClose={() => setPick(null)} />}
-      <DataTip />
     </>
   );
-}
-
-function ColHead({ n, t }: { n: string; t: string }) {
-  return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "4px 2px 0" }}>
-      <span className="num" style={{ fontSize: 9, color: "var(--txt-4)", fontWeight: 700 }}>{n}</span>
-      <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--txt-3)" }}>{t}</span>
-      <span style={{ flex: 1, height: 1, background: "var(--line)" }} />
-    </div>
-  );
-}
-
-function dashboardPathSafe(): string {
-  if (typeof document === "undefined") return "/data/dashboard.json";
-  try {
-    return new URL("data/dashboard.json", document.baseURI).pathname;
-  } catch {
-    return "/data/dashboard.json";
-  }
-}
+});
 
 function Legend() {
   return (

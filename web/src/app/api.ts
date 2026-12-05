@@ -463,6 +463,8 @@ interface Entry {
   timer: ReturnType<typeof setInterval> | null;
   subs: Set<() => void>;
   inflight: Promise<void> | null;
+  /** Date.now() of the moment the last subscriber left (null while mounted) */
+  idleSince: number | null;
 }
 
 const PHONE_BASE = "https://steam.zhili-he.top";
@@ -498,7 +500,7 @@ async function fetchApi(path: string): Promise<unknown> {
 function getEntry(path: string): Entry {
   let e = entries.get(path);
   if (!e) {
-    e = { state: { data: null, error: null, updatedAt: 0, fetching: false }, timer: null, subs: new Set(), inflight: null };
+    e = { state: { data: null, error: null, updatedAt: 0, fetching: false }, timer: null, subs: new Set(), inflight: null, idleSince: null };
     entries.set(path, e);
   }
   return e;
@@ -562,6 +564,46 @@ function runFetch(e: Entry, path: string, prio = 0): Promise<void> {
   return e.inflight;
 }
 
+/* ------------------------------------------------------------------ *
+ * Idle sweep: entries are keyed by full path, so date-scoped endpoints
+ * (day picker: ?date=YYYY-MM-DD) and per-friend sheets accrue one entry
+ * per browsed key. Entries are intentionally never DELETED from the map
+ * — a render can already hold the object, and swapping identity under a
+ * hook would orphan its subscription. Instead, once an entry has been
+ * mount-less for IDLE_TTL_MS the sweeper drops its cached payload, which
+ * is where the real memory lives. The timer is armed lazily on the first
+ * idle entry and disarms itself when none remain.
+ * ------------------------------------------------------------------ */
+
+const IDLE_TTL_MS = 10 * 60 * 1000;
+let sweepTimer: ReturnType<typeof setInterval> | null = null;
+
+function sweepTick(): void {
+  const now = Date.now();
+  let anyIdle = false;
+  entries.forEach((e) => {
+    if (e.idleSince == null) return;
+    if (e.subs.size > 0 || e.inflight) {
+      // safety net — unsubscribe only sets idleSince at size 0
+      e.idleSince = null;
+      return;
+    }
+    anyIdle = true;
+    if (now - e.idleSince >= IDLE_TTL_MS) {
+      e.state = { data: null, error: null, updatedAt: 0, fetching: false };
+      e.idleSince = null;
+    }
+  });
+  if (!anyIdle && sweepTimer) {
+    clearInterval(sweepTimer);
+    sweepTimer = null;
+  }
+}
+
+function armSweeper(): void {
+  if (!sweepTimer) sweepTimer = setInterval(sweepTick, 60_000);
+}
+
 export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollState<T> {
   const entry = getEntry(path);
   // subscribe() is the canonical useSyncExternalStore pattern: it mutates the
@@ -570,14 +612,21 @@ export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollStat
   /* eslint-disable react-hooks/immutability */
   const subscribe = useCallback(
     (cb: () => void) => {
+      entry.idleSince = null; // resubscribe cancels any pending idle sweep
       entry.subs.add(cb);
       if (!entry.timer) entry.timer = setInterval(() => void runFetch(entry, path, prio), intervalMs);
       if (!entry.inflight && Date.now() - entry.state.updatedAt > intervalMs) void runFetch(entry, path, prio);
       return () => {
         entry.subs.delete(cb);
-        if (entry.subs.size === 0 && entry.timer) {
-          clearInterval(entry.timer);
-          entry.timer = null;
+        if (entry.subs.size === 0) {
+          if (entry.timer) {
+            clearInterval(entry.timer);
+            entry.timer = null;
+          }
+          // keep the cached payload warm for a quick remount, but mark the
+          // entry for the idle sweeper so browsed dates can't pile up
+          entry.idleSince = Date.now();
+          armSweeper();
         }
       };
     },
@@ -590,15 +639,23 @@ export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollStat
   return entry.state as PollState<T>;
 }
 
-/** Force-refresh every cached endpoint (header button). */
+/** Force-refresh every endpoint something is currently rendering (header button). */
 export function refreshAll() {
-  entries.forEach((e, path) => void runFetch(e, path, 5));
+  entries.forEach((e, path) => {
+    if (e.subs.size > 0) void runFetch(e, path, 5); // skip mount-less entries (browsed dates, closed sheets)
+  });
 }
 
-/* Same-origin live dashboard (nginx aliases /app/data/dashboard.json). */
+/* Same-origin live dashboard (nginx aliases /app/data/dashboard.json).
+ * Safe against odd document.baseURI values (about:blank iframes etc.) —
+ * the single implementation; DeckApp imports this instead of re-deriving. */
 export function dashboardPath(): string {
   if (typeof document === "undefined") return "/data/dashboard.json";
-  return new URL("data/dashboard.json", document.baseURI).pathname;
+  try {
+    return new URL("data/dashboard.json", document.baseURI).pathname;
+  } catch {
+    return "/data/dashboard.json";
+  }
 }
 
 /* ------------------------------------------------------------------ *
