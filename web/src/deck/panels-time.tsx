@@ -118,7 +118,19 @@ export function WhoPlaysWhenPanel() {
           <span className="tag mint" style={{ marginLeft: "auto" }}>{nowPlaying} playing now</span>
         </div>
       )}
-      {m.data && rows.length === 0 && <Empty>no playing polls {m.data.mode === "day" ? "on this day" : "in window"}</Empty>}
+      {m.data && rows.length === 0 && (() => {
+        // day just started / collector restarted: show who's live RIGHT NOW
+        const nowNames = Object.values(m.data.now ?? {}).map((n) => n.game);
+        return (
+          <Empty>
+            {m.data.mode === "day" && live
+              ? nowNames.length > 0
+                ? <>no polls yet {dateLabel} (day just started) · live: <span className="mint">{nowNames.slice(0, 4).join(" · ")}</span></>
+                : <>no polls yet {dateLabel} — day just started, cells land with the next poll round</>
+              : <>no playing polls {m.data.mode === "day" ? "on this day" : "in window"}</>}
+          </Empty>
+        );
+      })()}
       {m.data && rows.length > 0 && (
         <div className="mx-scrollwrap">
           <div className="scroller" style={{ maxHeight: 430 }}>
