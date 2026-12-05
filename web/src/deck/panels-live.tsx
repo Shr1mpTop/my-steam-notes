@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePoll, fmtClock, type FriendDayResp, type FriendRow, type FriendsResp, type MeResp, type PresenceTodayResp, type StatusResp } from "../app/api";
 import { Panel, Stat, Skeleton, Empty, Err, Avatar, AsciiImg } from "./kit";
-import { hours, minutes, ago, showTip, hideTip, tipBar, heroNum, ROW_T } from "./fmt";
+import { hours, minutes, ago, showTip, hideTip, tipBar, heroNum, ROW_T, burstConfetti } from "./fmt";
 import type { ReactNode } from "react";
 
 /* ------------------------------------------------------------------ *
@@ -114,6 +114,23 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
   const counts: Record<PresenceState, number> = { playing: 0, online: 0, away: 0, snooze: 0, offline: 0 };
   (friends.data?.friends ?? []).forEach((f) => { counts[stateOf(f)]++; });
   const maxGC = Math.max(...rows.map((f) => f.game_count ?? 0), 1);
+  // paper drops (case #046): celebrate the moment a friend STARTS playing
+  const prevPlaying = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const nowPlaying = new Set(
+      (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).map((f) => f.steamid),
+    );
+    let born = 0;
+    nowPlaying.forEach((id) => {
+      if (!prevPlaying.current.has(id) && born < 3) {
+        born++;
+        const el = document.querySelector<HTMLElement>(`[data-sid="${id}"]`);
+        const r = el?.getBoundingClientRect();
+        burstConfetti(r ? r.left + 30 : 120, r ? Math.max(40, r.top) : 120, 14);
+      }
+    });
+    prevPlaying.current = nowPlaying;
+  }, [friends.data]);
   if (friends.error) return <Panel title="FRIENDS" sub="// now" accent="violet"><Err error={friends.error} /></Panel>;
   return (
     <Panel
@@ -143,6 +160,7 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
           <div
             className="row click"
             key={f.steamid}
+            data-sid={f.steamid}
             onClick={() => onPick(f.steamid)}
             style={{ ...ROW_T, padding: "3px 2px", ...(s === "playing" ? { background: "var(--mint-dim)", boxShadow: "inset 2px 0 0 var(--mint)" } : {}) }}
             onMouseEnter={tip ? (e) => showTip(e, tip.node, tip.accent) : undefined}

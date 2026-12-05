@@ -874,6 +874,9 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   animation: kpi-sheen 6.5s var(--ease-out) infinite;
   pointer-events: none;
 }
+/* case #030: hovering a hero figure fast-forwards the light threads */
+.hero-v:hover::after { animation-duration: 1.1s; }
+.hero-v:hover { filter: brightness(1.15); }
 
 /* matrix / heat cells ripple in on mount — because keys embed the value,
    only cells whose number actually changed re-animate on each poll */

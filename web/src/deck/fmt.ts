@@ -52,6 +52,45 @@ export function tipLines(s: string): ReactNode {
   );
 }
 
+/* ---------------- confetti state (rendered by kit <ConfettiLayer/>) ---------------- */
+
+type ConfP = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; life: number; w: number; h: number; color: string };
+const CONF_COLORS = ["#3ddc97", "#7c8cff", "#f5b942", "#58b6ff", "#b38cff", "#ff6b7a"];
+const confParts: ConfP[] = [];
+const confCtxBox: { ctx: CanvasRenderingContext2D | null } = { ctx: null };
+
+/** Throw a handful of rotating paper rects from (x, y) — case #046. */
+export function burstConfetti(x: number, y: number, count = 22): void {
+  for (let i = 0; i < count; i++) {
+    confParts.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 320,
+      vy: -160 - Math.random() * 220,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 12,
+      life: 1.1 + Math.random() * 0.5,
+      w: 3 + Math.random() * 4,
+      h: 5 + Math.random() * 5,
+      color: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)],
+    });
+  }
+  if (confParts.length > 320) confParts.splice(0, confParts.length - 320);
+}
+
+export function confBind(ctx: CanvasRenderingContext2D | null): void {
+  confCtxBox.ctx = ctx;
+}
+export function confPartsAll(): ConfP[] {
+  return confParts;
+}
+export function confClear(): void {
+  confParts.length = 0;
+  confCtxBox.ctx = null;
+}
+export function confCtxGet(): CanvasRenderingContext2D | null {
+  return confCtxBox.ctx;
+}
+
 export function fmt(v: number): string {
   if (!Number.isFinite(v)) return "—";
   const a = Math.abs(v);

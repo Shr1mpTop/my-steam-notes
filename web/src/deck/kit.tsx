@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip } from "./fmt";
+import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip, confBind, confPartsAll, confClear } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * STEAM·DECK primitives — zero-dependency, SVG micro-charts, tuned for
@@ -602,6 +602,86 @@ export function CustomCursor(): ReactNode {
       <div ref={ringRef} className="cur-ring" aria-hidden="true" />
     </>
   );
+}
+
+/* ---------------- ConfettiLayer — paper drops on live events (case #046) ---------------- *
+ * One shared canvas; burstConfetti(x, y) (from ./fmt) throws rotating paper
+ * rects with gravity. Mount <ConfettiLayer/> once. */
+export function ConfettiLayer(): ReactNode {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = document.createElement("canvas");
+    cv.className = "cursor-trail";
+    document.body.appendChild(cv);
+    const ctx = cv.getContext("2d");
+    if (!ctx) {
+      cv.remove();
+      return;
+    }
+    confBind(ctx);
+    let w = 0;
+    let h = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    let raf = 0;
+    let last = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+      last = t;
+      ctx.clearRect(0, 0, w, h);
+      const parts = confPartsAll();
+      if (parts.length === 0) return;
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life -= dt;
+        if (p.life <= 0 || p.y > h + 30) {
+          parts.splice(i, 1);
+          continue;
+        }
+        p.vy += 780 * dt; // gravity
+        p.vx *= 1 - 0.9 * dt; // drag
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p.life * 1.6);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+    };
+    const onVis = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVis);
+      cancelAnimationFrame(raf);
+      confClear();
+      cv.remove();
+    };
+  }, []);
+  return null;
 }
 
 export function Avatar(src: string | undefined | null, name: string, lg = false) {
