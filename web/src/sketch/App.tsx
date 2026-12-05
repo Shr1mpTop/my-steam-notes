@@ -110,7 +110,9 @@ function useAscii(src: string | undefined, cols = 26, rows = 13): string {
 }
 
 /* ── band 01: today's density matrix ── */
-function TodayBand({ onPick }: { onPick: (id: string) => void }) {
+export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number }
+
+function TodayBand({ onPick }: { onPick: (f: PickedFriend) => void }) {
   const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
   const friends = useMemo(
     () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
@@ -141,7 +143,7 @@ function TodayBand({ onPick }: { onPick: (id: string) => void }) {
                   className="row"
                   style={{ cursor: "pointer" }}
                   title={`${f.name} · ${hoursFmt(f.total)} today · click for the dossier`}
-                  onClick={() => onPick(f.steamid)}
+                  onClick={() => onPick({ steamid: f.steamid, name: f.name, hours: f.hours, total: f.total })}
                 >
                   <span style={{ ...rowName, color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
                   <span style={{ color: "var(--ink)" }}>{chars}</span>
@@ -292,12 +294,15 @@ function VaultBand() {
 }
 
 /* ── friend dossier: click a name anywhere → the dossier note ── */
-function FriendDossier({ steamid, onClose }: { steamid: string; onClose: () => void }) {
-  const d = usePoll<FriendDetailResp>(`/api/friend/${steamid}`, 60000, 7);
+function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => void }) {
+  const d = usePoll<FriendDetailResp>(`/api/friend/${pick.steamid}`, 60000, 7);
   const live = d.data?.live;
   const games = (d.data?.games ?? []).slice(0, 8);
   const maxH = Math.max(...games.map((g) => g.hours), 1);
   const portrait = useAscii(live?.avatarfull, 26, 13);
+  // today's own density row, scaled up: the friend's day as block chars
+  const T = useMemo(() => quartiles(pick.hours.filter((v) => v > 0)), [pick.hours]);
+  const row = pick.hours.map((v) => (v <= 0 ? "·" : v <= T[0] ? "░" : v <= T[1] ? "▒" : v <= T[2] ? "▓" : "█")).join("");
   return (
     <div className="mask" onClick={onClose} role="presentation">
       <div className="dossier" onClick={(e) => e.stopPropagation()}>
@@ -308,7 +313,7 @@ function FriendDossier({ steamid, onClose }: { steamid: string; onClose: () => v
             <img src={live.avatarfull} alt="" referrerPolicy="no-referrer" className="dossier-ava" />
           )}
           <div>
-            <div className="nm">{live?.personaname ?? "…"}</div>
+            <div className="nm">{live?.personaname ?? pick.name}</div>
             <div className="st">
               {live?.gameextrainfo ? <span className="on">{live.gameextrainfo}</span> : live && live.personastate > 0 ? <span>online</span> : <span>offline</span>}
               {d.data?.level?.player_level != null && <span> · lv {d.data.level.player_level}</span>}
@@ -318,22 +323,23 @@ function FriendDossier({ steamid, onClose }: { steamid: string; onClose: () => v
           <button className="x" onClick={onClose} aria-label="close">×</button>
         </div>
         <div className="dossier-body">
-          {portrait && <pre className="ascii-mini">{portrait}</pre>}
-          {!d.data && !d.error && <div className="wire-row"><span className="gm">fetching the dossier…</span></div>}
-          {d.error && <div className="wire-row"><span className="gm">dossier unavailable: {d.error}</span></div>}
-          {d.data && (
+          {portrait && (
             <>
-              <div className="dossier-sec">top games · lifetime</div>
-              {games.map((g) => (
-                <div key={g.appid} className="ladder-row">
-                  <span className="nm">{g.name}</span>
-                  <span className="bar">{charBar(g.hours, maxH, 16)}</span>
-                  <span className="hrs">{hoursFmt(g.hours * 60)}</span>
-                </div>
-              ))}
-              {games.length === 0 && <div className="wire-row"><span className="gm">no games recorded on record</span></div>}
+              <div className="dossier-sec">self · as text</div>
+              <pre className="ascii-mini">{portrait}</pre>
             </>
           )}
+          <div className="dossier-sec">today · density row</div>
+          <pre className="ascii-mini">{row}</pre>
+          <div className="dossier-sec">top games · lifetime</div>
+          {games.map((g) => (
+            <div key={g.appid} className="ladder-row">
+              <span className="nm">{g.name}</span>
+              <span className="bar">{charBar(g.hours, maxH, 16)}</span>
+              <span className="hrs">{hoursFmt(g.hours * 60)}</span>
+            </div>
+          ))}
+          {games.length === 0 && <div className="wire-row"><span className="gm">no games recorded on record</span></div>}
         </div>
       </div>
     </div>
@@ -461,7 +467,7 @@ function ShelfBand() {
 
 /* ── App ── */
 export function SketchApp() {
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState<PickedFriend | null>(null);
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -481,7 +487,7 @@ export function SketchApp() {
       <WorldBand />
       <RhythmBand />
       <ShelfBand />
-      {pick && <FriendDossier steamid={pick} onClose={() => setPick(null)} />}
+      {pick && <FriendDossier pick={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>
         <span className="rule" />
