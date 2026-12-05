@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T22:25:31.319811+08:00",
+  "updated_at": "2026-12-05T22:55:30.652987+08:00",
   "player": {
     "personaname": "她饮茅台多了",
     "online": true,
@@ -1659,8 +1659,8 @@
     {
       "appid": 892970,
       "name": "Valheim",
-      "playtime_2weeks_hours": 0.1,
-      "playtime_forever_hours": 20.2
+      "playtime_2weeks_hours": 0.6,
+      "playtime_forever_hours": 20.7
     },
     {
       "appid": 1029780,
@@ -3455,13 +3455,13 @@
     {
       "dow": 5,
       "hour": 22,
-      "count": 0.1,
-      "recent_count": 0.1,
-      "all_time_count": 388.2,
-      "game_minutes": 0.1,
+      "count": 15.1,
+      "recent_count": 15.1,
+      "all_time_count": 403.3,
+      "game_minutes": 15.1,
       "online_minutes": 0.0,
       "games": {
-        "Valheim": 0.1
+        "Valheim": 15.1
       }
     },
     {
@@ -6399,8 +6399,8 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-11-28T22:25:31.800262+08:00",
-    "window_end": "2026-12-05T22:25:31.800262+08:00",
+    "window_start": "2026-11-28T22:55:31.090802+08:00",
+    "window_end": "2026-12-05T22:55:31.090802+08:00",
     "members": [
       {
         "id": "self",
@@ -6409,9 +6409,9 @@
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
         "is_self": true,
-        "last_seen_at": "2026-12-05T22:25:27.759511+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.395610+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.759511+08:00",
+          "timestamp": "2026-12-05T22:55:26.395610+08:00",
           "online": true,
           "game": "Valheim",
           "gameid": "892970",
@@ -6714,7 +6714,14 @@
           },
           {
             "start": "2026-12-05T22:25:27.759511+08:00",
-            "end": "2026-12-05T22:25:31.800262+08:00",
+            "end": "2026-12-05T22:40:27.759511+08:00",
+            "status": "playing",
+            "game": "Valheim",
+            "gameid": "892970"
+          },
+          {
+            "start": "2026-12-05T22:55:26.395610+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
             "status": "playing",
             "game": "Valheim",
             "gameid": "892970"
@@ -6728,9 +6735,9 @@
         "avatarfull": "https://avatars.steamstatic.com/febdf0766bfe6668b76bcb4b3d35dd15ab3999e4_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198365517134/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "Delta Force",
           "gameid": "2507950",
@@ -6851,7 +6858,14 @@
           },
           {
             "start": "2026-12-05T22:25:27.765960+08:00",
-            "end": "2026-12-05T22:25:31.800262+08:00",
+            "end": "2026-12-05T22:40:27.765960+08:00",
+            "status": "playing",
+            "game": "Delta Force",
+            "gameid": "2507950"
+          },
+          {
+            "start": "2026-12-05T22:55:26.403875+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
             "status": "playing",
             "game": "Delta Force",
             "gameid": "2507950"
@@ -6865,9 +6879,9 @@
         "avatarfull": "https://avatars.steamstatic.com/76c2c57990ae1af551df7337b66debf3946cccbc_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198390929632/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "Valheim",
           "gameid": "892970",
@@ -7170,7 +7184,14 @@
           },
           {
             "start": "2026-12-05T22:25:27.765960+08:00",
-            "end": "2026-12-05T22:25:31.800262+08:00",
+            "end": "2026-12-05T22:40:27.765960+08:00",
+            "status": "playing",
+            "game": "Valheim",
+            "gameid": "892970"
+          },
+          {
+            "start": "2026-12-05T22:55:26.403875+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
             "status": "playing",
             "game": "Valheim",
             "gameid": "892970"
@@ -7184,9 +7205,9 @@
         "avatarfull": "https://avatars.steamstatic.com/90281bcb08a9d28ef4c343c5f6b8b75f093e4a9b_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1335689384/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "Counter-Strike 2",
           "gameid": "730",
@@ -7363,10 +7384,378 @@
           },
           {
             "start": "2026-12-05T22:25:27.765960+08:00",
-            "end": "2026-12-05T22:25:31.800262+08:00",
+            "end": "2026-12-05T22:40:27.765960+08:00",
             "status": "playing",
             "game": "Counter-Strike 2",
             "gameid": "730"
+          },
+          {
+            "start": "2026-12-05T22:55:26.403875+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
+            "status": "playing",
+            "game": "Counter-Strike 2",
+            "gameid": "730"
+          }
+        ]
+      },
+      {
+        "id": "76561199189466907",
+        "steamid": "76561199189466907",
+        "name": "Eason",
+        "avatarfull": "https://avatars.steamstatic.com/acacec54c2cb39d998efbca9d09aa8295300b935_full.jpg",
+        "profileurl": "https://steamcommunity.com/id/1918619816/",
+        "is_self": false,
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
+        "current": {
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
+          "online": true,
+          "game": "Slay the Spire 2",
+          "gameid": "2868840",
+          "playing": true
+        },
+        "segments": [
+          {
+            "start": "2026-11-28T23:55:28.290918+08:00",
+            "end": "2026-11-29T00:10:28.290918+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T00:25:26.254905+08:00",
+            "end": "2026-11-29T00:40:26.254905+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T00:55:25.510420+08:00",
+            "end": "2026-11-29T01:10:25.510420+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T01:25:45.507205+08:00",
+            "end": "2026-11-29T01:40:45.507205+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T01:55:24.860503+08:00",
+            "end": "2026-11-29T02:10:24.860503+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T20:06:20.832350+08:00",
+            "end": "2026-11-29T20:21:20.832350+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T20:55:25.443439+08:00",
+            "end": "2026-11-29T21:10:25.443439+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T21:25:26.962350+08:00",
+            "end": "2026-11-29T21:40:26.962350+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T21:55:28.233066+08:00",
+            "end": "2026-11-29T22:10:28.233066+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T22:25:27.104361+08:00",
+            "end": "2026-11-29T22:40:27.104361+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-29T22:55:28.157877+08:00",
+            "end": "2026-11-29T23:10:28.157877+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-30T00:25:28.090485+08:00",
+            "end": "2026-11-30T00:40:28.090485+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-11-30T00:55:25.833591+08:00",
+            "end": "2026-11-30T01:10:25.833591+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T13:55:27.018712+08:00",
+            "end": "2026-12-01T14:10:27.018712+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T15:25:27.916181+08:00",
+            "end": "2026-12-01T15:40:27.916181+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T15:55:25.853385+08:00",
+            "end": "2026-12-01T16:10:25.853385+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T16:25:26.362324+08:00",
+            "end": "2026-12-01T16:40:26.362324+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T16:55:27.887971+08:00",
+            "end": "2026-12-01T17:10:27.887971+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T19:25:26.085933+08:00",
+            "end": "2026-12-01T19:40:26.085933+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T19:55:26.970719+08:00",
+            "end": "2026-12-01T20:10:26.970719+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-01T23:25:27.256850+08:00",
+            "end": "2026-12-01T23:40:27.256850+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T11:25:25.725411+08:00",
+            "end": "2026-12-02T11:40:25.725411+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T13:55:25.984892+08:00",
+            "end": "2026-12-02T14:10:25.984892+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T14:25:25.810890+08:00",
+            "end": "2026-12-02T14:40:25.810890+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T16:25:25.517406+08:00",
+            "end": "2026-12-02T16:40:25.517406+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T16:55:25.697260+08:00",
+            "end": "2026-12-02T17:10:25.697260+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T17:55:25.957823+08:00",
+            "end": "2026-12-02T18:10:25.957823+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T18:25:25.416338+08:00",
+            "end": "2026-12-02T18:40:25.416338+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T19:25:27.660145+08:00",
+            "end": "2026-12-02T19:40:27.660145+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T22:25:25.813191+08:00",
+            "end": "2026-12-02T22:40:25.813191+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-02T23:55:27.616646+08:00",
+            "end": "2026-12-03T00:10:27.616646+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T00:25:26.077383+08:00",
+            "end": "2026-12-03T00:40:26.077383+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T15:25:25.595327+08:00",
+            "end": "2026-12-03T15:40:25.595327+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T15:55:25.542905+08:00",
+            "end": "2026-12-03T16:10:25.542905+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T16:25:28.429959+08:00",
+            "end": "2026-12-03T16:40:28.429959+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T17:25:26.310090+08:00",
+            "end": "2026-12-03T17:40:26.310090+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T17:55:26.601328+08:00",
+            "end": "2026-12-03T18:10:26.601328+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T18:55:26.648275+08:00",
+            "end": "2026-12-03T19:10:26.648275+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-03T23:55:29.006336+08:00",
+            "end": "2026-12-04T00:10:29.006336+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-04T00:25:25.979229+08:00",
+            "end": "2026-12-04T00:40:25.979229+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-04T00:55:25.386065+08:00",
+            "end": "2026-12-04T01:10:25.386065+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-04T21:55:29.017068+08:00",
+            "end": "2026-12-04T22:10:29.017068+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-04T22:55:51.606913+08:00",
+            "end": "2026-12-04T23:10:51.606913+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-04T23:25:26.665477+08:00",
+            "end": "2026-12-04T23:40:26.665477+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-05T00:25:25.091192+08:00",
+            "end": "2026-12-05T00:40:25.091192+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-05T01:55:24.867628+08:00",
+            "end": "2026-12-05T02:10:24.867628+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-05T13:55:26.394726+08:00",
+            "end": "2026-12-05T14:10:26.394726+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-05T16:25:25.307384+08:00",
+            "end": "2026-12-05T16:40:25.307384+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-05T22:55:26.403875+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
           }
         ]
       },
@@ -7377,9 +7766,9 @@
         "avatarfull": "https://avatars.steamstatic.com/43d241a322042373b3e0bb3a6d3b6a7b2246c337_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199181498419/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "Anno 1800",
           "gameid": "916440",
@@ -7773,7 +8162,14 @@
           },
           {
             "start": "2026-12-05T22:25:27.765960+08:00",
-            "end": "2026-12-05T22:25:31.800262+08:00",
+            "end": "2026-12-05T22:40:27.765960+08:00",
+            "status": "playing",
+            "game": "Anno 1800",
+            "gameid": "916440"
+          },
+          {
+            "start": "2026-12-05T22:55:26.403875+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
             "status": "playing",
             "game": "Anno 1800",
             "gameid": "916440"
@@ -7787,9 +8183,9 @@
         "avatarfull": "https://avatars.steamstatic.com/0037be44fede952e587c515b280ae1b4d94ddf91_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199179122984/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "Valheim",
           "gameid": "892970",
@@ -7910,7 +8306,14 @@
           },
           {
             "start": "2026-12-05T22:25:27.765960+08:00",
-            "end": "2026-12-05T22:25:31.800262+08:00",
+            "end": "2026-12-05T22:40:27.765960+08:00",
+            "status": "playing",
+            "game": "Valheim",
+            "gameid": "892970"
+          },
+          {
+            "start": "2026-12-05T22:55:26.403875+08:00",
+            "end": "2026-12-05T22:55:31.090802+08:00",
             "status": "playing",
             "game": "Valheim",
             "gameid": "892970"
@@ -7924,9 +8327,9 @@
         "avatarfull": "https://avatars.steamstatic.com/88c582db5d11cff9967db2673866294336eb5541_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198193795227/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -7998,9 +8401,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198287273887/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8128,9 +8531,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198295506047/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8377,9 +8780,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ed77ac403e526c32ce2c3d4d7251340721253802_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199206700253/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8394,9 +8797,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ffc06397744cc94e908766d13978e684f122bcb8_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199223192140/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8426,9 +8829,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ce8bd9e4133908cbb60e42960592e74bd1154d20_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199073021692/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -8556,9 +8959,9 @@
         "avatarfull": "https://avatars.steamstatic.com/0594730392a4405ffc59375bb5bc3be38f3b7337_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1430963765/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9239,9 +9642,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e07ee377518079efd3fdc3e92f3ae07da8705b0e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198288081892/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9256,9 +9659,9 @@
         "avatarfull": "https://avatars.steamstatic.com/6a0f301f7a7811d73c94d652237a732315cc0072_full.jpg",
         "profileurl": "https://steamcommunity.com/id/zhining2003/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9273,9 +9676,9 @@
         "avatarfull": "https://avatars.steamstatic.com/9db4379c2531f5accd95570c7ac358f7169393dc_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198311844129/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9290,9 +9693,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fa8a4de374f1e716b6a7607fd74319fd0cdf936e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198311885845/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9307,9 +9710,9 @@
         "avatarfull": "https://avatars.steamstatic.com/7904882166fd95d68aa426a26ccac7753ea0f82e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198327290414/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9324,9 +9727,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198374143385/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9356,9 +9759,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e0fca1e09e6d16082f4c9ced7f25c2b54b52f097_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198399124819/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9373,9 +9776,9 @@
         "avatarfull": "https://avatars.steamstatic.com/2de28b0248926290e5c47193aaae12afdcfd64a1_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198429741002/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9559,9 +9962,9 @@
         "avatarfull": "https://avatars.steamstatic.com/66c72a56e810e1c21b29cd47ebc96366f621b880_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198835815502/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9576,9 +9979,9 @@
         "avatarfull": "https://avatars.steamstatic.com/738345e90541ec9e092fdad6321ae639eed49e4b_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198852270175/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9895,9 +10298,9 @@
         "avatarfull": "https://avatars.steamstatic.com/cbc910b68a51cfb6b2824ef6f0039b3415b3c7ac_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198864549038/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9912,9 +10315,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ba09f9d6f89a7bc6b40bc2301f6e81ccbd181d42_full.jpg",
         "profileurl": "https://steamcommunity.com/id/2916511428/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9929,9 +10332,9 @@
         "avatarfull": "https://avatars.steamstatic.com/f46a7ef0f2d3cb1c5c83d33525b17924963b28d8_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199031439722/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9946,9 +10349,9 @@
         "avatarfull": "https://avatars.steamstatic.com/8bbefbbf3fd390ef47bc80ca022b5a79b2430835_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199037013836/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9963,9 +10366,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e9d248c0e1db4982e5f91da0fd51cd7b653659fa_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199069419608/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -9980,9 +10383,9 @@
         "avatarfull": "https://avatars.steamstatic.com/2ee39ef9a8b79dd93c23c2fc82c635a58c7aa94a_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199079104056/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10033,9 +10436,9 @@
         "avatarfull": "https://avatars.steamstatic.com/9fa5f109a7ae3611b68f8ecfb382962a3f90c10e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199112121158/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10128,9 +10531,9 @@
         "avatarfull": "https://avatars.steamstatic.com/31e5c6487abc19175aeab59a3e83ad4deac393b1_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199179790448/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10145,9 +10548,9 @@
         "avatarfull": "https://avatars.steamstatic.com/0f330f09e2a9a91c1714349a3211b88226f869d5_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199180168949/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10162,9 +10565,9 @@
         "avatarfull": "https://avatars.steamstatic.com/3eef8f740583f434badd193aa6ee195e5077fd9b_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199184636102/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10179,9 +10582,9 @@
         "avatarfull": "https://avatars.steamstatic.com/a00d822111fbffeca6c71f08f656e7c679b09345_full.jpg",
         "profileurl": "https://steamcommunity.com/id/_ver0nika_/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10281,9 +10684,9 @@
         "avatarfull": "https://avatars.steamstatic.com/88d338a8cfdfe1d2d072413cc4112ee2d710bc18_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199184830382/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10292,369 +10695,15 @@
         "segments": []
       },
       {
-        "id": "76561199189466907",
-        "steamid": "76561199189466907",
-        "name": "Eason",
-        "avatarfull": "https://avatars.steamstatic.com/acacec54c2cb39d998efbca9d09aa8295300b935_full.jpg",
-        "profileurl": "https://steamcommunity.com/id/1918619816/",
-        "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
-        "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
-          "online": false,
-          "game": "",
-          "gameid": "",
-          "playing": false
-        },
-        "segments": [
-          {
-            "start": "2026-11-28T23:55:28.290918+08:00",
-            "end": "2026-11-29T00:10:28.290918+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T00:25:26.254905+08:00",
-            "end": "2026-11-29T00:40:26.254905+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T00:55:25.510420+08:00",
-            "end": "2026-11-29T01:10:25.510420+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T01:25:45.507205+08:00",
-            "end": "2026-11-29T01:40:45.507205+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T01:55:24.860503+08:00",
-            "end": "2026-11-29T02:10:24.860503+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T20:06:20.832350+08:00",
-            "end": "2026-11-29T20:21:20.832350+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T20:55:25.443439+08:00",
-            "end": "2026-11-29T21:10:25.443439+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T21:25:26.962350+08:00",
-            "end": "2026-11-29T21:40:26.962350+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T21:55:28.233066+08:00",
-            "end": "2026-11-29T22:10:28.233066+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T22:25:27.104361+08:00",
-            "end": "2026-11-29T22:40:27.104361+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-29T22:55:28.157877+08:00",
-            "end": "2026-11-29T23:10:28.157877+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-30T00:25:28.090485+08:00",
-            "end": "2026-11-30T00:40:28.090485+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-11-30T00:55:25.833591+08:00",
-            "end": "2026-11-30T01:10:25.833591+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T13:55:27.018712+08:00",
-            "end": "2026-12-01T14:10:27.018712+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T15:25:27.916181+08:00",
-            "end": "2026-12-01T15:40:27.916181+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T15:55:25.853385+08:00",
-            "end": "2026-12-01T16:10:25.853385+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T16:25:26.362324+08:00",
-            "end": "2026-12-01T16:40:26.362324+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T16:55:27.887971+08:00",
-            "end": "2026-12-01T17:10:27.887971+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T19:25:26.085933+08:00",
-            "end": "2026-12-01T19:40:26.085933+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T19:55:26.970719+08:00",
-            "end": "2026-12-01T20:10:26.970719+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-01T23:25:27.256850+08:00",
-            "end": "2026-12-01T23:40:27.256850+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T11:25:25.725411+08:00",
-            "end": "2026-12-02T11:40:25.725411+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T13:55:25.984892+08:00",
-            "end": "2026-12-02T14:10:25.984892+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T14:25:25.810890+08:00",
-            "end": "2026-12-02T14:40:25.810890+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T16:25:25.517406+08:00",
-            "end": "2026-12-02T16:40:25.517406+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T16:55:25.697260+08:00",
-            "end": "2026-12-02T17:10:25.697260+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T17:55:25.957823+08:00",
-            "end": "2026-12-02T18:10:25.957823+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T18:25:25.416338+08:00",
-            "end": "2026-12-02T18:40:25.416338+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T19:25:27.660145+08:00",
-            "end": "2026-12-02T19:40:27.660145+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T22:25:25.813191+08:00",
-            "end": "2026-12-02T22:40:25.813191+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-02T23:55:27.616646+08:00",
-            "end": "2026-12-03T00:10:27.616646+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T00:25:26.077383+08:00",
-            "end": "2026-12-03T00:40:26.077383+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T15:25:25.595327+08:00",
-            "end": "2026-12-03T15:40:25.595327+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T15:55:25.542905+08:00",
-            "end": "2026-12-03T16:10:25.542905+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T16:25:28.429959+08:00",
-            "end": "2026-12-03T16:40:28.429959+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T17:25:26.310090+08:00",
-            "end": "2026-12-03T17:40:26.310090+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T17:55:26.601328+08:00",
-            "end": "2026-12-03T18:10:26.601328+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T18:55:26.648275+08:00",
-            "end": "2026-12-03T19:10:26.648275+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-03T23:55:29.006336+08:00",
-            "end": "2026-12-04T00:10:29.006336+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-04T00:25:25.979229+08:00",
-            "end": "2026-12-04T00:40:25.979229+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-04T00:55:25.386065+08:00",
-            "end": "2026-12-04T01:10:25.386065+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-04T21:55:29.017068+08:00",
-            "end": "2026-12-04T22:10:29.017068+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-04T22:55:51.606913+08:00",
-            "end": "2026-12-04T23:10:51.606913+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-04T23:25:26.665477+08:00",
-            "end": "2026-12-04T23:40:26.665477+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-05T00:25:25.091192+08:00",
-            "end": "2026-12-05T00:40:25.091192+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-05T01:55:24.867628+08:00",
-            "end": "2026-12-05T02:10:24.867628+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-05T13:55:26.394726+08:00",
-            "end": "2026-12-05T14:10:26.394726+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
-          {
-            "start": "2026-12-05T16:25:25.307384+08:00",
-            "end": "2026-12-05T16:40:25.307384+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          }
-        ]
-      },
-      {
         "id": "76561199192859169",
         "steamid": "76561199192859169",
         "name": "奥利奥利奥利",
         "avatarfull": "https://avatars.steamstatic.com/4f05eabf7f40a32a42ecb6cfa5cadb8b681c4071_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199192859169/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10669,9 +10718,9 @@
         "avatarfull": "https://avatars.steamstatic.com/bb00fc2cf902355cfe824b030e4ebe9b3d0e3b14_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199212735309/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10876,9 +10925,9 @@
         "avatarfull": "https://avatars.steamstatic.com/75ac698f154245e3a21dae1e37bed893bcbebacf_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199244274077/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10893,9 +10942,9 @@
         "avatarfull": "https://avatars.steamstatic.com/8b1bc1e6b6f881b7a319c5ec5d5f7b5f0954def4_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199244382639/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10910,9 +10959,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ee0e6adb9c075b0b40cbedba2f8699d1c040ca6c_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199387781925/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10963,9 +11012,9 @@
         "avatarfull": "https://avatars.steamstatic.com/289031dd2e5c0cf6a3b38afdc112d39e2ca77a3d_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199549273997/",
         "is_self": false,
-        "last_seen_at": "2026-12-05T22:25:27.765960+08:00",
+        "last_seen_at": "2026-12-05T22:55:26.403875+08:00",
         "current": {
-          "timestamp": "2026-12-05T22:25:27.765960+08:00",
+          "timestamp": "2026-12-05T22:55:26.403875+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11044,7 +11093,7 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-05T22:25:31.948973+08:00",
+    "updated_at": "2026-12-05T22:55:31.245781+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
@@ -11059,14 +11108,14 @@
       {
         "name": "她饮茅台多了",
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
-        "hours": 32.6,
+        "hours": 33.1,
         "is_self": true
       }
     ],
     "me_vs_them": {
       "my_total_hours": 6151.0,
       "my_total_rank": 1,
-      "my_two_week_hours": 32.6,
+      "my_two_week_hours": 33.1,
       "my_two_week_rank": 1,
       "public_friends": 0,
       "private_friends": 0,
