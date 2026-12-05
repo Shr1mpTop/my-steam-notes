@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   refreshAll,
@@ -13,10 +13,14 @@ import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, WhoPlaysWhe
 import { LeaderboardPanel, SharedPanel, AchievePanel, RarePanel, MoversPanel, GenresPanel, PlatformPanel, ValuePanel, LibraryPanel, RecentPanel, ConcurrentPanel, HotWeekPanel } from "./panels-social";
 import { NewsPanel, RecordsPanel, LevelsPanel, CountriesPanel, BansPanel, SweepsPanel, CoplayPanel, TableStatsPanel } from "./panels-world";
 import { Stat, Skeleton, Err, Avatar, Panel, DataTip, AsciiImg, CursorTrail, BootSequence, CustomCursor, ConfettiLayer } from "./kit";
-import { hours, ago, dateStr } from "./fmt";
+import { hours, ago, dateStr, toggleTextMode, subscribeTxt, getTextMode } from "./fmt";
 import type { DashboardData } from "../types";
 import brandArt from "./ascii-brand.txt?raw";
 import "./deck.css";
+
+function useTxtMode(): boolean {
+  return useSyncExternalStore(subscribeTxt, getTextMode, () => false);
+}
 
 /* ------------------------------------------------------------------ *
  * STEAM·DECK — single-screen dense command deck.
@@ -31,7 +35,12 @@ const DASH_PATH = dashboardPath();
 export function DeckApp() {
   const [pick, setPick] = useState<string | null>(null);
   const [spin, setSpin] = useState(false);
+  const txt = useTxtMode();
   const dash = usePoll<DashboardData>(DASH_PATH, 60000);
+  // phosphor terminal palette lives on <html> so body/aurora/panels all re-skin
+  useEffect(() => {
+    document.documentElement.classList.toggle("txt-mode", txt);
+  }, [txt]);
   const closeSheet = useCallback(() => setPick(null), []);
   const onRefresh = useCallback(() => {
     setSpin(true);
@@ -194,8 +203,9 @@ function Masthead() {
 const KEY_HELP: ReadonlyArray<readonly [string, string]> = [
   ["j / k", "scroll down / up"],
   ["g / G", "top / bottom"],
-  ["1 2 3", "jump to column"],
+  ["1 2 3", "jump to band"],
   ["r", "refresh all"],
+  ["t", "text mode"],
   ["click title", "fold / unfold panel"],
   ["esc", "close"],
 ];
@@ -208,6 +218,7 @@ function fmtUp(s: number): string {
 }
 
 function DeckTopbar({ spinning, onRefresh }: { spinning: boolean; onRefresh: () => void }) {
+  const txt = useTxtMode();
   // same endpoints/intervals the old Topbar polled — shared engine entries,
   // no extra traffic (KpiStrip subscribes to the same two)
   const status = usePoll<StatusResp>("/api/status", 20000, 10);
@@ -235,6 +246,7 @@ function DeckTopbar({ spinning, onRefresh }: { spinning: boolean; onRefresh: () 
         }
         case "?": setHelp((h) => !h); break;
         case "Escape": setHelp(false); break;
+        case "t": case "T": toggleTextMode(); break;
         case "g":
           if (e.shiftKey) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
           else window.scrollTo({ top: 0, behavior: "smooth" });
@@ -276,6 +288,7 @@ function DeckTopbar({ spinning, onRefresh }: { spinning: boolean; onRefresh: () 
         <div className="tb-right">
           {status.error && <span className="coral" style={{ fontSize: 10 }}>channel down · retrying</span>}
           <span className="tb-clock num">{now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Singapore" })}<small>{dateStr(now)}</small></span>
+          <button className={`tb-btn${txt ? " on" : ""}`} onClick={() => toggleTextMode()} title="text mode (T)">TXT</button>
           <button className={`tb-btn${help ? " on" : ""}`} onClick={() => setHelp((h) => !h)} title="keyboard shortcuts">?</button>
           <button className={`tb-btn${spinning ? " spin" : ""}`} onClick={onRefresh} title="refresh all">⟳</button>
         </div>

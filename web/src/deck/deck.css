@@ -1161,6 +1161,49 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 .boot-hint { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; animation: pulse 2.2s ease-in-out infinite; }
 
 /* ────────────────────────────────────────────────────────────
+   TEXT MODE — phosphor terminal. One class flips every token to
+   a green-on-black CRT; all components re-skin through the vars.
+   ──────────────────────────────────────────────────────────── */
+html.txt-mode {
+  --bg: #000;
+  --bg-2: #010a02;
+  --bg-3: #021605;
+  --panel: rgba(0, 14, 2, 0.66);
+  --panel-hi: rgba(0, 22, 4, 0.78);
+  --line: rgba(61, 255, 128, 0.14);
+  --line-2: rgba(61, 255, 128, 0.3);
+  --txt: #7dffa8;
+  --txt-hi: #c8ffe0;
+  --txt-2: #57e896;
+  --txt-3: #2fa45e;
+  --txt-4: #17633a;
+  --mint: #3fff7f;
+  --indigo: #17c964;
+  --ice: #6dffcf;
+  --violet: #2fd97f;
+  --amber: #d9ffb2;
+  --coral: #ff5f4d;
+  --mint-dim: rgba(63, 255, 127, 0.12);
+  --indigo-dim: rgba(23, 201, 100, 0.12);
+  --amber-dim: rgba(217, 255, 178, 0.1);
+  --coral-dim: rgba(255, 95, 77, 0.14);
+  --ice-dim: rgba(109, 255, 207, 0.12);
+  --glass: rgba(0, 16, 3, 0.55);
+  --accent: var(--mint);
+}
+html.txt-mode body { background: #000; }
+/* aurora pools off; CRT scanlines + faint phosphor glow on */
+html.txt-mode body::before, html.txt-mode body::after { display: none; }
+html.txt-mode::after {
+  content: ""; position: fixed; inset: 0; z-index: 97; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0 1px, transparent 1px 3px);
+}
+html.txt-mode * { font-family: var(--mono) !important; }
+html.txt-mode body, html.txt-mode .panel, html.txt-mode .kpi { text-shadow: 0 0 5px rgba(63, 255, 127, 0.22); }
+html.txt-mode .grain { opacity: 0.09; animation: none; }
+html.txt-mode .topbar { backdrop-filter: none; background: rgba(0, 8, 1, 0.9); }
+
+/* ────────────────────────────────────────────────────────────
    ⑧ REDUCED MOTION — must remain the final rule in this file
    ──────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

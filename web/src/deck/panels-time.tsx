@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   fmtClock,
   usePoll,
@@ -14,7 +14,7 @@ import {
   type PresenceDailyResp,
 } from "../app/api";
 import { Panel, Spark, HourCols, Heat, HBars, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
-import { hours, minutes, WD_LABELS, ago, showTip, hideTip, nonzeroQuartiles, tipBar, compactMin, heroNum, ROW_T, SECT, burstConfetti } from "./fmt";
+import { hours, minutes, WD_LABELS, ago, showTip, hideTip, nonzeroQuartiles, tipBar, compactMin, heroNum, ROW_T, SECT, burstConfetti, subscribeTxt, getTextMode } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * Group 2 — time + heat
@@ -49,6 +49,8 @@ export function WhoPlaysWhenPanel() {
   const [day, setDay] = useState<string>("today");
   const [open, setOpen] = useState<string | null>(null);
   const [minTotal, setMinTotal] = useState(0);
+  // TEXT MODE: cells become density characters (·░▒▓█) — pure terminal rows
+  const txt = useSyncExternalStore(subscribeTxt, getTextMode, () => false);
   // narrow viewports: drop the NOW column and shrink the name column so the
   // 24 cells keep readable width (inline grid template can't use media queries)
   const [narrow, setNarrow] = useState(() => (typeof window !== "undefined" ? window.matchMedia?.("(max-width: 700px)").matches ?? false : false));
@@ -157,6 +159,7 @@ export function WhoPlaysWhenPanel() {
                   key={f.steamid}
                   f={f}
                   T={T}
+                  txt={txt}
                   open={open === f.steamid}
                   onToggle={() => setOpen(open === f.steamid ? null : f.steamid)}
                   dateLabel={dateLabel || "Σ"}
@@ -188,9 +191,10 @@ export function WhoPlaysWhenPanel() {
   );
 }
 
-function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame, narrow }: {
+function FriendHourRow({ f, T, txt, open, onToggle, dateLabel, nowGame, narrow }: {
   f: FriendHourlyRow;
   T: number[];
+  txt: boolean;
   open: boolean;
   onToggle: () => void;
   dateLabel: string;
@@ -248,15 +252,19 @@ function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame, narrow }: {
             onMouseLeave={hideTip}
             style={{
               ...CELL_BASE,
-              fontWeight: v >= T[2] ? 700 : 400,
-              background: q === 4 ? "var(--mint)" : MX_BG[q],
-              color: q >= 3 ? "#06120c" : v > 0 ? "rgba(230,233,240,0.75)" : "transparent",
-              outline: h === peak && v > 0 ? "1px solid rgba(245,185,66,0.6)" : "none",
+              fontWeight: txt ? 700 : v >= T[2] ? 700 : 400,
+              background: txt ? "transparent" : q === 4 ? "var(--mint)" : MX_BG[q],
+              color: txt
+                ? q === 0 ? "var(--txt-4)" : q === 1 ? "var(--txt-3)" : q === 2 ? "var(--txt-2)" : q === 3 ? "var(--txt)" : "var(--txt-hi)"
+                : q >= 3 ? "#06120c" : v > 0 ? "rgba(230,233,240,0.75)" : "transparent",
+              outline: txt ? "none" : h === peak && v > 0 ? "1px solid rgba(245,185,66,0.6)" : "none",
               cursor: "default",
-              animationDelay: v <= 0 ? `${h * 0.12}s` : undefined,
+              animationDelay: txt || v <= 0 ? `${h * 0.12}s` : undefined,
             }}
           >
-            {v > 0 ? compactMin(v) : ""}
+            {txt
+              ? v <= 0 ? "·" : q === 1 ? "░" : q === 2 ? "▒" : q === 3 ? "▓" : "█"
+              : v > 0 ? compactMin(v) : ""}
           </span>
         );
       })}
@@ -448,6 +456,9 @@ export function WeekdayPanel() {
 export function FriendHeatPanel() {
   const h = usePoll<FriendHeatResp>("/api/friend-heat", 120000, 8);
   const [view, setView] = useState<"grid" | "ascii">("grid");
+  // TEXT MODE: the heat grid IS the ascii art — force the char rendering
+  const txt = useSyncExternalStore(subscribeTxt, getTextMode, () => false);
+  const shown = txt ? "ascii" : view;
   const grid = useMemo(() => h.data?.grid ?? [], [h.data]);
   const flat = useMemo(() => grid.flat(), [grid]);
   const total = flat.reduce((a, b) => a + b, 0);
@@ -469,10 +480,12 @@ export function FriendHeatPanel() {
       accent="violet"
       meta={
         <span>
-          <span className="seg">
-            <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")}>grid</button>
-            <button className={view === "ascii" ? "on" : ""} onClick={() => setView("ascii")}>ascii</button>
-          </span>
+          {!txt && (
+            <span className="seg">
+              <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")}>grid</button>
+              <button className={view === "ascii" ? "on" : ""} onClick={() => setView("ascii")}>ascii</button>
+            </span>
+          )}
           <span>total <b className="num">{total.toLocaleString()}</b> · peak <b className="amber">周{WD_LABELS[peak.wd]} {HOUR_SHORT(peak.h)}:00</b></span>
         </span>
       }
@@ -481,7 +494,7 @@ export function FriendHeatPanel() {
       {!h.data && !h.error && <Skeleton n={6} h={18} />}
       {h.data && (
         <>
-          {view === "ascii" ? (
+          {shown === "ascii" ? (
             <pre
               className="heat-ascii"
               title={`peak 周${WD_LABELS[peak.wd]} ${HOUR_SHORT(peak.h)}:00 · ${peak.v} polls`}

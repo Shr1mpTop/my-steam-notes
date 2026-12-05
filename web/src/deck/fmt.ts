@@ -91,6 +91,39 @@ export function confCtxGet(): CanvasRenderingContext2D | null {
   return confCtxBox.ctx;
 }
 
+/* ---------------- TEXT MODE — phosphor terminal palette (global) ---------------- */
+
+let txtMode = (() => {
+  try {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("txt")) return true;
+    return window.localStorage?.getItem("deck.txt") === "1";
+  } catch {
+    return false;
+  }
+})();
+const txtSubs = new Set<() => void>();
+
+export function getTextMode(): boolean {
+  return txtMode;
+}
+
+export function toggleTextMode(): void {
+  txtMode = !txtMode;
+  try {
+    localStorage.setItem("deck.txt", txtMode ? "1" : "0");
+  } catch {
+    /* private mode — toggle still works this session */
+  }
+  txtSubs.forEach((fn) => fn());
+}
+
+export function subscribeTxt(cb: () => void): () => void {
+  txtSubs.add(cb);
+  return () => {
+    txtSubs.delete(cb);
+  };
+}
+
 export function fmt(v: number): string {
   if (!Number.isFinite(v)) return "—";
   const a = Math.abs(v);
