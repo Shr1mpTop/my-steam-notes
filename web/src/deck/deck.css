@@ -954,6 +954,14 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   font-family: var(--mono); font-size: 4.6px; line-height: 1.05;
   color: var(--txt-2); white-space: pre; user-select: none;
 }
+/* FriendHeat ascii view (case #103): density-char heat art */
+.heat-ascii {
+  margin: 2px 0 0;
+  font-family: var(--mono); font-size: 11px; line-height: 1.02;
+  letter-spacing: 0.42em; white-space: pre; user-select: none;
+  color: var(--txt-2);
+}
+.heat-ascii::first-line { color: var(--txt); }
 
 /* ────────────────────────────────────────────────────────────
    ⑧ REDUCED MOTION — must remain the final rule in this file

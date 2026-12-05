@@ -419,24 +419,48 @@ export function WeekdayPanel() {
 
 export function FriendHeatPanel() {
   const h = usePoll<FriendHeatResp>("/api/friend-heat", 120000, 8);
-  const grid = h.data?.grid ?? [];
-  const flat = grid.flat();
+  const [view, setView] = useState<"grid" | "ascii">("grid");
+  const grid = useMemo(() => h.data?.grid ?? [], [h.data]);
+  const flat = useMemo(() => grid.flat(), [grid]);
   const total = flat.reduce((a, b) => a + b, 0);
   let peak = { wd: 0, h: 0, v: 0 };
   grid.forEach((row, wd) => row.forEach((v, hh) => { if (v > peak.v) peak = { wd, h: hh, v }; }));
   const curve = Array.from({ length: 24 }, (_, i) => h.data?.curve[String(i).padStart(2, "0")] ?? 0);
+  // case #103: dither/ascii rendering of the heat grid — density chars by quartile
+  const asciiArt = useMemo(() => {
+    if (!grid.length) return "";
+    const [t1, t2, t3] = nonzeroQuartiles(flat);
+    return grid
+      .map((row) => [...row].map((v) => (v <= 0 ? "·" : v <= t1 ? "░" : v <= t2 ? "▒" : v <= t3 ? "▓" : "█")).join(""))
+      .join("\n");
+  }, [grid, flat]);
   return (
     <Panel
       title="FRIEND HEAT"
       sub="// 7×24 · 120d polls"
       accent="violet"
-      meta={<span>total <b className="num">{total.toLocaleString()}</b> · peak <b className="amber">周{WD_LABELS[peak.wd]} {HOUR_SHORT(peak.h)}:00</b></span>}
+      meta={
+        <span>
+          <span className="seg">
+            <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")}>grid</button>
+            <button className={view === "ascii" ? "on" : ""} onClick={() => setView("ascii")}>ascii</button>
+          </span>
+          <span>total <b className="num">{total.toLocaleString()}</b> · peak <b className="amber">周{WD_LABELS[peak.wd]} {HOUR_SHORT(peak.h)}:00</b></span>
+        </span>
+      }
     >
       {h.error && <Err error={h.error} />}
       {!h.data && !h.error && <Skeleton n={6} h={18} />}
       {h.data && (
         <>
-          <Heat grid={grid} cellTitle={(wd, hh, v) => `周${WD_LABELS[wd]} ${HOUR_SHORT(hh)}:00 · ${v} polls`} />
+          {view === "ascii" ? (
+            <pre
+              className="heat-ascii"
+              title={`peak 周${WD_LABELS[peak.wd]} ${HOUR_SHORT(peak.h)}:00 · ${peak.v} polls`}
+            >{asciiArt}</pre>
+          ) : (
+            <Heat grid={grid} cellTitle={(wd, hh, v) => `周${WD_LABELS[wd]} ${HOUR_SHORT(hh)}:00 · ${v} polls`} />
+          )}
           <div style={{ marginTop: 6 }}>
             <div style={{ ...SECT, marginBottom: 2 }}>playing now · last 24h curve</div>
             <HourCols values={curve} height={44} fmtTip={(hh, v) => `${HOUR_SHORT(hh)}:00 · ${v} friends in game`} />
