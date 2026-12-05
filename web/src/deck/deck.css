@@ -891,6 +891,66 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .panel[class*="accent-"]:hover { border-top-color: var(--accent); }
 
 /* ────────────────────────────────────────────────────────────
+   ④ BROADCAST BANDS — editorial front-page structure: vertical
+   rails with index + band name, one asymmetric grid per band
+   ──────────────────────────────────────────────────────────── */
+.deck-stream { max-width: 1920px; margin: 0 auto; }
+.band { display: flex; gap: 12px; padding: 10px var(--gap) 14px; animation: band-in 0.5s var(--ease-out) backwards; }
+.band[data-band="01"] { animation-delay: 0.06s; }
+.band[data-band="02"] { animation-delay: 0.16s; }
+.band[data-band="03"] { animation-delay: 0.26s; }
+.band[data-band="04"] { animation-delay: 0.36s; }
+.band[data-band="05"] { animation-delay: 0.46s; }
+.band[data-band="06"] { animation-delay: 0.56s; }
+.band[data-band="07"] { animation-delay: 0.66s; }
+.band[data-band="08"] { animation-delay: 0.76s; }
+@keyframes band-in { from { opacity: 0; transform: translateY(12px); } }
+
+.band-rail {
+  flex: none; width: 34px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding-top: 2px;
+}
+.band-n { font-size: 14px; font-weight: 800; letter-spacing: 0.04em; color: var(--txt-4); }
+.band-v {
+  writing-mode: vertical-rl;
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.32em; text-transform: uppercase;
+  color: var(--txt-3);
+}
+.band-rule { flex: 1; width: 1px; background: linear-gradient(180deg, var(--line-2), transparent); }
+
+.band-body { flex: 1; min-width: 0; display: grid; gap: var(--gap); align-content: start; }
+.band-grid { display: grid; gap: var(--gap); align-items: start; min-width: 0; }
+.band-front { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.band-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.band-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.band-time { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.stack { display: grid; gap: var(--gap); min-width: 0; align-content: start; }
+@media (max-width: 1280px) {
+  .band-3, .band-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .band-front, .band-time, .band-3, .band-4 { grid-template-columns: minmax(0, 1fr); }
+  .band { gap: 6px; }
+  .band-rail { width: 22px; }
+  .band-n { font-size: 11px; }
+}
+
+/* panel entrance cascade inside each band (replaces the old column stagger) */
+.band-grid > .panel { animation: panel-in 0.4s var(--ease-out) backwards; }
+.band-grid > .panel:nth-child(1) { animation-delay: 0.08s; }
+.band-grid > .panel:nth-child(2) { animation-delay: 0.13s; }
+.band-grid > .panel:nth-child(3) { animation-delay: 0.18s; }
+.band-grid > .panel:nth-child(4) { animation-delay: 0.23s; }
+.band-grid > .panel:nth-child(n+5) { animation-delay: 0.28s; }
+@keyframes panel-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  65% { opacity: 1; transform: translateY(-1px) scale(1.001); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ────────────────────────────────────────────────────────────
    ⑦b LIVE DATA LAYER — the deck reacts to its own data:
    values flash when a poll changes them (keyed remounts),
    new stream events slide in, cells ripple on mount, the

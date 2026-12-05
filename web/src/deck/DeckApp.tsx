@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
   refreshAll,
   usePoll,
@@ -183,8 +184,8 @@ function DeckTopbar({ spinning, onRefresh }: { spinning: boolean; onRefresh: () 
         case "k": case "K": window.scrollBy({ top: -320, behavior: "smooth" }); break;
         case "r": case "R": onRefresh(); break;
         case "1": case "2": case "3": {
-          const col = document.querySelectorAll<HTMLElement>(".deck-col")[Number(e.key) - 1];
-          col?.scrollIntoView({ behavior: "smooth", block: "start" });
+          const band = document.querySelectorAll<HTMLElement>(".band")[Number(e.key) - 1];
+          band?.scrollIntoView({ behavior: "smooth", block: "start" });
           break;
         }
         case "?": setHelp((h) => !h); break;
@@ -306,8 +307,9 @@ function KpiStrip({ dash }: { dash: DashboardData | null }) {
 }
 
 /* ------------------------------------------------------------------ *
- * Panel field — memoized block. Re-renders only when its own inputs
- * change (dashboard poll / pick handler), never on topbar state.
+ * Panel field — BROADCAST layout: seven editorial bands, each with a
+ * vertical rail (index + band name) and its own asymmetric grid. No two
+ * bands share the same arrangement; the live matrix is the front page.
  * ------------------------------------------------------------------ */
 
 function SecHead({ n, t, hint }: { n: string; t: string; hint?: string }) {
@@ -321,61 +323,100 @@ function SecHead({ n, t, hint }: { n: string; t: string; hint?: string }) {
   );
 }
 
+function Band({ n, v, t, children }: { n: string; v: string; t: string; children: ReactNode }) {
+  return (
+    <section className="band" data-band={n}>
+      <span className="band-rail" aria-hidden="true">
+        <span className="band-n num">{n}</span>
+        <span className="band-v">{v}</span>
+        <span className="band-rule" />
+      </span>
+      <div className="band-body">
+        <SecHead n={n} t={t} />
+        <div className="band-grid">{children}</div>
+      </div>
+    </section>
+  );
+}
+
 const DeckBody = memo(function DeckBody({ dash, onPick }: { dash: DashboardData | null; onPick: (id: string) => void }) {
   return (
-    <>
-      <main className="deck-cols">
-        {/* ---------- left: identity + my time + my library ---------- */}
-        <section className="deck-col" aria-label="me · time · library">
-          <SecHead n="01" t="Me · Time · Library" hint="identity · history · inventory" />
+    <main className="deck-stream">
+      {/* band 01 — FRONT PAGE: identity + the live matrix, the star of the page */}
+      <Band n="01" v="FRONT PAGE" t="LIVE MATRIX · NOW">
+        <div className="band-grid band-front">
           <MePanel dash={dash} />
-          <MyHistoryPanel />
-          <HourlyPanel />
-          <WeekdayPanel />
-          <RecentPanel />
-          <ValuePanel />
-          <GenresPanel />
-          <PlatformPanel />
-          <ConcurrentPanel />
-          <TableStatsPanel />
-        </section>
-
-        {/* ---------- middle: friends live ---------- */}
-        <section className="deck-col" aria-label="friends live">
-          <SecHead n="02" t="Friends · Live" hint="presence · rhythm · pulses" />
-          <FriendsNowPanel onPick={onPick} />
-          <FriendHeatPanel />
           <WhoPlaysWhenPanel />
-          <PresenceTodayPanel />
-          <FriendDayPanel />
-          <PresenceDailyPanel />
+        </div>
+      </Band>
+      {/* band 02 — THE WIRE: heat art, telegraph stream, today's presence */}
+      <Band n="02" v="THE WIRE" t="HEAT · STREAM · PRESENCE">
+        <div className="band-grid band-3">
+          <FriendHeatPanel />
           <PollStreamPanel limit={18} />
-          <HotWeekPanel />
-          <SweepsPanel />
-        </section>
-
-        {/* ---------- right: comparison + world ---------- */}
-        <section className="deck-col" aria-label="compare · world">
-          <SecHead n="03" t="Compare · World" hint="ranks · records · risk" />
+          <PresenceTodayPanel />
+        </div>
+      </Band>
+      {/* band 03 — SOCIETY: who is on, what they played, the ladder */}
+      <Band n="03" v="SOCIETY" t="WHO · WHAT · LADDER">
+        <div className="band-grid band-3">
+          <FriendsNowPanel onPick={onPick} />
+          <FriendDayPanel />
           <LeaderboardPanel />
+        </div>
+      </Band>
+      {/* band 04 — MY TIME: 60-day history wide, rhythms stacked beside it */}
+      <Band n="04" v="MY TIME" t="HISTORY & RHYTHM">
+        <div className="band-grid band-time">
+          <MyHistoryPanel />
+          <div className="stack">
+            <HourlyPanel />
+            <WeekdayPanel />
+            <PresenceDailyPanel />
+          </div>
+        </div>
+      </Band>
+      {/* band 05 — COMPARE: me against them */}
+      <Band n="05" v="COMPARE" t="ME VS THEM">
+        <div className="band-grid band-4">
           <SharedPanel />
           <AchievePanel />
           <RarePanel />
           <MoversPanel />
-          <LevelsPanel />
-          <CoplayPanel />
+        </div>
+      </Band>
+      {/* band 06 — THE WORLD: feeds, ladders, risk */}
+      <Band n="06" v="THE WORLD" t="FEEDS · LADDERS · RISK">
+        <div className="band-grid band-3">
           <NewsPanel limit={14} />
-          <RecordsPanel />
+          <LevelsPanel />
           <CountriesPanel />
           <BansPanel />
+          <RecordsPanel />
+          <CoplayPanel />
+        </div>
+      </Band>
+      {/* band 07 — ASSETS: the inventory desk */}
+      <Band n="07" v="ASSETS" t="INVENTORY DESK">
+        <div className="band-grid band-4">
+          <ValuePanel />
+          <RecentPanel />
+          <ConcurrentPanel />
+          <HotWeekPanel />
+          <GenresPanel />
+          <PlatformPanel />
+          <SweepsPanel />
+          <TableStatsPanel />
           <Legend />
-        </section>
-      </main>
-      {/* ---------- full-width shelf ---------- */}
+        </div>
+      </Band>
+      {/* full-width shelf — the library closes the transmission */}
       <div className="deck-shelf">
-        <LibraryPanel />
+        <Band n="08" v="VAULT" t="LIBRARY SHELF">
+          <LibraryPanel />
+        </Band>
       </div>
-    </>
+    </main>
   );
 });
 
