@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fmtClock,
   usePoll,
@@ -14,7 +14,7 @@ import {
   type PresenceDailyResp,
 } from "../app/api";
 import { Panel, Spark, HourCols, Heat, HBars, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
-import { hours, minutes, WD_LABELS, ago, showTip, hideTip, nonzeroQuartiles, tipBar, compactMin, heroNum, ROW_T, SECT } from "./fmt";
+import { hours, minutes, WD_LABELS, ago, showTip, hideTip, nonzeroQuartiles, tipBar, compactMin, heroNum, ROW_T, SECT, burstConfetti } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * Group 2 — time + heat
@@ -240,6 +240,7 @@ function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
               color: q >= 3 ? "#06120c" : v > 0 ? "rgba(230,233,240,0.75)" : "transparent",
               outline: h === peak && v > 0 ? "1px solid rgba(245,185,66,0.6)" : "none",
               cursor: "default",
+              animationDelay: v <= 0 ? `${h * 0.12}s` : undefined,
             }}
           >
             {v > 0 ? compactMin(v) : ""}
@@ -548,6 +549,21 @@ export function PollStreamPanel({ limit = 14 }: { limit?: number }) {
     return [...a, ...b].sort((x, y) => (y.ts > x.ts ? 1 : -1)).slice(0, limit);
   }, [self.data, fr.data, limit]);
   const streamErr = self.error || fr.error;
+  // paper drops when I start playing (symmetry with the friends side, case #046)
+  const lastMePlay = useRef<string | null>(null);
+  useEffect(() => {
+    const me = events.find((e) => e.me);
+    if (!me) return;
+    if (lastMePlay.current === null) {
+      lastMePlay.current = me.ts; // first observation: don't celebrate history
+      return;
+    }
+    if (me.ts > lastMePlay.current) {
+      lastMePlay.current = me.ts;
+      const r = document.querySelector<HTMLElement>('[data-title="POLL STREAM"]')?.getBoundingClientRect();
+      burstConfetti(r ? r.left + 60 : 140, r ? Math.max(50, r.top + 20) : 140, 18);
+    }
+  }, [events]);
   return (
     <Panel title="POLL STREAM" sub="// game events" accent="mint" meta={<span className="tag mint">30s</span>}>
       {streamErr && <Err error={streamErr} />}
