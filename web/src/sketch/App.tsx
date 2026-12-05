@@ -65,7 +65,49 @@ function Band({ n, v, children }: { n: string; v: string; children: ReactNode })
   );
 }
 
-const rowName: CSSProperties = { display: "inline-block", minWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom" };
+const rowName: CSSProperties = { display: "inline-block", minWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom", cursor: "pointer" };
+
+/* ascii portrait: avatar → chars via canvas (text-image style) */
+function useAscii(src: string | undefined, cols = 26, rows = 13): string {
+  // store {src, art} so a stale render never shows a previous image's chars
+  const [done, setDone] = useState<{ src: string; art: string } | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    let dead = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => {
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = cols;
+        cv.height = rows;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, cols, rows);
+        const { data } = ctx.getImageData(0, 0, cols, rows);
+        const ramp = " .':-=+*#%@";
+        let out = "";
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const o = (y * cols + x) * 4;
+            const lum = ((data[o] * 0.299 + data[o + 1] * 0.587 + data[o + 2] * 0.114) / 255) * (data[o + 3] / 255);
+            out += ramp[Math.round(lum * (ramp.length - 1))];
+          }
+          out += "\n";
+        }
+        if (!dead) setDone({ src, art: out });
+      } catch {
+        /* CORS-tainted — skip */
+      }
+    };
+    img.src = src;
+    return () => {
+      dead = true;
+    };
+  }, [src, cols, rows]);
+  return done && done.src === src ? done.art : "";
+}
 
 /* ── band 01: today's density matrix ── */
 function TodayBand({ onPick }: { onPick: (id: string) => void }) {
@@ -255,6 +297,7 @@ function FriendDossier({ steamid, onClose }: { steamid: string; onClose: () => v
   const live = d.data?.live;
   const games = (d.data?.games ?? []).slice(0, 8);
   const maxH = Math.max(...games.map((g) => g.hours), 1);
+  const portrait = useAscii(live?.avatarfull, 26, 13);
   return (
     <div className="mask" onClick={onClose} role="presentation">
       <div className="dossier" onClick={(e) => e.stopPropagation()}>
@@ -275,6 +318,7 @@ function FriendDossier({ steamid, onClose }: { steamid: string; onClose: () => v
           <button className="x" onClick={onClose} aria-label="close">×</button>
         </div>
         <div className="dossier-body">
+          {portrait && <pre className="ascii-mini">{portrait}</pre>}
           {!d.data && !d.error && <div className="wire-row"><span className="gm">fetching the dossier…</span></div>}
           {d.error && <div className="wire-row"><span className="gm">dossier unavailable: {d.error}</span></div>}
           {d.data && (
