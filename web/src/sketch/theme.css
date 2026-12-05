@@ -22,13 +22,13 @@
 }
 
 :root {
-  --paper: #fdfbf3;
+  --paper: #fffdf5;
   --paper-2: #f6f2e4;
-  --desk: #efeadd;
-  --ink: #33322e;
-  --ink-2: #55524a;
-  --ink-3: #8a857a;
-  --ink-4: #b3aea0;
+  --desk: #f2efe3;
+  --ink: #21201c;
+  --ink-2: #3f3c35;
+  --ink-3: #6e695e;
+  --ink-4: #98938a;
   --ink-line: rgba(51, 50, 46, 0.6);
   --rope: #b5a47a;
   --mint: #0a9d55;
@@ -53,9 +53,9 @@ body {
   background: var(--desk);
   color: var(--ink);
   font-family: var(--hand);
-  font-size: 14px;
-  line-height: 1.4;
-  -webkit-font-smoothing: antialiased;
+  font-size: 13.5px;
+  line-height: 1.42;
+  /* keep subpixel AA — antialiased makes thin handwriting fonts wash out */
   overflow-x: hidden;
 }
 
@@ -160,8 +160,8 @@ pre { margin: 0; }
 }
 .note-title {
   display: flex; align-items: baseline; gap: 10px;
-  font-family: var(--head); font-size: 24px; font-weight: 700;
-  color: var(--ink); margin-bottom: 10px;
+  font-family: var(--head); font-size: 27px; font-weight: 700;
+  color: #1c1b18; margin-bottom: 10px;
 }
 .note-title small { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
 .note-title .count { margin-left: auto; font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
@@ -171,8 +171,8 @@ pre { margin: 0; }
 
 /* ── the ascii density matrix ── */
 .density {
-  font-family: var(--mono); font-size: 11.5px; line-height: 1.55;
-  letter-spacing: 0.36em;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.6;
+  letter-spacing: 0.34em;
   color: var(--ink);
   white-space: pre; user-select: none;
 }

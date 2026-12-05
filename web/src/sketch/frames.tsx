@@ -3,7 +3,7 @@ import rough from "roughjs";
 import type { RoughSVG } from "roughjs/bin/svg";
 
 /* ── rough.js hand-drawn frame: sketchy rectangle redrawn on resize ── */
-export function RoughFrame({ seed, fill = "rgba(255,253,244,0.9)" }: { seed: number; fill?: string }) {
+export function RoughFrame({ seed }: { seed: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<[number, number]>([0, 0]);
   useEffect(() => {
@@ -20,13 +20,13 @@ export function RoughFrame({ seed, fill = "rgba(255,253,244,0.9)" }: { seed: num
     if (!svg || size[0] < 8 || size[1] < 8) return;
     svg.innerHTML = "";
     const rc = rough.svg(svg) as RoughSVG;
+    // STROKE-ONLY frames — a rough fill here would paint a translucent white
+    // sheet OVER the note's text (svg is positioned, text is static: svg wins)
     const node = rc.rectangle(1.5, 1.5, size[0] - 3, size[1] - 3, {
       roughness: 1.7,
       bowing: 2.4,
       stroke: "rgba(51,50,46,0.85)",
       strokeWidth: 1.35,
-      fill,
-      fillStyle: "solid",
       seed,
     });
     const node2 = rc.rectangle(3.5, 3.5, size[0] - 8, size[1] - 8, {
@@ -38,7 +38,7 @@ export function RoughFrame({ seed, fill = "rgba(255,253,244,0.9)" }: { seed: num
     });
     svg.appendChild(node);
     svg.appendChild(node2);
-  }, [size, seed, fill]);
+  }, [size, seed]);
   return <svg ref={ref} className="rough-frame" aria-hidden="true" />;
 }
 

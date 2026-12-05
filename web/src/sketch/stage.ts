@@ -73,7 +73,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   // linen ropes: one tube per band anchor, rebuilt when its rect changes
   type Rope = { el: HTMLElement; mesh: THREE.Mesh; lastW: number; lastTop: number };
   const ropes: Rope[] = [];
-  const ROPE_MAT = new THREE.MeshStandardMaterial({ color: "#b5a47a", roughness: 0.85 });
+  const ROPE_MAT = new THREE.MeshStandardMaterial({ color: "#8d7d54", roughness: 0.85 });
   const ropeGeoFor = (w: number, sag: number): THREE.TubeGeometry => {
     const pts: THREE.Vector3[] = [];
     const n = 16;
@@ -81,7 +81,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
       const t = i / n;
       pts.push(new THREE.Vector3(w * t, sag * Math.sin(Math.PI * t), 0));
     }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 2.2, 6);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.9, 6);
   };
 
   // pencil dust
