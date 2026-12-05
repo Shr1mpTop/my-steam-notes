@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll } from "../app/api";
-import type { FriendHourlyMatrixResp, FriendPollsResp, FriendRow, LeaderboardsResp, PollsResp, PresenceTodayResp } from "../app/api";
+import type { FriendHourlyMatrixResp, FriendPollsResp, FriendRow, LeaderboardsResp, PlayDailyResp, LibraryValueResp, PollsResp, PresenceTodayResp } from "../app/api";
 import { RoughFrame, Clip } from "./frames";
-import { quartiles, levelOf, charBar, hoursFmt, fmtClock } from "./sketchy";
+import { quartiles, levelOf, charBar, sparkChars, hoursFmt, fmtClock } from "./sketchy";
 import { attachStage } from "./stage";
 import "./theme.css";
 import brandArt from "../deck/ascii-brand.txt?raw";
@@ -178,6 +178,64 @@ function LadderBand() {
   );
 }
 
+/* ── band 04: my time — 60-day char history ── */
+function MyTimeBand() {
+  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
+  const daily = d.data?.daily ?? [];
+  const spark = sparkChars(daily.map((x) => x.hours));
+  const best = daily.reduce<{ d: string; hours: number } | null>((b, x) => (!b || x.hours > b.hours ? { d: x.d, hours: x.hours } : b), null);
+  const total60 = daily.reduce((a, x) => a + x.hours, 0);
+  const streak = (() => {
+    let s = 0;
+    for (let i = daily.length - 1; i >= 0 && daily[i].hours > 0; i--) s++;
+    return s;
+  })();
+  return (
+    <Band n="04" v="MY TIME · 60 DAYS">
+      <div className="band-row">
+        <Note seed={5} w="100%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one block per day" count={`${streak}d streak`}>
+          <pre className="char-spark">{spark}</pre>
+          <div style={{ display: "flex", gap: 30, marginTop: 12, flexWrap: "wrap" }}>
+            <div className="hero"><div className="n">{hoursFmt(total60 * 60)}</div><div className="l">Σ · 60 days</div></div>
+            <div className="hero"><div className="n">{best ? hoursFmt(best.hours * 60) : "—"}</div><div className="l">peak day {best ? `· ${best.d.slice(5)}` : ""}</div></div>
+          </div>
+        </Note>
+      </div>
+    </Band>
+  );
+}
+
+/* ── band 05: the vault — library value ── */
+function VaultBand() {
+  const v = usePoll<LibraryValueResp>("/api/library-value", 300000, 4);
+  const s = v.data?.summary;
+  const top = (v.data?.top_value ?? []).slice(0, 6);
+  const maxV = Math.max(...top.map((t) => t.usd), 1);
+  return (
+    <Band n="05" v="THE VAULT">
+      <div className="band-row">
+        <Note seed={6} w="46%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd)}` : "—"}>
+          <div style={{ display: "grid", gap: 4 }}>
+            <div className="ladder-row"><span className="nm">priced</span><span className="bar">{charBar(s?.priced ?? 0, s?.owned ?? 1, 20)}</span><span className="hrs">{s?.priced ?? "—"}</span></div>
+            <div className="ladder-row"><span className="nm">dormant</span><span className="bar">{charBar(s?.dormant_n ?? 0, s?.owned ?? 1, 20)}</span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
+            <div className="ladder-row"><span className="nm">$/hour</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
+          </div>
+        </Note>
+        <Note seed={7} w="52%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
+          {top.map((t) => (
+            <div key={t.fmt} className="ladder-row">
+              <span className="nm">{t.name ?? t.fmt}</span>
+              <span className="bar">{charBar(t.usd, maxV, 18)}</span>
+              <span className="hrs">${Math.round(t.usd)}</span>
+            </div>
+          ))}
+          {top.length === 0 && <div className="wire-row"><span className="gm">valuations warming up…</span></div>}
+        </Note>
+      </div>
+    </Band>
+  );
+}
+
 /* ── App ── */
 export function SketchApp() {
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
@@ -194,6 +252,8 @@ export function SketchApp() {
       <TodayBand />
       <WireBand />
       <LadderBand />
+      <MyTimeBand />
+      <VaultBand />
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>
         <span className="rule" />
