@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { usePoll } from "../app/api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "../app/api";
+import { usePoll, dashboardPath } from "../app/api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "../app/api";
+import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, hoursFmt, fmtClock } from "./sketchy";
 import { attachStage } from "./stage";
@@ -113,7 +114,26 @@ function useAscii(src: string | undefined, cols = 26, rows = 13): string {
 /* ── band 01: today's density matrix ── */
 export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number }
 
-function TodayBand({ onPick }: { onPick: (f: PickedFriend) => void }) {
+/* ── band 01: front page — self portrait note + density matrix ── */
+function MeNote({ dash }: { dash: DashboardData | null }) {
+  const me = usePoll<MeResp>("/api/me", 30000, 8);
+  const avatar = dash?.player?.avatarfull;
+  const portrait = useAscii(avatar, 24, 12);
+  const p = me.data?.latest_presence;
+  const st = p?.gameextrainfo ? `▸ ${p.gameextrainfo}` : p && p.personastate > 0 ? "online" : "offline";
+  return (
+    <Note seed={0} w="31%" dy={6} rot={0.35} title="Self · as text" hint="me · text-image" count={st}>
+      {portrait && <pre className="ascii-mini self-ascii">{portrait}</pre>}
+      <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap" }}>
+        <div className="hero"><div className="n">{me.data ? hoursFmt(me.data.total_hours * 60) : "—"}</div><div className="l">total hours</div></div>
+        <div className="hero"><div className="n">{me.data ? hoursFmt(me.data.two_week_hours * 60) : "—"}</div><div className="l">2 weeks</div></div>
+        <div className="hero"><div className="n">{me.data?.library_games ?? "—"}</div><div className="l">library</div></div>
+      </div>
+    </Note>
+  );
+}
+
+function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: PickedFriend) => void }) {
   const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
   const friends = useMemo(
     () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
@@ -128,7 +148,8 @@ function TodayBand({ onPick }: { onPick: (f: PickedFriend) => void }) {
   return (
     <Band n="01" v="TODAY · WHO IS PLAYING">
       <div className="band-row">
-        <Note seed={1} w="100%" dy={0} rot={-0.35} title="Density Matrix" hint="friend × hour · playing polls today" count={`${players} playing`}>
+        <MeNote dash={dash} />
+        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Density Matrix" hint="friend × hour · playing polls today" count={`${players} playing`}>
           <pre className="hour-ruler" aria-hidden="true">
             {Array.from({ length: 24 }, (_, h) => (h % 6 === 0 ? String(h).padStart(2, "0") : "··")).join("")}
           </pre>
@@ -487,6 +508,7 @@ function ShelfBand() {
 /* ── App ── */
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
+  const dash = usePoll<DashboardData>(dashboardPath(), 60000).data;
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -499,7 +521,7 @@ export function SketchApp() {
     <>
       <canvas ref={canvasRef} className="stage-canvas" />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} />
-      <TodayBand onPick={setPick} />
+      <TodayBand dash={dash} onPick={setPick} />
       <WireBand />
       <LadderBand />
       <MyTimeBand />
