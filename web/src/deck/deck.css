@@ -363,6 +363,15 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   opacity: 0; transition: opacity var(--dur-1) ease;
 }
 .row.click:hover .av-wrap .a-ascii { opacity: 1; }
+/* library cover ascii reveal (case #058, 2D take) */
+.lib .cov .cov-ascii {
+  position: absolute; inset: 0;
+  margin: 0; font-size: 5px; line-height: 1.04;
+  color: var(--mint); background: var(--bg-2);
+  white-space: pre; overflow: hidden; user-select: none;
+  animation: char-fade 0.3s var(--ease-out);
+}
+@keyframes char-fade { from { opacity: 0; } }
 .ph .m { margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--txt-3); display: inline-flex; gap: 9px; align-items: center; }
 .ph .m b { color: var(--txt-2); font-weight: 600; }
 .ph .m > span { display: inline-flex; gap: 4px; align-items: center; }
@@ -854,6 +863,17 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   100% { opacity: 1; filter: none; transform: none; }
 }
 .hero-v { display: inline-block; }
+/* quiet sheen sweep across hero figures (same motion as .kpi-v) */
+.hero-v {
+  position: relative; overflow: hidden;
+}
+.hero-v::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.13), transparent);
+  transform: translateX(-140%);
+  animation: kpi-sheen 6.5s var(--ease-out) infinite;
+  pointer-events: none;
+}
 
 /* matrix / heat cells ripple in on mount — because keys embed the value,
    only cells whose number actually changed re-animate on each poll */

@@ -17,7 +17,7 @@ import {
   type SharedResp,
   type HotWeekResp,
 } from "../app/api";
-import { Panel, Donut, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
+import { Panel, Donut, Stat, Skeleton, Empty, Err, Avatar, AsciiImg } from "./kit";
 import { hours, daysAgo, showTip, hideTip, tipLines, barW, pctOf, heroNum, ROW_T, HAIR } from "./fmt";
 
 /* ------------------------------------------------------------------ *
@@ -427,13 +427,17 @@ export function LibraryPanel() {
 }
 
 function LibTile({ g, rank, now, maxH = 0, top10 = false }: { g: GameRow; rank?: number; now: number; maxH?: number; top10?: boolean }) {
+  // case #058 (ASCII Logo, 2D take): decode the cover to ascii lazily —
+  // only after the first hover, so 209 tiles never decode upfront
+  const [wantAscii, setWantAscii] = useState(false);
   return (
     <a
       href={`https://store.steampowered.com/app/${g.appid}`}
       target="_blank"
       rel="noreferrer"
       style={{ borderRadius: "var(--radius-lg, 8px)", boxShadow: "var(--shadow-1, none)" }}
-      onMouseEnter={(e) =>
+      onMouseEnter={(e) => {
+        setWantAscii(true);
         showTip(
           e,
           <>
@@ -443,12 +447,13 @@ function LibTile({ g, rank, now, maxH = 0, top10 = false }: { g: GameRow; rank?:
             {g.genres && g.genres.length > 0 && <div className="dt-sub">{g.genres.slice(0, 2).join(" · ")}</div>}
           </>,
           top10 ? "amber" : "ice",
-        )
-      }
+        );
+      }}
       onMouseLeave={hideTip}
     >
       <div className="cov">
         {g.header_image ? <img src={g.header_image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : g.img_icon_url ? <img className="ic" src={iconUrl(g.appid, g.img_icon_url)} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
+        {wantAscii && g.header_image && <AsciiImg src={g.header_image} cols={30} rows={14} className="cov-ascii" />}
         {rank && <span className={`rk r${rank}`}>{rank}</span>}
         {g.hours < 1 && <span className="nv">never</span>}
       </div>
