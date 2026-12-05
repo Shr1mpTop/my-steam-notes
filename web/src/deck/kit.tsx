@@ -211,7 +211,7 @@ export function Spark({
           <i
             key={i}
             className={v <= 0 ? `zero ${cls}` : cls}
-            style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: color !== "indigo" && !cls ? `var(--${color})` : undefined }}
+            style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: color !== "indigo" && !cls ? `var(--${color})` : undefined, animationDelay: `${i * 8}ms` }}
             {...tipProps}
           />
         );
@@ -351,10 +351,10 @@ export function HourCols({
       {values.map((v, h) => {
         const x = h * 10 + 1;
         const bh = Math.max(v > 0 ? 1.5 : 0, (v / max) * (height - 2));
-        return <rect key={h} x={x} y={height - bh} width={8} height={bh} rx={1} fill={`var(--${band(h)})`} opacity={v > 0 ? 0.9 : 0.25}
+        return <rect key={h} className="hcol-bar" x={x} y={height - bh} width={8} height={bh} rx={1} fill={`var(--${band(h)})`} opacity={v > 0 ? 0.9 : 0.25}
           onMouseEnter={(e) => showTip(e, tipLines(fmtTip ? fmtTip(h, v) : `${h}:00 · ${v}`), band(h))}
           onMouseLeave={hideTip}
-          style={{ cursor: "default" }}
+          style={{ cursor: "default", animationDelay: `${h * 14}ms` }}
         />;
       })}
       {labels &&

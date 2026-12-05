@@ -38,6 +38,24 @@ export function DeckApp() {
     setTimeout(() => setSpin(false), 900);
   }, []);
   useEffect(() => { document.title = "STEAM·DECK"; }, []);
+  // masthead parallax (case #075 family): ascii brand drifts up slightly as
+  // the page scrolls, adding depth between chrome and content
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const el = document.querySelector<HTMLElement>(".ascii-stack");
+        if (el) el.style.transform = `translateY(${Math.min(46, window.scrollY * -0.14)}px)`;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   // cursor spotlight: feed --mx/--my to the hovered panel / KPI card so its
   // baked-in accent glow follows the pointer (one delegated listener)
   useEffect(() => {
