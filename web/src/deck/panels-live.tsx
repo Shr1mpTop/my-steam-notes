@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { usePoll, fmtClock, type FriendDayResp, type FriendRow, type FriendsResp, type MeResp, type PresenceTodayResp, type StatusResp } from "../app/api";
-import { Panel, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
+import { Panel, Stat, Skeleton, Empty, Err, Avatar, AsciiImg } from "./kit";
 import { hours, minutes, ago, showTip, hideTip, tipBar, heroNum, ROW_T } from "./fmt";
 import type { ReactNode } from "react";
 
@@ -148,7 +148,10 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
             onMouseEnter={tip ? (e) => showTip(e, tip.node, tip.accent) : undefined}
             onMouseLeave={tip ? hideTip : undefined}
           >
-            {Avatar(f.avatarfull, f.personaname)}
+            <span className="av-wrap">
+              {Avatar(f.avatarfull, f.personaname)}
+              {f.avatarfull && <AsciiImg src={f.avatarfull} cols={12} rows={6} className="a-ascii" />}
+            </span>
             <div className="who">
               <b className="ellip">{f.personaname}</b>
               <span className="ellip" style={{ color: subColor }}>

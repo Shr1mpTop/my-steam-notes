@@ -339,6 +339,30 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 .ph .t { font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--txt-2); transition: color var(--dur-1) ease; }
 .ph:hover .t { color: var(--txt); }
 .ph .t i { font-style: normal; color: var(--txt-3); margin-left: 4px; }
+/* per-character titles (case #024): staggered mount + cascading hover lift */
+.ph .t .tc {
+  display: inline-block; white-space: pre;
+  animation: char-in 0.4s var(--ease-out) backwards;
+  transition: transform var(--dur-1) ease;
+}
+.ph:hover .t .tc { transform: translateY(-1.5px); }
+@keyframes char-in { from { opacity: 0; transform: translateY(5px) scale(0.9); } }
+/* gommage reveal (case #098): panel content wipes in on unfold/mount */
+.panel-body { animation: gommage 0.38s var(--ease-out) backwards; }
+@keyframes gommage {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.25; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+/* lenticular avatar swap (case #088): avatar ⇄ ascii portrait on row hover */
+.av-wrap { position: relative; width: 18px; height: 18px; flex: none; }
+.av-wrap .avatar { transition: opacity var(--dur-1) ease; }
+.av-wrap .a-ascii {
+  position: absolute; inset: 0; overflow: hidden;
+  margin: 0; font-size: 2.6px; line-height: 1.06;
+  color: var(--mint); background: var(--bg-3);
+  opacity: 0; transition: opacity var(--dur-1) ease;
+}
+.row.click:hover .av-wrap .a-ascii { opacity: 1; }
 .ph .m { margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--txt-3); display: inline-flex; gap: 9px; align-items: center; }
 .ph .m b { color: var(--txt-2); font-weight: 600; }
 .ph .m > span { display: inline-flex; gap: 4px; align-items: center; }

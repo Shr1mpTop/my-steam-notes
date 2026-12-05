@@ -63,6 +63,9 @@ function subscribeFold(cb: () => void): () => void {
 }
 
 function toggleFold(title: string): void {
+  // FLIP the column before/after the fold so neighbouring panels glide into
+  // their new slots instead of teleporting (Codrops case #100, no GSAP)
+  flipSnapshot();
   const next = new Set(folded);
   if (next.has(title)) next.delete(title);
   else next.add(title);
@@ -73,6 +76,39 @@ function toggleFold(title: string): void {
     /* private mode / quota — fold just won't persist */
   }
   foldListeners.forEach((fn) => fn());
+  flipPlay();
+}
+
+let flipFirst: Map<string, DOMRect> | null = null;
+
+function flipSnapshot(): void {
+  flipFirst = new Map(
+    [...document.querySelectorAll<HTMLElement>(".deck-col .panel")].map(
+      (p) => [p.dataset.title ?? "", p.getBoundingClientRect()] as const,
+    ),
+  );
+}
+
+function flipPlay(): void {
+  const first = flipFirst;
+  flipFirst = null;
+  if (!first || first.size === 0) return;
+  // double rAF: land after React has committed the fold/unfold layout
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      document.querySelectorAll<HTMLElement>(".deck-col .panel").forEach((p) => {
+        const last = first.get(p.dataset.title ?? "");
+        if (!last) return;
+        const now = p.getBoundingClientRect();
+        const dy = last.top - now.top;
+        if (Math.abs(dy) < 1.5) return;
+        p.animate(
+          [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0px)" }],
+          { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+        );
+      });
+    });
+  });
 }
 
 export function Panel({
@@ -114,8 +150,17 @@ export function Panel({
         style={{ cursor: "pointer", userSelect: "none" }}
         title={isFolded ? "expand" : "fold"}
       >
-        <span className="t">
-          {title}
+        <span className="t" aria-label={title}>
+          {[...title].map((c, i) => (
+            <span
+              key={`${i}-${c}`}
+              className="tc"
+              aria-hidden="true"
+              style={{ animationDelay: `${i * 22}ms`, transitionDelay: `${i * 14}ms` }}
+            >
+              {c}
+            </span>
+          ))}
           {sub && <i>{sub}</i>}
         </span>
         <span className="fold">
