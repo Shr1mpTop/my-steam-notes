@@ -397,10 +397,10 @@ export function SketchApp() {
       <TodayBand onPick={setPick} />
       <WireBand />
       <LadderBand />
-      <WorldBand />
-      <RhythmBand />
       <MyTimeBand />
       <VaultBand />
+      <WorldBand />
+      <RhythmBand />
       {pick && <FriendDossier steamid={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>
