@@ -11,9 +11,10 @@ import { MePanel, FriendsNowPanel, FriendDayPanel, PresenceTodayPanel } from "./
 import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, WhoPlaysWhenPanel, PresenceDailyPanel, PollStreamPanel } from "./panels-time";
 import { LeaderboardPanel, SharedPanel, AchievePanel, RarePanel, MoversPanel, GenresPanel, PlatformPanel, ValuePanel, LibraryPanel, RecentPanel, ConcurrentPanel, HotWeekPanel } from "./panels-social";
 import { NewsPanel, RecordsPanel, LevelsPanel, CountriesPanel, BansPanel, SweepsPanel, CoplayPanel, TableStatsPanel } from "./panels-world";
-import { Stat, Skeleton, Err, Avatar, Panel, DataTip } from "./kit";
+import { Stat, Skeleton, Err, Avatar, Panel, DataTip, AsciiImg } from "./kit";
 import { hours, ago, dateStr } from "./fmt";
 import type { DashboardData } from "../types";
+import brandArt from "./ascii-brand.txt?raw";
 import "./deck.css";
 
 /* ------------------------------------------------------------------ *
@@ -61,11 +62,54 @@ export function DeckApp() {
   return (
     <>
       <DeckTopbar spinning={spin} onRefresh={onRefresh} />
+      <Masthead />
       <KpiStrip dash={dash.data} />
       <DeckBody dash={dash.data} onPick={setPick} />
       {pick && <FriendSheet steamid={pick} onClose={closeSheet} />}
       <DataTip />
+      <div className="grain" aria-hidden="true" />
     </>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Masthead — Isometric1 ASCII block letters (rendered at build time
+ * by scripts/ascii-brand.mjs, font from patorjk TAAG) beside a live
+ * ticker marquee streaming whatever the collectors just saw.
+ * ------------------------------------------------------------------ */
+
+const TICKER_SEP = "·";
+
+function Masthead() {
+  // same engine entries the topbar/KPI strip already poll — zero extra traffic
+  const friends = usePoll<FriendsResp>("/api/friends", 45000, 10);
+  const status = usePoll<StatusResp>("/api/status", 20000, 10);
+  const col = status.data?.collector;
+  const list = friends.data?.friends ?? [];
+  const playing = list.filter((f) => f.gameextrainfo);
+  const online = list.filter((f) => !f.gameextrainfo && f.personastate > 0).length;
+  const seq = (k: string) => (
+    <span className="ticker-seq" key={k}>
+      {playing.slice(0, 8).map((f) => (
+        <span className="ti" key={f.steamid}>
+          <b>{f.personaname}</b> <i>{f.gameextrainfo}</i>
+          <span className="ti-sep">{TICKER_SEP}</span>
+        </span>
+      ))}
+      <span className="ti"><b className="mint">{playing.length}</b> playing<span className="ti-sep">{TICKER_SEP}</span></span>
+      <span className="ti"><b className="ice">{online}</b> online<span className="ti-sep">{TICKER_SEP}</span></span>
+      <span className="ti"><b>{friends.data?.count ?? "—"}</b> friends<span className="ti-sep">{TICKER_SEP}</span></span>
+      <span className="ti"><b className="amber">{col ? ago(col.updated_at) : "—"}</b> heartbeat<span className="ti-sep">{TICKER_SEP}</span></span>
+    </span>
+  );
+  return (
+    <div className="masthead">
+      <pre className="ascii-brand" aria-label="STEAM DECK">{brandArt}</pre>
+      <span className="masthead-rule" aria-hidden="true" />
+      <div className="ticker" aria-hidden="true">
+        <div className="ticker-track">{seq("a")}{seq("b")}</div>
+      </div>
+    </div>
   );
 }
 
@@ -356,15 +400,18 @@ function FriendSheet({ steamid, onClose }: { steamid: string; onClose: () => voi
                 <Stat v={sw ? hours((sw.total_minutes ?? 0) / 60) : "—"} l="total hours" tone="mint" />
                 <Stat v={d.data.shared_count ?? "—"} l="shared w/ me" tone="indigo" />
               </div>
-              <div>
-                <div className="dim" style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 4 }}>top games</div>
-                {games.map((g) => (
-                  <div key={g.appid} className="row" style={{ padding: "2px 0" }}>
-                    <span className="ellip" style={{ flex: 1, fontSize: 11 }}>{g.name}</span>
-                    {g.my_hours != null && g.my_hours > 0 && <span className="tag indigo">me {hours(g.my_hours)}</span>}
-                    <span className="num" style={{ fontSize: 11, width: 56, textAlign: "right" }}>{hours(g.hours)}</span>
-                  </div>
-                ))}
+              <div className="sheet-ascii">
+                <AsciiImg src={live?.avatarfull ?? ""} cols={44} rows={22} className="ascii-portrait" />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="dim" style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 4 }}>top games</div>
+                  {games.map((g) => (
+                    <div key={g.appid} className="row" style={{ padding: "2px 0" }}>
+                      <span className="ellip" style={{ flex: 1, fontSize: 11 }}>{g.name}</span>
+                      {g.my_hours != null && g.my_hours > 0 && <span className="tag indigo">me {hours(g.my_hours)}</span>}
+                      <span className="num" style={{ fontSize: 11, width: 56, textAlign: "right" }}>{hours(g.hours)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
               <div className="dim" style={{ fontSize: 9.5 }}>sweep {sw?.status ?? "—"} · detail {ago(d.data.updated_at)}</div>
             </>

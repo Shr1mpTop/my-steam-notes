@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip } from "./fmt";
 
 /* ------------------------------------------------------------------ *
@@ -412,5 +412,62 @@ export function Avatar(src: string | undefined | null, name: string, lg = false)
     <span className={`avatar avatar-fallback${lg ? " lg" : ""}`} style={{ display: "inline-grid" }}>
       {(name || "?").trim().charAt(0).toUpperCase()}
     </span>
+  );
+}
+
+/* ---------------- AsciiImg — text-image.com style portrait ---------------- *
+ * Renders an image as ASCII characters on a canvas (luminance → char ramp).
+ * Steam CDN sends permissive CORS headers, so getImageData works; if it ever
+ * taints, the component silently renders nothing. */
+const ASCII_RAMP = " .':-=+*#%@";
+
+export function AsciiImg({ src, cols = 44, rows = 22, className, style }: {
+  src: string;
+  cols?: number;
+  rows?: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  // store the source with the art so a stale render never shows a previous
+  // image's characters while a new one decodes (no setState-in-effect)
+  const [done, setDone] = useState<{ src: string; cols: number; rows: number; art: string } | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    let dead = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => {
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = cols;
+        cv.height = rows;
+        const ctx = cv.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, cols, rows);
+        const { data } = ctx.getImageData(0, 0, cols, rows);
+        let out = "";
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const o = (y * cols + x) * 4;
+            const lum = ((data[o] * 0.299 + data[o + 1] * 0.587 + data[o + 2] * 0.114) / 255) * (data[o + 3] / 255);
+            out += ASCII_RAMP[Math.round(lum * (ASCII_RAMP.length - 1))];
+          }
+          out += "\n";
+        }
+        if (!dead) setDone({ src, cols, rows, art: out });
+      } catch {
+        /* tainted canvas — skip the ascii layer entirely */
+      }
+    };
+    img.src = src;
+    return () => {
+      dead = true;
+    };
+  }, [src, cols, rows]);
+  const art = done && done.src === src && done.cols === cols && done.rows === rows ? done.art : "";
+  if (!art) return null;
+  return (
+    <pre className={className} style={style} aria-hidden="true">{art}</pre>
   );
 }
