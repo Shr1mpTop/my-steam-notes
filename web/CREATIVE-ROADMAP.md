@@ -5,14 +5,18 @@
 > 每轮实现一批，完成即勾。**红线**：不引第三方运行时依赖；动画只动 transform/opacity（例外需注明）；不破坏数据语义。
 
 ## Batch A — 已上线 ✅
+- [x] ★ **TEXT MODE 全站磷光终端**（topbar TXT / T 键 / ?txt=1：token 整体翻转绿磷 CRT + 扫描线 + 矩阵密度字符 + 热力自动 ASCII）
+- [x] ★ **Broadcast Band 版式**（七专题 Band + 竖排轨道 + 滚动揭示 + 位置信标，98969b0）
 - [x] 极光永续漂移背景（自研，Codrops ambient 同族）
-- [x] 面板/KPI 鼠标追光（参考 066 Square Lens Distortion 的"跟随"思想，CSS var 实现）
+- [x] 面板/KPI 鼠标追光（合成器 .spot 层，参考 066"跟随"思想）
 - [x] 数值变化绽放 val-bloom（参考 079 滚动绘制的数据反馈思想）
-- [x] 矩阵格涟漪 / PollStream 滑入 / 当前小时光晕
-- [x] **Isometric1 ASCII 品牌块字**（TAAG 同源字体，scripts/ascii-brand.mjs 构建期生成）
+- [x] 矩阵 mx-breath 扫光带（参考 121 呼吸图案，单动画实现）
+- [x] **Isometric1 ASCII 品牌块字**（TAAG 同源字体，scripts/ascii-brand.mjs 构建期生成）+ ghost/ink 光标显影 + 滚动视差
 - [x] **Live ticker 跑马灯**（参考 057 Unwoven marquee）
 - [x] **胶片噪点 grain**（SVG feTurbulence，Codrops 标配质感）
-- [x] **text-image 式好友字符画肖像**（FriendSheet，参考 text-image.com/convert）
+- [x] **text-image 式好友字符画肖像**（FriendSheet + FRONT PAGE SELF·AS TEXT）
+- [x] **Boot 序列开场**（session-once terminal intro）
+- [x] **重力鼠标尾迹**（081）+ **自定义光标 dot/ring**（052/124 家族）+ **纸屑雨**（046，开播事件驱动）
 
 ## Batch B — 排版/微交互（纯 CSS/JS）
 - [x] ★ Boot sequence 开场（自研，session-once）
