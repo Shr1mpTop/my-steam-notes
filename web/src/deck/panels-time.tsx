@@ -26,7 +26,7 @@ const serverToday = () => new Date().toLocaleDateString("sv", SV_TZ); // yyyy-mm
 const serverHour = () =>
   Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, ...SV_TZ }));
 
-const HDR_STICKY = { position: "sticky", top: 0, zIndex: 1, background: "var(--panel)" } as const;
+const HDR_STICKY = { position: "sticky", top: 0, zIndex: 1, background: "var(--paper, var(--panel))" } as const;
 const NOW_EDGE = { borderLeft: "1px solid var(--line)" } as const;
 
 /** yyyy-mm-dd (UTC-tagged) -> weekday number, shared by the day strip + spark weekend tint */

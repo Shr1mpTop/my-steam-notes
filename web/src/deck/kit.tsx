@@ -143,6 +143,8 @@ export function Panel({
     >
       {/* cursor spotlight: composited transform layer — no background repaint */}
       <span className="spot" aria-hidden="true" />
+      <i className="clip" aria-hidden="true" />
+      <i className="tape" aria-hidden="true" />
       <header
         className="ph"
         onClick={(e) => {

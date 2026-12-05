@@ -390,6 +390,11 @@ function Band({ n, v, t, children }: { n: string; v: string; t: string; children
         <span className="band-rule" />
       </span>
       <div className="band-body">
+        {/* the linen rope the notes hang from */}
+        <svg className="rope" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,7 Q250,21 500,13 T1000,9" fill="none" stroke="#8d7d54" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M0,7 Q250,21 500,13 T1000,9" fill="none" stroke="#c9b98a" strokeWidth="1.1" strokeLinecap="round" strokeDasharray="14 7" opacity="0.9" />
+        </svg>
         <SecHead n={n} t={t} />
         <div className="band-grid">{children}</div>
       </div>
