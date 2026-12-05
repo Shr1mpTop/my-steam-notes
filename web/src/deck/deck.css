@@ -963,6 +963,9 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 }
 .heat-ascii::first-line { color: var(--txt); }
 
+/* gravity mouse trail canvas (case #081) — above grain, below DataTip */
+.cursor-trail { position: fixed; inset: 0; z-index: 96; pointer-events: none; }
+
 /* ────────────────────────────────────────────────────────────
    ⑧ REDUCED MOTION — must remain the final rule in this file
    ──────────────────────────────────────────────────────────── */

@@ -451,6 +451,106 @@ export function Err({ error }: { error: string }) {
   return <div className="err">{error}</div>;
 }
 
+/* ---------------- CursorTrail — gravity mouse trail (case #081) ---------------- *
+ * A fixed overlay canvas spawning tiny glowing particles behind the pointer;
+ * gravity pulls them down, drag slows them out. Skips itself entirely under
+ * prefers-reduced-motion, throttles to dpr≤2, pauses when the tab hides. */
+export function CursorTrail(): null {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = document.createElement("canvas");
+    cv.className = "cursor-trail";
+    document.body.appendChild(cv);
+    const ctx = cv.getContext("2d");
+    if (!ctx) {
+      cv.remove();
+      return;
+    }
+    let w = 0;
+    let h = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    type P = { x: number; y: number; vx: number; vy: number; life: number; rgb: string };
+    const COLORS = ["61,220,151", "88,182,255", "124,140,255"];
+    const parts: P[] = [];
+    let px = -100;
+    let py = -100;
+    let lastMove = 0;
+    let raf = 0;
+    let last = 0;
+    const onMove = (e: PointerEvent) => {
+      px = e.clientX;
+      py = e.clientY;
+      lastMove = performance.now();
+    };
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+      last = t;
+      // spawn only while the pointer is actually moving — no idle fountain
+      if (performance.now() - lastMove < 160 && parts.length < 220) {
+        parts.push({
+          x: px, y: py,
+          vx: (Math.random() - 0.5) * 46,
+          vy: -24 - Math.random() * 34,
+          life: 0.55,
+          rgb: COLORS[Math.floor(Math.random() * COLORS.length)],
+        });
+      }
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          parts.splice(i, 1);
+          continue;
+        }
+        p.vy += 340 * dt; // gravity
+        p.vx *= 1 - 1.6 * dt; // drag
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const a = Math.max(0, p.life / 0.55);
+        ctx.fillStyle = `rgba(${p.rgb},${(a * 0.5).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1 + a * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+    };
+    const onVis = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("visibilitychange", onVis);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVis);
+      cancelAnimationFrame(raf);
+      cv.remove();
+    };
+  }, []);
+  return null;
+}
+
 export function Avatar(src: string | undefined | null, name: string, lg = false) {
   if (src) return <img className={`avatar${lg ? " lg" : ""}`} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />;
   return (
