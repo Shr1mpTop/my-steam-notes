@@ -10,6 +10,10 @@ export function levelOf(v: number, T: [number, number, number]): number {
   return v <= 0 ? 0 : v <= T[0] ? 1 : v <= T[1] ? 2 : v <= T[2] ? 3 : 4;
 }
 
+export function densityRow(hours: number[], T: [number, number, number]): string {
+  return hours.map((v) => densityChar(levelOf(v, T))).join("");
+}
+
 const DENSITY = ["·", "░", "▒", "▓", "█"];
 export function densityChar(level: number): string {
   return DENSITY[Math.max(0, Math.min(4, level))];

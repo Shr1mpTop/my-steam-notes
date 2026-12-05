@@ -4,7 +4,7 @@ import { usePoll, dashboardPath } from "../app/api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "../app/api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
-import { quartiles, levelOf, charBar, sparkChars, hoursFmt, fmtClock } from "./sketchy";
+import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { attachStage } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
@@ -136,6 +136,7 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
 
 function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: PickedFriend) => void }) {
   const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
+  const all = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=all", 600000, 4);
   const friends = useMemo(
     () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
     [m.data],
@@ -145,6 +146,14 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const sum = useMemo(() => friends.reduce((a, f) => a + f.total, 0), [friends]);
   const players = friends.filter((f) => f.hours.some((v) => v > 0)).length;
   const toClock = m.data?.to ? new Date(m.data.to).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" }) : "—";
+  // window reference row: per-hour Σ across ALL friends over the whole
+  // retained window — the "typical day" silhouette for comparison
+  const refRow = useMemo(() => {
+    const totals = Array.from({ length: 24 }, () => 0);
+    for (const f of all.data?.friends ?? []) f.hours.forEach((v, h) => { totals[h] += v; });
+    const T2 = quartiles(totals.filter((v) => v > 0));
+    return densityRow(totals, T2);
+  }, [all.data]);
 
   return (
     <Band n="01" v="TODAY · WHO IS PLAYING">
@@ -153,6 +162,10 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
         <Note seed={1} w="63%" dy={0} rot={-0.35} title="Density Matrix" hint="friend × hour · playing polls today" count={`${players} playing`}>
           <pre className="hour-ruler" aria-hidden="true">
             {Array.from({ length: 24 }, (_, h) => (h % 6 === 0 ? String(h).padStart(2, "0") : "··")).join("")}
+          </pre>
+          <pre className="density ref-row" title="typical hour shape · whole-window Σ across friends">
+            {"Σ7d "}
+            {refRow}
           </pre>
           <div className="density">
             {friends.map((f) => {
