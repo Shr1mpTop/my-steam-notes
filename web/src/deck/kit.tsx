@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip } from "./fmt";
 
@@ -549,6 +549,59 @@ export function CursorTrail(): null {
     };
   }, []);
   return null;
+}
+
+/* ---------------- CustomCursor — dot + lagging ring (Codrops hallmark) ---------------- *
+ * Fine-pointer devices only; native cursor hidden via .has-cursor (inputs keep
+ * the I-beam), the ring lags behind with lerp and swells over interactives. */
+export function CustomCursor(): ReactNode {
+  const dotRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const [enabled] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(pointer: fine)").matches === true &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches !== true,
+  );
+  useEffect(() => {
+    if (!enabled) return;
+    document.documentElement.classList.add("has-cursor");
+    let tx = window.innerWidth / 2;
+    let ty = window.innerHeight / 2;
+    let rx = tx;
+    let ry = ty;
+    let raf = 0;
+    let hover = false;
+    const onMove = (e: PointerEvent) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      if (dotRef.current) dotRef.current.style.transform = `translate(${tx}px, ${ty}px) translate(-50%, -50%)`;
+      const h = !!(e.target as Element | null)?.closest?.("a, button, .row.click, .kpi, .ph, .mx-cell");
+      if (h !== hover && ringRef.current) {
+        hover = h;
+        ringRef.current.classList.toggle("cur-hover", h);
+      }
+    };
+    const tick = () => {
+      rx += (tx - rx) * 0.16;
+      ry += (ty - ry) * 0.16;
+      if (ringRef.current) ringRef.current.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+      raf = requestAnimationFrame(tick);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    raf = requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+      document.documentElement.classList.remove("has-cursor");
+    };
+  }, [enabled]);
+  if (!enabled) return null;
+  return (
+    <>
+      <div ref={dotRef} className="cur-dot" aria-hidden="true" />
+      <div ref={ringRef} className="cur-ring" aria-hidden="true" />
+    </>
+  );
 }
 
 export function Avatar(src: string | undefined | null, name: string, lg = false) {
