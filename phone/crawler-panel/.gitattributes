@@ -1,0 +1,6 @@
+# 铁律：本目录的 shell/python 必须保持 LF（PC core.autocrlf 会把 .sh 变 CRLF，
+# 推到手机后 bash/幂等安装全炸；PS 5.1 另有中文+无 BOM 坑 → deploy.ps1 只用 ASCII）
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
