@@ -26,8 +26,9 @@
 - [ ] 121 Breathing Patterns → 空闲时矩阵格群的呼吸生成图案（极低频）
 
 ## Batch C — Canvas 2D（无 WebGL）
-- [ ] 005 Retro Loops + 103 Dither/ASCII Effect + 116 Dithering → FriendHeat 图的抖动 ASCII 化视图切换
-- [ ] 091 Canvas Grid Mouse Effect → masthead ASCII 品牌字的鼠标扰动网格
+- [ ] 005 Retro Loops + 116 Dithering → FriendHeat 图的抖动 ASCII 化视图切换
+- [x] 103 Dither / ASCII Effect Pro → **FriendHeat ascii 密度字符视图**（grid⇄ascii 切换，3484740）
+- [ ] 091 Canvas Grid Mouse Effect → masthead ASCII 品牌字的鼠标扰动网格（✅ 降级版已上线：ghost/ink mask 显影）
 - [ ] 081 Gravity Mouse Trail → 全局重力尾迹（rAF canvas，可开关）
 - [ ] 046 Paper Drops → 达成纪录时的纸屑雨（全站彩蛋）
 - [ ] 052 Fluid Pixel Cursor → 像素流体光标（备选）
