@@ -1,4 +1,4 @@
-# STEAM·DECK × Codrops Creative Hub — 创意路标
+﻿# STEAM·DECK × Codrops Creative Hub — 创意路标
 
 > 目标（用户指令）：前端风格 90% 仿照 Codrops Hub 创意案例 + TAAG Isometric1 ASCII 字 + text-image 字符画。
 > 本文件是选题池：131 个案例（hub-crawl 2026-12-05 抓取，全部 6 页）按"可落到零依赖数据看板"分批。
@@ -14,7 +14,8 @@
 - [x] **胶片噪点 grain**（SVG feTurbulence，Codrops 标配质感）
 - [x] **text-image 式好友字符画肖像**（FriendSheet，参考 text-image.com/convert）
 
-## Batch B — 排版/微交互（纯 CSS/JS，下一批优先）
+## Batch B — 排版/微交互（纯 CSS/JS）
+- [x] ★ Boot sequence 开场（自研，session-once）
 - [ ] 024 Text Character Animations → 面板标题逐字符 stagger 入场
 - [ ] 030 PRO Threads → hero 数字的"光线线条"描边 hover 态
 - [ ] 095 Inflated Text / 099 Infinite Spiral → WHO-PLAYS-WHEN hero 的字符呼吸/螺旋
