@@ -46,7 +46,7 @@ export function DeckApp() {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        const el = (e.target as Element | null)?.closest?.(".panel, .kpi") as HTMLElement | null;
+        const el = (e.target as Element | null)?.closest?.(".panel, .kpi, .masthead") as HTMLElement | null;
         if (!el) return;
         const r = el.getBoundingClientRect();
         el.style.setProperty("--mx", `${e.clientX - r.left}px`);
@@ -104,7 +104,10 @@ function Masthead() {
   );
   return (
     <div className="masthead">
-      <pre className="ascii-brand" aria-label="STEAM DECK">{brandArt}</pre>
+      <div className="ascii-stack">
+        <pre className="ascii-brand ghost" aria-hidden="true">{brandArt}</pre>
+        <pre className="ascii-brand ink" aria-label="STEAM DECK">{brandArt}</pre>
+      </div>
       <span className="masthead-rule" aria-hidden="true" />
       <div className="ticker" aria-hidden="true">
         <div className="ticker-track">{seq("a")}{seq("b")}</div>

@@ -891,6 +891,21 @@ html::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
   -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0 0 10px rgba(124, 140, 255, 0.28));
 }
+/* dual-layer brand: dim ghost always visible; gradient ink revealed through
+   a cursor-following mask (case #091 grid-mouse idea, CSS var driven) */
+.ascii-stack { position: relative; flex: none; }
+.ascii-stack .ascii-brand { display: block; }
+.ascii-brand.ghost { color: var(--txt-4); background: none; -webkit-text-fill-color: currentColor; filter: none; }
+.ascii-brand.ink {
+  position: absolute; inset: 0;
+  -webkit-mask-image: radial-gradient(150px circle at var(--mx, -200px) var(--my, 50%), #000 30%, transparent 72%);
+  mask-image: radial-gradient(150px circle at var(--mx, -200px) var(--my, 50%), #000 30%, transparent 72%);
+  animation: ink-breathe 6s ease-in-out infinite;
+}
+@keyframes ink-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
 @media (max-width: 1180px) { .ascii-brand { font-size: 5.4px; } }
 @media (max-width: 640px)  { .masthead { display: none; } }
 .masthead-rule {
