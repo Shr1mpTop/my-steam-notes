@@ -259,7 +259,15 @@ def friend_hourly_matrix(day=None):
         if day == "all":
             where, args = "", []
         else:
-            where, args = "WHERE date(fp.timestamp, '+8 hours') = ?", [day]
+            # timestamps are local ISO TEXT with +08:00 suffix, so a lexical
+            # range pre-filters exactly one local day and lets SQLite use the
+            # (steamid, timestamp) index; date() stays as the semantic filter
+            nxt = (datetime.strptime(day, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+            where, args = (
+                "WHERE fp.timestamp >= ? AND fp.timestamp < ? "
+                "AND date(fp.timestamp, '+8 hours') = ?",
+                [f"{day}T00:00:00", f"{nxt}T00:00:00", day],
+            )
         where_game = (where + " AND " if where else "WHERE ") + \
             "fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != ''"
         rows = q(f"""

@@ -14,7 +14,7 @@ import {
   type PresenceDailyResp,
 } from "../app/api";
 import { Panel, Spark, HourCols, Heat, HBars, Stat, Skeleton, Empty, Err, Avatar } from "./kit";
-import { hours, minutes, WD_LABELS, ago } from "./fmt";
+import { hours, minutes, WD_LABELS, ago, showTip, hideTip } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * Group 2 — time + heat
@@ -41,9 +41,14 @@ export function WhoPlaysWhenPanel() {
   const live = day === "today";
   const m = usePoll<FriendHourlyMatrixResp>(`/api/friend-hourly-matrix?date=${day}`, live ? 60000 : 600000);
   const rows = useMemo(() => (m.data?.friends ?? []).filter((f) => f.total >= minTotal), [m.data, minTotal]);
-  // global max for shading so rows are comparable
-  const max = Math.max(1, ...rows.flatMap((f) => f.hours));
+  // quantile shading: quartiles of the NONZERO cells so one streamer-grade
+  // outlier doesn't flatten everybody else into a single dim tone
+  const nz = rows.flatMap((f) => f.hours).filter((v) => v > 0).sort((a, b) => a - b);
+  const qp = (p: number) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 1);
+  const T = [qp(0.25), qp(0.5), qp(0.75)];
+  const vmax = Math.max(1, ...rows.flatMap((f) => f.hours));
   const nowH = live ? serverHour() : -1;
+  const nowPlaying = Object.keys(m.data?.now ?? {}).length;
   const dateLabel = m.data?.mode === "day" ? m.data.date?.slice(5) ?? "" : "";
   const span = m.data
     ? m.data.mode === "day"
@@ -72,60 +77,68 @@ export function WhoPlaysWhenPanel() {
     >
       {m.error && <Err error={m.error} />}
       {!m.data && !m.error && <Skeleton n={8} h={14} />}
-      {/* day picker: NOW = today live · retained days · ALL = whole window aggregate */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9 }}>
-        <span className="seg">
-          <button className={live ? "on" : ""} onClick={() => setDay("today")}>NOW</button>
-          {histDays.map((d) => {
-            const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
-            return (
-              <button
-                key={d}
-                className={day === d ? "on" : ""}
-                style={day !== d && (wd === 0 || wd === 6) ? { color: "var(--violet)" } : undefined}
-                onClick={() => setDay(d)}
-              >
-                {d.slice(5)}
-              </button>
-            );
-          })}
-          <button className={day === "all" ? "on" : ""} onClick={() => setDay("all")}>ALL</button>
-        </span>
-        <span className="dim" style={{ marginLeft: "auto" }}>{m.data ? <span><b>{rows.length}</b>/{m.data.count} active</span> : ""}</span>
+      {/* day picker: NOW = today live · retained days (scrolls) · ALL = whole window */}
+      <div className="daystrip">
+        <div className="strip">
+          <span className="seg">
+            <button className={live ? "on" : ""} onClick={() => setDay("today")}>NOW</button>
+            {histDays.map((d) => {
+              const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+              return (
+                <button
+                  key={d}
+                  className={day === d ? "on" : ""}
+                  style={day !== d && (wd === 0 || wd === 6) ? { color: "var(--violet)" } : undefined}
+                  onClick={() => setDay(d)}
+                >
+                  {d.slice(5)}
+                </button>
+              );
+            })}
+            <button className={day === "all" ? "on" : ""} onClick={() => setDay("all")}>ALL</button>
+          </span>
+        </div>
+        <span className="count dim">{m.data ? <span><b>{rows.length}</b>/{m.data.count}</span> : ""}</span>
       </div>
       {m.data && rows.length === 0 && <Empty>no playing polls {m.data.mode === "day" ? "on this day" : "in window"}</Empty>}
       {m.data && rows.length > 0 && (
-        <div className="scroller" style={{ maxHeight: 430, margin: "0 -4px", padding: "0 4px 2px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "132px repeat(24, minmax(0, 1fr)) 34px 96px", gap: 2, alignItems: "center", fontSize: 9 }}>
-            {/* header */}
-            <span style={HDR_STICKY} />
-            {Array.from({ length: 24 }, (_, h) => (
-              <span key={h} className="num" style={{ ...HDR_STICKY, color: h === nowH ? "var(--mint)" : "var(--txt-4)", fontWeight: h === nowH ? 700 : 400, textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
-            ))}
-            <span className="num" style={{ ...HDR_STICKY, color: "var(--txt-4)", textAlign: "right" }}>min</span>
-            <span className="num" style={{ ...HDR_STICKY, color: "var(--txt-4)", paddingLeft: 4 }}>NOW</span>
-            {rows.map((f) => (
-              <FriendHourRow
-                key={f.steamid}
-                f={f}
-                max={max}
-                open={open === f.steamid}
-                onToggle={() => setOpen(open === f.steamid ? null : f.steamid)}
-                dateLabel={dateLabel || "Σ"}
-                nowGame={m.data?.now?.[f.steamid]}
-              />
-            ))}
+        <div className="mx-scrollwrap">
+          <div className="scroller" style={{ maxHeight: 430 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "132px repeat(24, minmax(0, 1fr)) 34px 96px", gap: 2, alignItems: "center", fontSize: 9 }}>
+              {/* header */}
+              <span style={HDR_STICKY} />
+              {Array.from({ length: 24 }, (_, h) => (
+                <span key={h} className="num" style={{ ...HDR_STICKY, color: h === nowH ? "var(--mint)" : "var(--txt-4)", fontWeight: h === nowH ? 700 : 400, textAlign: "center" }}>{h % 3 === 0 ? HOUR_SHORT(h) : ""}</span>
+              ))}
+              <span className="num" style={{ ...HDR_STICKY, color: "var(--txt-4)", textAlign: "right" }}>min</span>
+              <span className="num" style={{ ...HDR_STICKY, color: nowPlaying ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}>NOW</span>
+              {rows.map((f) => (
+                <FriendHourRow
+                  key={f.steamid}
+                  f={f}
+                  T={T}
+                  open={open === f.steamid}
+                  onToggle={() => setOpen(open === f.steamid ? null : f.steamid)}
+                  dateLabel={dateLabel || "Σ"}
+                  nowGame={m.data?.now?.[f.steamid]}
+                />
+              ))}
+            </div>
           </div>
+          {rows.length * 18 + 14 > 430 && <div className="fade-more" />}
         </div>
       )}
       {m.data && rows.length > 0 && (
         <div className="heat-legend" style={{ marginTop: 4 }}>
           <span>0</span>
           <i style={{ background: "rgba(61,220,151,0.15)" }} />
+          <span className="num">{minutes(T[0])}</span>
           <i style={{ background: "rgba(61,220,151,0.4)" }} />
+          <span className="num">{minutes(T[1])}</span>
           <i style={{ background: "rgba(61,220,151,0.7)" }} />
+          <span className="num">{minutes(T[2])}</span>
           <i style={{ background: "var(--mint)" }} />
-          <span>{minutes(max)}</span>
+          <span className="num">{minutes(vmax)}</span>
           <span style={{ marginLeft: "auto" }}>hover cell = games that hour · NOW = playing this minute · click row = timeline</span>
         </div>
       )}
@@ -133,9 +146,9 @@ export function WhoPlaysWhenPanel() {
   );
 }
 
-function FriendHourRow({ f, max, open, onToggle, dateLabel, nowGame }: {
+function FriendHourRow({ f, T, open, onToggle, dateLabel, nowGame }: {
   f: FriendHourlyRow;
-  max: number;
+  T: number[];
   open: boolean;
   onToggle: () => void;
   dateLabel: string;
@@ -150,25 +163,53 @@ function FriendHourRow({ f, max, open, onToggle, dateLabel, nowGame }: {
   }, [f]);
   return (
     <>
-      <div className="row click" style={{ padding: "1px 2px", gap: 5, cursor: "pointer" }} onClick={onToggle} title={f.name}>
+      <div
+        className="row click"
+        style={{ padding: "1px 2px", gap: 5, cursor: "pointer" }}
+        onClick={onToggle}
+        onMouseEnter={(e) => showTip(e, (
+          <>
+            <div className="dt-hd">{f.name} <span>{minutes(f.total)} total</span></div>
+            {nowGame && <div className="dt-row"><span className="dt-game mint">now · {nowGame.game}</span></div>}
+            <div className="dt-sub">click = per-hour game timeline</div>
+          </>
+        ), "mint")}
+        onMouseLeave={hideTip}
+      >
         {Avatar(f.avatar, f.name)}
         <span className={`ellip${open ? " mint" : ""}`} style={{ flex: 1, fontSize: 10.5, fontWeight: open ? 700 : 500 }}>{f.name}</span>
       </div>
       {f.hours.map((v, h) => {
-        const q = v <= 0 ? 0 : v < max * 0.25 ? 1 : v < max * 0.5 ? 2 : v < max * 0.8 ? 3 : 4;
+        const q = v <= 0 ? 0 : v <= T[0] ? 1 : v <= T[1] ? 2 : v <= T[2] ? 3 : 4;
         const gl = f.gsets?.[h] ?? [];
-        const tip = [`${f.name} · ${dateLabel} ${HOUR_SHORT(h)}:00 · ${minutes(v)}`, ...gl.map((g) => `${g.game} ${minutes(g.minutes)}`)].join("\n");
+        const gmax = Math.max(1, ...gl.map((g) => g.minutes));
+        const hh2 = String((h + 1) % 24).padStart(2, "0");
         return (
           <span
             key={h}
-            title={tip}
+            className="mx-cell"
+            onMouseEnter={(e) => showTip(e, (
+              <>
+                <div className="dt-hd">{f.name} <span>{dateLabel} {HOUR_SHORT(h)}:00–{hh2}:00</span></div>
+                {gl.length > 0 ? gl.map((g) => (
+                  <div className="dt-row" key={g.game}>
+                    <span className="dt-game">{g.game}</span>
+                    <i className="dt-bar" style={{ width: Math.max(4, Math.round((g.minutes / gmax) * 46)) }} />
+                    <b>{minutes(g.minutes)}</b>
+                  </div>
+                )) : (
+                  <div className="dt-row dim"><span className="dt-game">no game recorded</span><b className="dim">{minutes(v)}</b></div>
+                )}
+              </>
+            ), "mint")}
+            onMouseLeave={hideTip}
             style={{
               display: "block", height: 16, borderRadius: 2, textAlign: "center", lineHeight: "16px",
-              fontFamily: "var(--mono)", fontSize: 8, fontWeight: v >= max * 0.5 ? 700 : 400,
+              fontFamily: "var(--mono)", fontSize: 8, fontWeight: v >= T[2] ? 700 : 400,
               background: q === 0 ? "rgba(255,255,255,0.035)" : q === 1 ? "rgba(61,220,151,0.18)" : q === 2 ? "rgba(61,220,151,0.42)" : q === 3 ? "rgba(61,220,151,0.7)" : "var(--mint)",
               color: q >= 3 ? "#06120c" : v > 0 ? "rgba(230,233,240,0.75)" : "transparent",
               outline: h === peak && v > 0 ? "1px solid rgba(245,185,66,0.6)" : "none",
-              cursor: gl.length > 0 ? "help" : "default",
+              cursor: "default",
             }}
           >
             {v >= 60 ? `${Math.round(v / 60)}h` : v > 0 ? v : ""}
@@ -177,14 +218,22 @@ function FriendHourRow({ f, max, open, onToggle, dateLabel, nowGame }: {
       })}
       <span className="num" style={{ fontSize: 9.5, textAlign: "right", color: v2c(f.total) }}>{f.total >= 60 ? `${Math.round(f.total / 60)}h` : f.total}</span>
       <span
-        className="ellip"
-        title={nowGame ? `${f.name} → ${nowGame.game} · poll ${ago(nowGame.ts)} ago` : `${f.name} · not in game`}
-        style={{ fontSize: 8, color: nowGame ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4 }}
+        style={{ fontSize: 8, color: nowGame ? "var(--mint)" : "var(--txt-4)", paddingLeft: 4, display: "inline-flex", alignItems: "center", gap: 3, minWidth: 0 }}
+        onMouseEnter={(e) => showTip(e, (
+          <>
+            <div className="dt-hd">{f.name} · now</div>
+            {nowGame
+              ? <div className="dt-row"><span className="dt-game">{nowGame.game}</span><b>{ago(nowGame.ts)}</b></div>
+              : <div className="dt-row dim"><span className="dt-game">not in game</span></div>}
+          </>
+        ), "mint")}
+        onMouseLeave={hideTip}
       >
-        {nowGame ? nowGame.game : "—"}
+        {nowGame && <i className="live-dot pulse" style={{ width: 4, height: 4, flex: "none" }} />}
+        <span className="ellip" style={{ flex: 1, minWidth: 0 }}>{nowGame ? nowGame.game : "—"}</span>
       </span>
       {open && (
-        <div style={{ gridColumn: "1 / -1", padding: "4px 0 6px 20px", display: "grid", gap: 4 }}>
+        <div className="mx-expand" style={{ gridColumn: "1 / -1", padding: "4px 0 6px 20px", display: "grid", gap: 4 }}>
           {/* what they played, totals for the selected day / window */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "3px 12px", fontSize: 10 }}>
             {gameTotals.slice(0, 8).map(([g, n]) => (
@@ -433,7 +482,17 @@ export function PollStreamPanel({ limit = 14 }: { limit?: number }) {
       {events.length === 0 && !self.data && !fr.data && <Skeleton n={5} />}
       {events.length === 0 && (self.data || fr.data) && <Empty>no game events yet</Empty>}
       {events.map((e, i) => (
-        <div className="row" key={i} style={e.me ? { background: "var(--indigo-dim)", margin: "0 -4px", padding: "2px 4px", borderRadius: 3 } : undefined}>
+        <div
+          className="row" key={i}
+          style={{ ...(e.me ? { background: "var(--indigo-dim)", margin: "0 -4px", padding: "2px 4px", borderRadius: 3 } : undefined), transition: "background 0.12s" }}
+          onMouseEnter={(e2) => showTip(e2, (
+            <>
+              <div className="dt-hd">{e.me ? "ME" : e.who} <span>{fmtClock(e.ts)} · {ago(e.ts)} ago</span></div>
+              <div className="dt-row"><span className="dt-game">{e.game}</span></div>
+            </>
+          ), e.me ? "indigo" : "mint")}
+          onMouseLeave={hideTip}
+        >
           <span className="num dim" style={{ fontSize: 10, width: 36 }}>{fmtClock(e.ts)}</span>
           <span className={`ellip${e.me ? " indigo" : ""}`} style={{ width: 78, fontWeight: e.me ? 700 : 500, fontSize: 10.5 }}>{e.me ? "★ ME" : e.who}</span>
           <span className="ellip mint" style={{ flex: 1, fontFamily: "var(--mono)", fontSize: 10 }}>{e.game}</span>

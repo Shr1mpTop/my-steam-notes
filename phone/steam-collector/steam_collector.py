@@ -73,6 +73,8 @@ FRIEND_SCHEMA = [
        ON friend_status_polls (steamid, timestamp)""",
     """CREATE INDEX IF NOT EXISTS idx_friend_status_polls_game_time
        ON friend_status_polls (gameid, timestamp)""",
+    """CREATE INDEX IF NOT EXISTS idx_friend_status_polls_ts
+       ON friend_status_polls (timestamp)""",
 ]
 
 CORE_TABLES = ("status_polls", "owned_games", "daily_snapshots", "recent_sessions", "player_daily")

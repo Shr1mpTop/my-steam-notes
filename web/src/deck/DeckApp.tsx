@@ -4,7 +4,7 @@ import { Topbar, MePanel, FriendsNowPanel, FriendDayPanel, PresenceTodayPanel } 
 import { MyHistoryPanel, HourlyPanel, WeekdayPanel, FriendHeatPanel, WhoPlaysWhenPanel, PresenceDailyPanel, PollStreamPanel } from "./panels-time";
 import { LeaderboardPanel, SharedPanel, AchievePanel, RarePanel, MoversPanel, GenresPanel, PlatformPanel, ValuePanel, LibraryPanel, RecentPanel, ConcurrentPanel, HotWeekPanel } from "./panels-social";
 import { NewsPanel, RecordsPanel, LevelsPanel, CountriesPanel, BansPanel, SweepsPanel, CoplayPanel, TableStatsPanel } from "./panels-world";
-import { Stat, Skeleton, Err, Avatar, Panel } from "./kit";
+import { Stat, Skeleton, Err, Avatar, Panel, DataTip } from "./kit";
 import { hours, ago } from "./fmt";
 import type { DashboardData } from "../types";
 import "./deck.css";
@@ -84,6 +84,7 @@ export function DeckApp() {
         <LibraryPanel />
       </div>
       {pick && <FriendSheet steamid={pick} onClose={() => setPick(null)} />}
+      <DataTip />
     </>
   );
 }

@@ -164,8 +164,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .panel-body.tight { gap: 3px; padding: 5px var(--pad) var(--pad); }
 .panel-body.flush { padding: 0; }
 .scroller { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-.scroller::-webkit-scrollbar { width: 4px; }
-.scroller::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }
+.scroller::-webkit-scrollbar { width: 7px; }
+.scroller::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 3px; }
+.scroller::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.scroller::-webkit-scrollbar-thumb:hover { background: var(--txt-4); }
 
 .ph {
   display: flex; align-items: center; gap: 8px;
@@ -196,11 +198,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .panel.folded .ph { border-bottom: 0; }
 .panel.folded { opacity: 0.78; }
 .panel.folded .ph:hover { opacity: 1; }
-.ph .seg { display: inline-flex; gap: 1px; background: rgba(255,255,255,0.03); border-radius: 4px; padding: 1px; }
-.ph .seg button { font-family: var(--mono); font-size: 9px; padding: 1px 6px; border-radius: 3px; color: var(--txt-3); }
-.ph .seg button.on { color: var(--txt); background: rgba(255,255,255,0.08); }
 .ph .x { color: var(--txt-3); width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; }
 .ph .x:hover { color: var(--txt); background: rgba(255,255,255,0.06); }
+
+/* segmented control — works in headers AND panel bodies (day pickers etc.) */
+.seg { display: inline-flex; gap: 1px; background: rgba(255,255,255,0.03); border-radius: 4px; padding: 1px; flex: none; }
+.seg button { font-family: var(--mono); font-size: 9px; padding: 1px 6px; border-radius: 3px; color: var(--txt-3); transition: color 0.12s, background 0.12s; }
+.seg button:hover { color: var(--txt-2); background: rgba(255,255,255,0.05); }
+.seg button.on { color: var(--txt); background: rgba(255,255,255,0.08); }
 
 /* ---------------- micro typography ---------------- */
 
@@ -344,6 +349,76 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .sheet-h .nm { font-size: 15px; font-weight: 700; }
 .sheet-h .st { font-size: 11px; color: var(--txt-2); display: flex; align-items: center; gap: 6px; margin-top: 1px; }
 .sheet-b { padding: 12px 14px; display: grid; gap: 10px; }
+
+/* ---------------- DataTip — global hover card ---------------- */
+
+.datatip {
+  position: fixed; left: 0; top: 0; z-index: 100;
+  pointer-events: none;
+  min-width: 140px; max-width: 300px;
+  background: rgba(9, 12, 18, 0.97);
+  border: 1px solid var(--line-2);
+  border-left: 2px solid var(--mint);
+  border-radius: 6px;
+  padding: 6px 9px 7px;
+  font-size: 10px; line-height: 1.45; color: var(--txt-2);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  animation: tip-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.datatip.accent-indigo { border-left-color: var(--indigo); }
+.datatip.accent-mint { border-left-color: var(--mint); }
+.datatip.accent-amber { border-left-color: var(--amber); }
+.datatip.accent-ice { border-left-color: var(--ice); }
+.datatip.accent-violet { border-left-color: var(--violet); }
+.datatip.accent-coral { border-left-color: var(--coral); }
+.datatip .dt-hd { font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: var(--txt); letter-spacing: 0.03em; margin-bottom: 3px; display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.datatip .dt-hd span { color: var(--txt-3); font-weight: 400; }
+.datatip .dt-row { display: flex; align-items: center; gap: 6px; padding: 1px 0; min-width: 0; }
+.datatip .dt-row .dt-game { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--txt); }
+.datatip .dt-row .dt-bar { height: 3px; border-radius: 2px; background: var(--mint); flex: none; min-width: 2px; opacity: 0.85; }
+.datatip .dt-row b { font-family: var(--mono); font-weight: 600; color: var(--mint); flex: none; }
+.datatip .dt-row.dim { color: var(--txt-3); }
+.datatip .dt-sub { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--line); color: var(--txt-3); font-size: 9px; }
+@keyframes tip-in { from { opacity: 0; } }
+
+/* ---------------- motion & hover layer ---------------- */
+
+/* panels breathe: staggered entrance + hover lift */
+.deck-col > .panel { animation: panel-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.deck-col > .panel:nth-child(1) { animation-delay: 0.02s; }
+.deck-col > .panel:nth-child(2) { animation-delay: 0.07s; }
+.deck-col > .panel:nth-child(3) { animation-delay: 0.12s; }
+.deck-col > .panel:nth-child(4) { animation-delay: 0.17s; }
+.deck-col > .panel:nth-child(5) { animation-delay: 0.22s; }
+.deck-col > .panel:nth-child(6) { animation-delay: 0.27s; }
+.deck-col > .panel:nth-child(7) { animation-delay: 0.32s; }
+.deck-col > .panel:nth-child(8) { animation-delay: 0.37s; }
+.deck-col > .panel:nth-child(n+9) { animation-delay: 0.42s; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(10px) scale(0.99); } }
+
+.panel { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.panel:hover { transform: translateY(-1px); border-color: var(--line-2); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38); }
+.panel:hover::before { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent); }
+
+/* matrix cells pop on hover */
+.mx-cell { transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease; }
+.mx-cell:hover { transform: scale(1.35); filter: brightness(1.3); position: relative; z-index: 3; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
+
+/* expandable timeline row */
+.mx-expand { animation: expand-in 0.2s ease-out; }
+@keyframes expand-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* "more below" hint at a scroller's cut-off edge */
+.mx-scrollwrap { position: relative; margin: 0 -4px; padding: 0 4px 2px; }
+.fade-more { position: absolute; left: 4px; right: 10px; bottom: 2px; height: 20px; background: linear-gradient(180deg, transparent, rgba(11, 14, 20, 0.92)); pointer-events: none; border-radius: 0 0 4px 4px; }
+
+/* horizontally scrollable day strip */
+.daystrip { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.daystrip .strip { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; padding-bottom: 2px; min-width: 0; flex: 1; }
+.daystrip .strip::-webkit-scrollbar { height: 3px; }
+.daystrip .strip::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }
+.daystrip .seg { flex: none; }
+.daystrip .count { flex: none; margin-left: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

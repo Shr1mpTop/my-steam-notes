@@ -1,12 +1,40 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { fmt } from "./fmt";
+import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * STEAM·DECK primitives — zero-dependency, SVG micro-charts, tuned for
  * 11–12px dense panels. Everything renders in a fixed viewBox so panels
  * scale with their grid cell without layout thrash.
  * ------------------------------------------------------------------ */
+
+/* ---------------- DataTip — the global hover card renderer ---------------- *
+ * Elements opt in via showTip/hideTip (from ./fmt); this component renders
+ * the single card. It auto-flips below narrow top rows and stays clear of
+ * viewport edges. */
+export function DataTip() {
+  const st = useSyncExternalStore(subscribeTip, getTip, () => null);
+  // the card is position:fixed — any scroll (panel scrollers included) would
+  // leave it pinned in viewport space while the anchor row moves away
+  useEffect(() => {
+    const onScroll = () => hideTip();
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true } as EventListenerOptions);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+  if (!st) return null;
+  const tf = st.below
+    ? `translate(-50%, 0) translateY(${st.y + 22}px)`
+    : `translate(-50%, -100%) translateY(${st.y - 8}px)`;
+  return (
+    <div className={`datatip${st.accent ? ` accent-${st.accent}` : ""}`} style={{ transform: tf }}>
+      {st.content}
+    </div>
+  );
+}
 
 /* ---------------- Panel ---------------- */
 
@@ -122,15 +150,21 @@ export function Spark({
 }) {
   const max = Math.max(...values, 1);
   return (
-    <div className="spark" style={{ height }} title={title ? undefined : undefined}>
+    <div className="spark" style={{ height }}>
       {values.map((v, i) => {
         const cls = i === today ? "today" : weekend?.(i) ? "weekend" : "";
+        const tipProps = title
+          ? {
+              onMouseEnter: (e: { currentTarget: Element }) => showTip(e, tipLines(title(i, v)), color),
+              onMouseLeave: hideTip,
+            }
+          : {};
         return (
           <i
             key={i}
             className={v <= 0 ? `zero ${cls}` : cls}
             style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: color !== "indigo" && !cls ? `var(--${color})` : undefined }}
-            title={title ? title(i, v) : `${v}`}
+            {...tipProps}
           />
         );
       })}
@@ -164,7 +198,12 @@ export function HBars({
           onMouseLeave={onHover ? () => onHover(null) : undefined}
           style={r.me ? { background: "var(--indigo-dim)", margin: "0 -4px", padding: "0 4px", borderRadius: 3 } : undefined}
         >
-          <div className="lb">
+          <div className="lb" style={{ cursor: "default" }} onMouseEnter={(e) => showTip(e, (
+            <>
+              <div className="dt-hd">{r.label} <span>{r.right ?? fmt(r.value)}</span></div>
+              {r.sub && <div className="dt-row"><span className="dt-game">{r.sub}</span></div>}
+            </>
+          ), r.color ?? color)} onMouseLeave={hideTip}>
             {rows.length > 4 && <span className={`rk${i < rankTop ? " top" : ""}`}>{i + 1}</span>}
             <span style={r.me ? { color: "var(--indigo)", fontWeight: 600 } : undefined}>{r.label}</span>
           </div>
@@ -264,9 +303,11 @@ export function HourCols({
       {values.map((v, h) => {
         const x = h * 10 + 1;
         const bh = Math.max(v > 0 ? 1.5 : 0, (v / max) * (height - 2));
-        return <rect key={h} x={x} y={height - bh} width={8} height={bh} rx={1} fill={`var(--${band(h)})`} opacity={v > 0 ? 0.9 : 0.25}>
-          <title>{fmtTip ? fmtTip(h, v) : `${h}:00 · ${v}`}</title>
-        </rect>;
+        return <rect key={h} x={x} y={height - bh} width={8} height={bh} rx={1} fill={`var(--${band(h)})`} opacity={v > 0 ? 0.9 : 0.25}
+          onMouseEnter={(e) => showTip(e, tipLines(fmtTip ? fmtTip(h, v) : `${h}:00 · ${v}`), band(h))}
+          onMouseLeave={hideTip}
+          style={{ cursor: "default" }}
+        />;
       })}
       {labels &&
         [0, 6, 12, 18].map((h) => (
@@ -288,7 +329,14 @@ export function Heat({
   labels?: boolean;
 }) {
   const flat = grid.flat();
-  const max = Math.max(...flat, 1);
+  // quantile shading: one giant value should not flatten the rest into a
+  // single dim tone — level by quartiles of the NONZERO distribution
+  const nz = flat.filter((v) => v > 0).sort((a, b) => a - b);
+  const qp = (p: number) => (nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 1);
+  const t1 = qp(0.25);
+  const t2 = qp(0.5);
+  const t3 = qp(0.75);
+  const vmax = Math.max(...flat, 1);
   const WD = ["S", "M", "T", "W", "T", "F", "S"];
   return (
     <div>
@@ -300,8 +348,14 @@ export function Heat({
           <>
             {labels && <span key={`l${wd}`} style={{ fontSize: 8, fontFamily: "var(--mono)", color: wd === 0 || wd === 6 ? "var(--violet)" : "var(--txt-3)", alignSelf: "center" }}>{WD[wd]}</span>}
             {row.map((v, h) => {
-              const l = v <= 0 ? 0 : v < max * 0.25 ? 1 : v < max * 0.5 ? 2 : v < max * 0.75 ? 3 : 4;
-              return <i key={`${wd}-${h}`} data-l={l} title={cellTitle ? cellTitle(wd, h, v) : `${v}`} />;
+              const l = v <= 0 ? 0 : v <= t1 ? 1 : v <= t2 ? 2 : v <= t3 ? 3 : 4;
+              const tipProps = cellTitle
+                ? {
+                    onMouseEnter: (e: { currentTarget: Element }) => showTip(e, tipLines(cellTitle(wd, h, v)), "indigo"),
+                    onMouseLeave: hideTip,
+                  }
+                : {};
+              return <i key={`${wd}-${h}`} data-l={l} {...tipProps} style={{ cursor: "default" }} />;
             })}
           </>
         ))}
@@ -309,9 +363,13 @@ export function Heat({
       <div className="heat-legend" style={{ marginTop: 5, justifyContent: "flex-end" }}>
         <span>少</span>
         <i data-l="1" style={{ background: "rgba(124,140,255,0.25)" }} />
-        <i style={{ background: "rgba(124,140,255,0.5)" }} />
-        <i style={{ background: "rgba(124,140,255,0.85)" }} />
-        <i style={{ background: "var(--amber)" }} />
+        <span className="num">{t1}</span>
+        <i data-l="2" style={{ background: "rgba(124,140,255,0.5)" }} />
+        <span className="num">{t2}</span>
+        <i data-l="3" style={{ background: "rgba(124,140,255,0.85)" }} />
+        <span className="num">{t3}</span>
+        <i data-l="4" style={{ background: "var(--amber)" }} />
+        <span className="num">{vmax}</span>
         <span>多</span>
       </div>
     </div>

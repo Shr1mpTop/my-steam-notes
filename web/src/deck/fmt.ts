@@ -2,6 +2,54 @@
  * Formatting helpers (pure functions; kept out of kit.tsx so Fast Refresh
  * only sees components there)
  * ------------------------------------------------------------------ */
+import type { ReactNode } from "react";
+import { createElement } from "react";
+
+/* ---------------- DataTip store (rendered by <DataTip/> in kit.tsx) ---------------- */
+
+type TipState = { x: number; y: number; below: boolean; accent?: string; content: ReactNode } | null;
+let tip: TipState = null;
+const tipSubs = new Set<() => void>();
+
+export function showTip(e: { currentTarget: Element }, content: ReactNode, accent?: string): void {
+  const r = e.currentTarget.getBoundingClientRect();
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const cx = Math.min(Math.max(r.left + r.width / 2, 120), Math.max(vw - 120, 121));
+  tip = { x: cx, y: r.top, below: r.top < 110, accent, content };
+  tipSubs.forEach((fn) => fn());
+}
+
+export function hideTip(): void {
+  if (tip) {
+    tip = null;
+    tipSubs.forEach((fn) => fn());
+  }
+}
+
+export function subscribeTip(cb: () => void): () => void {
+  tipSubs.add(cb);
+  return () => {
+    tipSubs.delete(cb);
+  };
+}
+
+export function getTip(): TipState {
+  return tip;
+}
+
+/** Plain-text convenience: "\n" splits lines, first line becomes the header.
+ *  Uses createElement (not JSX) so this pure-helper file stays .ts. */
+export function tipLines(s: string): ReactNode {
+  const lines = s.split("\n");
+  return createElement(
+    "div",
+    null,
+    createElement("div", { className: "dt-hd" }, lines[0]),
+    ...lines.slice(1).map((l, i) =>
+      createElement("div", { className: "dt-row", key: i }, createElement("span", { className: "dt-game" }, l)),
+    ),
+  );
+}
 
 export function fmt(v: number): string {
   if (!Number.isFinite(v)) return "—";

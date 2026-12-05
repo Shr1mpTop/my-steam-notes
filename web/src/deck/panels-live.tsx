@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { usePoll, type FriendDayResp, type FriendsResp, type MeResp, type PresenceTodayResp, type StatusResp } from "../app/api";
+import { usePoll, fmtClock, type FriendDayResp, type FriendRow, type FriendsResp, type MeResp, type PresenceTodayResp, type StatusResp } from "../app/api";
 import { Panel, Stat, Skeleton, Empty, Err , Avatar } from "./kit";
-import { hours, minutes, ago, dateStr } from "./fmt";
+import { hours, minutes, ago, dateStr, showTip, hideTip } from "./fmt";
 import type { ReactNode } from "react";
 
 /* ------------------------------------------------------------------ *
@@ -17,6 +17,33 @@ function stateOf(f: { personastate: number; gameextrainfo: string }): "playing" 
 }
 
 const STATE_LABEL: Record<string, string> = { playing: "in game", online: "online", away: "away", snooze: "snooze", offline: "offline" };
+
+const TIP_ACCENT: Record<string, "mint" | "ice" | "amber" | "violet"> = { playing: "mint", online: "ice", away: "amber", snooze: "violet" };
+
+/* Hover card for a friends-now row. Playing/online/away/snooze get a state-accented
+ * card; offline gets a plain card (accent omitted) only when lastlogoff is known —
+ * never fabricated, everything comes off the row itself. */
+function friendTip(f: FriendRow, s: string, maxGC: number): { node: ReactNode; accent?: string } | null {
+  const lastSeen = s === "offline" && f.lastlogoff ? `${ago(new Date(f.lastlogoff * 1000).toISOString())} ago` : null;
+  const sweep = f.total_minutes != null && f.total_minutes > 0 ? hours(f.total_minutes / 60) : null;
+  if (s === "offline" && !lastSeen) return null;
+  return {
+    accent: TIP_ACCENT[s],
+    node: (
+      <>
+        <div className="dt-hd">{f.personaname} <span>{STATE_LABEL[s]}</span></div>
+        {s === "playing" && <div className="dt-row"><span className="dt-game">{f.gameextrainfo}</span></div>}
+        <div className="dt-row">
+          <span className="dt-game">library</span>
+          {f.game_count ? <i className="dt-bar" style={{ width: Math.max(4, Math.min(46, Math.round(4 + (f.game_count / maxGC) * 42))) }} /> : null}
+          <b>{f.game_count != null ? f.game_count.toLocaleString() : "—"}</b>
+        </div>
+        {sweep && <div className="dt-row dim"><span className="dt-game">sweep playtime · {sweep}</span></div>}
+        {lastSeen && <div className="dt-sub">last logoff · {lastSeen}</div>}
+      </>
+    ),
+  };
+}
 
 export function MePanel({ dash }: { dash: { player?: { avatarfull?: string; personaname?: string; level?: number } } | null }) {
   const me = usePoll<MeResp>("/api/me", 20000, 9);
@@ -79,6 +106,7 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
   }, [friends.data, mode]);
   const counts = { playing: 0, online: 0, away: 0, offline: 0 } as Record<string, number>;
   (friends.data?.friends ?? []).forEach((f) => { counts[stateOf(f)]++; });
+  const maxGC = Math.max(...rows.map((f) => f.game_count ?? 0), 1);
   if (friends.error) return <Panel title="FRIENDS" sub="// now" accent="violet"><Err error={friends.error} /></Panel>;
   return (
     <Panel
@@ -102,8 +130,16 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
       {!friends.data && <Skeleton n={8} />}
       {rows.map((f) => {
         const s = stateOf(f);
+        const tip = friendTip(f, s, maxGC);
         return (
-          <div className="row click" key={f.steamid} onClick={() => onPick(f.steamid)}>
+          <div
+            className="row click"
+            key={f.steamid}
+            onClick={() => onPick(f.steamid)}
+            style={{ transition: "background 0.12s", ...(s === "playing" ? { boxShadow: "inset 2px 0 0 var(--mint)" } : {}) }}
+            onMouseEnter={tip ? (e) => showTip(e, tip.node, tip.accent) : undefined}
+            onMouseLeave={tip ? hideTip : undefined}
+          >
             {Avatar(f.avatarfull, f.personaname)}
             <div className="who">
               <b className="ellip">{f.personaname}</b>
@@ -121,6 +157,7 @@ export function FriendsNowPanel({ onPick }: { onPick: (id: string) => void }) {
 export function FriendDayPanel() {
   const fd = usePoll<FriendDayResp>("/api/friend-day", 120000);
   const rows = useMemo(() => [...(fd.data?.sessions ?? [])].sort((a, b) => b.minutes - a.minutes).slice(0, 14), [fd.data]);
+  const maxMin = Math.max(rows[0]?.minutes ?? 0, 1);
   return (
     <Panel title="FRIEND DAY" sub="// who played what today" accent="violet" meta={<span>{fd.data?.date?.slice(5) ?? ""}</span>}>
       {fd.error && <Err error={fd.error} />}
@@ -130,7 +167,18 @@ export function FriendDayPanel() {
         <thead><tr><th>who</th><th>game</th><th className="r">span</th><th className="r">min</th></tr></thead>
         <tbody>
           {rows.map((s, i) => (
-            <tr key={i}>
+            <tr
+              key={i}
+              style={{ transition: "background 0.12s" }}
+              onMouseEnter={(e) => showTip(e, (
+                <>
+                  <div className="dt-hd">{s.name} <span>{fmtClock(s.first_seen)}–{fmtClock(s.last_seen)}</span></div>
+                  <div className="dt-row"><span className="dt-game">{s.game || "—"}</span><i className="dt-bar" style={{ width: Math.max(4, Math.round((s.minutes / maxMin) * 46)) }} /><b>{s.minutes}m</b></div>
+                  <div className="dt-row dim"><span className="dt-game">{s.polls} polls</span></div>
+                </>
+              ), "mint")}
+              onMouseLeave={hideTip}
+            >
               <td className="ellip" style={{ maxWidth: 96 }}>{s.name}</td>
               <td className="ellip mint" style={{ maxWidth: 120, fontFamily: "var(--mono)", fontSize: 10 }}>{s.game}</td>
               <td className="r num dim" style={{ fontSize: 10 }}>{s.first_seen.slice(11, 16)}–{s.last_seen.slice(11, 16)}</td>
@@ -152,7 +200,20 @@ export function PresenceTodayPanel() {
       {t.error && <Err error={t.error} />}
       {!t.data && !t.error && <Skeleton n={6} />}
       {rows.slice(0, 10).map((r, i) => (
-        <div className="row" key={r.name}>
+        <div
+          className="row"
+          key={r.name}
+          style={{ transition: "background 0.12s" }}
+          onMouseEnter={(e) => showTip(e, (
+            <>
+              <div className="dt-hd">{r.name} <span>#{i + 1} today</span></div>
+              {r.game
+                ? <div className="dt-row"><span className="dt-game">{r.game}</span><i className="dt-bar" style={{ width: Math.max(4, Math.round((r.minutes / max) * 46)) }} /><b>{r.minutes}m</b></div>
+                : <div className="dt-row dim"><span className="dt-game">no game</span><b>{r.minutes}m</b></div>}
+            </>
+          ), "ice")}
+          onMouseLeave={hideTip}
+        >
           <span className="num dim" style={{ width: 14 }}>{i + 1}</span>
           {Avatar(r.avatar, r.name)}
           <div className="who">
