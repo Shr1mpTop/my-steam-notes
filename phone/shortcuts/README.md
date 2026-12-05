@@ -11,8 +11,15 @@
 | 件 | 位置 | 说明 |
 |---|---|---|
 | 脚本 | 手机 `~/.shortcuts/reset-server.sh`（700），权威副本=本目录 `reset-server.sh` | CRLF 必须 `sed -i 's/\r$//'` |
+| 脚本 | 手机 `~/.shortcuts/crawlpanel.sh`（700），权威副本=本目录 `crawlpanel.sh`（12-06 第二个） | 开爬虫采集面板；**自愈**：`pgrep -f '[s]upervisord -n'` 不在时先后台 `nohup bash ~/server.sh` 再开面板（红=旧、~15s 转绿） |
 | Termux:Widget 0.15.0 | 手机 com.termux.widget，2026-12-06 adb 安装 | **必须 GitHub 版**（见下） |
-| 桌面入口 | MIUI 桌面小工具 → Termux:Widget → reset-server | 长按桌面空白处添加 |
+| 桌面入口 | MIUI 桌面小工具 → Termux:Widget → 脚本列表（reset-server / crawlpanel） | 长按桌面空白处添加；新脚本要**打开一次 Termux:Widget 应用**才进列表 |
+
+### 两个小工具的分工（12-06 定稿）
+
+- **reset-server** = 只负责重置：`exec bash ~/server.sh`（幂等总控，横幅=成功，终端留开=锚点）
+- **crawlpanel** = 日常查看+自愈：先查 supervisord，死了后台拉起再开面板；q 退出落回 shell
+- 脚本由 Widget 直接 exec 不走 .bashrc，不会被 crawlpanel 自启守卫劫走（开 Termux app 仍是面板自启，两者互不干扰）
 
 ### Termux:Widget 安装坑（硬知识）
 
