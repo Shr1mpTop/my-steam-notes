@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll } from "../app/api";
-import type { FriendHourlyMatrixResp, FriendPollsResp, FriendRow, LeaderboardsResp, PlayDailyResp, LibraryValueResp, PollsResp, PresenceTodayResp } from "../app/api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "../app/api";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, hoursFmt, fmtClock } from "./sketchy";
 import { attachStage } from "./stage";
@@ -68,7 +68,7 @@ function Band({ n, v, children }: { n: string; v: string; children: ReactNode })
 const rowName: CSSProperties = { display: "inline-block", minWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom" };
 
 /* ── band 01: today's density matrix ── */
-function TodayBand() {
+function TodayBand({ onPick }: { onPick: (id: string) => void }) {
   const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
   const friends = useMemo(
     () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
@@ -91,8 +91,14 @@ function TodayBand() {
                 return lv === 0 ? "·" : lv === 1 ? "░" : lv === 2 ? "▒" : lv === 3 ? "▓" : "█";
               }).join("");
               return (
-                <div key={f.steamid} className="row" title={`${f.name} · ${hoursFmt(f.total)} today`}>
-                  <span style={rowName}>{f.name}</span>
+                <div
+                  key={f.steamid}
+                  className="row"
+                  style={{ cursor: "pointer" }}
+                  title={`${f.name} · ${hoursFmt(f.total)} today · click for the dossier`}
+                  onClick={() => onPick(f.steamid)}
+                >
+                  <span style={{ ...rowName, color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
                   <span style={{ color: "var(--ink)" }}>{chars}</span>
                 </div>
               );
@@ -236,8 +242,147 @@ function VaultBand() {
   );
 }
 
+/* ── friend dossier: click a name anywhere → the dossier note ── */
+function FriendDossier({ steamid, onClose }: { steamid: string; onClose: () => void }) {
+  const d = usePoll<FriendDetailResp>(`/api/friend/${steamid}`, 60000, 7);
+  const live = d.data?.live;
+  const games = (d.data?.games ?? []).slice(0, 8);
+  const maxH = Math.max(...games.map((g) => g.hours), 1);
+  return (
+    <div className="mask" onClick={onClose} role="presentation">
+      <div className="dossier" onClick={(e) => e.stopPropagation()}>
+        <RoughFrame seed={11} />
+        <Clip />
+        <div className="dossier-head">
+          {live?.avatarfull && (
+            <img src={live.avatarfull} alt="" referrerPolicy="no-referrer" className="dossier-ava" />
+          )}
+          <div>
+            <div className="nm">{live?.personaname ?? "…"}</div>
+            <div className="st">
+              {live?.gameextrainfo ? <span className="on">{live.gameextrainfo}</span> : live && live.personastate > 0 ? <span>online</span> : <span>offline</span>}
+              {d.data?.level?.player_level != null && <span> · lv {d.data.level.player_level}</span>}
+              {d.data?.shared_count != null && <span> · {d.data.shared_count} shared</span>}
+            </div>
+          </div>
+          <button className="x" onClick={onClose} aria-label="close">×</button>
+        </div>
+        <div className="dossier-body">
+          {!d.data && !d.error && <div className="wire-row"><span className="gm">fetching the dossier…</span></div>}
+          {d.error && <div className="wire-row"><span className="gm">dossier unavailable: {d.error}</span></div>}
+          {d.data && (
+            <>
+              <div className="dossier-sec">top games · lifetime</div>
+              {games.map((g) => (
+                <div key={g.appid} className="ladder-row">
+                  <span className="nm">{g.name}</span>
+                  <span className="bar">{charBar(g.hours, maxH, 16)}</span>
+                  <span className="hrs">{hoursFmt(g.hours * 60)}</span>
+                </div>
+              ))}
+              {games.length === 0 && <div className="wire-row"><span className="gm">no games recorded on record</span></div>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── band 06: the world — news, rare, risk ── */
+function WorldBand() {
+  const news = usePoll<NewsResp>("/api/news?limit=8", 300000, 3);
+  const rare = usePoll<RareAchievementsResp>("/api/rare-achievements", 600000, 3);
+  const bans = usePoll<BansResp>("/api/bans", 600000, 3);
+  return (
+    <Band n="06" v="THE WORLD">
+      <div className="band-row">
+        <Note seed={8} w="40%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes" count={`${news.data?.news?.length ?? 0}`}>
+          {(news.data?.news ?? []).slice(0, 6).map((n) => (
+            <div key={`${n.appid}-${n.title}`} className="wire-row">
+              <span className="tm">{n.update_type}</span>
+              <span className="who">{n.game_name}</span>
+              <span className="gm">{n.title}</span>
+            </div>
+          ))}
+          {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
+        </Note>
+        <Note seed={9} w="30%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock %" count={`${rare.data?.rare?.length ?? 0}`}>
+          {(rare.data?.rare ?? []).slice(0, 5).map((r) => (
+            <div key={r.apiname} className="ladder-row">
+              <span className="nm">{r.label ?? r.apiname}</span>
+              <span className="bar">{charBar(100 - r.pct, 100, 12)}</span>
+              <span className="hrs">{r.pct}%</span>
+            </div>
+          ))}
+          {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">nothing rare yet</span></div>}
+        </Note>
+        <Note seed={10} w="26%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
+          {(bans.data?.flagged_friends ?? []).slice(0, 5).map((b) => (
+            <div key={b.steamid} className="ladder-row">
+              <span className="nm">{b.name}</span>
+              <span className="bar">{charBar(b.days_since_last_ban, 3650, 12)}</span>
+              <span className="hrs">{b.days_since_last_ban}d</span>
+            </div>
+          ))}
+          {(bans.data?.flagged_friends ?? []).length === 0 && <div className="wire-row"><span className="gm">clean record — nobody flagged</span></div>}
+        </Note>
+      </div>
+    </Band>
+  );
+}
+
+/* ── band 07: ebb & flow — coplay + movers + hot week ── */
+function RhythmBand() {
+  const cop = usePoll<CoplayResp>("/api/coplay", 300000, 3);
+  const mov = usePoll<MoversResp>("/api/movers", 300000, 3);
+  const hot = usePoll<HotWeekResp>("/api/hot-week?limit=6", 300000, 3);
+  const gainers = (mov.data?.gainers ?? []).slice(0, 4);
+  const losers = (mov.data?.losers ?? []).slice(0, 3);
+  return (
+    <Band n="07" v="EBB & FLOW">
+      <div className="band-row">
+        <Note seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={`${cop.data?.total_30d ?? 0} / 30d`}>
+          {(cop.data?.moments ?? []).slice(0, 6).map((m) => (
+            <div key={`${m.d}-${m.h}-${m.name}`} className="ladder-row">
+              <span className="nm">{m.name}</span>
+              <span className="bar">{charBar(m.friends, 8, 10)}</span>
+              <span className="hrs">{m.d.slice(5)} · {m.h}h</span>
+            </div>
+          ))}
+          {(cop.data?.moments ?? []).length === 0 && <div className="wire-row"><span className="gm">no shared hours in the window</span></div>}
+        </Note>
+        <Note seed={13} w="33%" dy={18} rot={-0.3} title="Two-Week Movers" hint="2w delta">
+          {gainers.map((g) => (
+            <div key={g.name} className="ladder-row">
+              <span className="nm">{g.name}</span>
+              <span className="hrs" style={{ color: "var(--mint)" }}>+{hoursFmt(Math.abs(g.d_total) * 60)}</span>
+            </div>
+          ))}
+          {losers.map((g) => (
+            <div key={g.name} className="ladder-row">
+              <span className="nm">{g.name}</span>
+              <span className="hrs" style={{ color: "var(--coral)" }}>−{hoursFmt(Math.abs(g.d_total) * 60)}</span>
+            </div>
+          ))}
+        </Note>
+        <Note seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
+          {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
+            <div key={h.appid} className="ladder-row">
+              <span className="nm">{h.name}</span>
+              <span className="bar">{charBar(h.week_hours, Math.max(...(hot.data?.hot_games ?? []).map((x) => x.week_hours), 1), 14)}</span>
+              <span className="hrs">{hoursFmt(h.week_hours * 60)}</span>
+            </div>
+          ))}
+        </Note>
+      </div>
+    </Band>
+  );
+}
+
 /* ── App ── */
 export function SketchApp() {
+  const [pick, setPick] = useState<string | null>(null);
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -249,11 +394,14 @@ export function SketchApp() {
     <>
       <canvas ref={canvasRef} className="stage-canvas" />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} />
-      <TodayBand />
+      <TodayBand onPick={setPick} />
       <WireBand />
       <LadderBand />
+      <WorldBand />
+      <RhythmBand />
       <MyTimeBand />
       <VaultBand />
+      {pick && <FriendDossier steamid={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>
         <span className="rule" />
