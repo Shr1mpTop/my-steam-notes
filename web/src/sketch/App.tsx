@@ -5,6 +5,7 @@ import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, Fr
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, hoursFmt, fmtClock } from "./sketchy";
 import { attachStage } from "./stage";
+import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
 import brandArt from "../deck/ascii-brand.txt?raw";
 
@@ -174,6 +175,24 @@ function WireBand() {
   }, [self.data, fr.data]);
   const top = (pres.data?.today ?? []).slice(0, 6);
   const maxMin = Math.max(...top.map((r) => r.minutes), 1);
+  // fresh transmissions → ink confetti from the wire note (case #046)
+  const lastTs = useRef<string | null>(null);
+  useEffect(() => {
+    const first = events[0];
+    if (!first) return;
+    if (lastTs.current === null) {
+      lastTs.current = first.ts; // first observation: don't celebrate history
+      return;
+    }
+    if (first.ts > lastTs.current) {
+      lastTs.current = first.ts;
+      const band = document.querySelector<HTMLElement>('[data-band="02"]');
+      if (band) {
+        const r = band.getBoundingClientRect();
+        inkBurst(r.left + 70, Math.max(80, Math.min(r.top + 50, window.innerHeight - 140)), 16);
+      }
+    }
+  }, [events]);
 
   return (
     <Band n="02" v="THE WIRE">
@@ -473,6 +492,7 @@ export function SketchApp() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!canvasRef.current) return;
+    attachInkConfetti();
     return attachStage(canvasRef.current, () => [...document.querySelectorAll<HTMLElement>(".band")]);
   }, []);
   return (

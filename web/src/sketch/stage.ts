@@ -111,6 +111,11 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   };
   resize();
   window.addEventListener("resize", resize);
+  // paper drifts with the page scroll — the desk moves under the notes
+  const onScroll = () => {
+    paper.position.y = window.scrollY * 0.4;
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
 
   // rebuild rope tubes when a band's width changes (fonts/layout settle)
   const syncRopes = () => {
