@@ -84,6 +84,7 @@ export default defineConfig({
       input: {
         main: resolve(webDir, 'index.html'),
         app: resolve(webDir, 'app.html'),
+        sketch: resolve(webDir, 'sketch.html'),
       },
       output: {
         manualChunks(id) {

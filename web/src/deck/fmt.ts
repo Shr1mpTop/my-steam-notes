@@ -55,9 +55,8 @@ export function tipLines(s: string): ReactNode {
 /* ---------------- confetti state (rendered by kit <ConfettiLayer/>) ---------------- */
 
 type ConfP = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; life: number; w: number; h: number; color: string };
-const CONF_COLORS = ["#3ddc97", "#7c8cff", "#f5b942", "#58b6ff", "#b38cff", "#ff6b7a"];
+const CONF_COLORS = ["#0a9d55", "#3d55cc", "#a8741a", "#1482b5", "#7d4fd3", "#cc4538"];
 const confParts: ConfP[] = [];
-const confCtxBox: { ctx: CanvasRenderingContext2D | null } = { ctx: null };
 
 /** Throw a handful of rotating paper rects from (x, y) — case #046. */
 export function burstConfetti(x: number, y: number, count = 22): void {
@@ -77,18 +76,11 @@ export function burstConfetti(x: number, y: number, count = 22): void {
   if (confParts.length > 320) confParts.splice(0, confParts.length - 320);
 }
 
-export function confBind(ctx: CanvasRenderingContext2D | null): void {
-  confCtxBox.ctx = ctx;
-}
 export function confPartsAll(): ConfP[] {
   return confParts;
 }
 export function confClear(): void {
   confParts.length = 0;
-  confCtxBox.ctx = null;
-}
-export function confCtxGet(): CanvasRenderingContext2D | null {
-  return confCtxBox.ctx;
 }
 
 /* ---------------- TEXT MODE — phosphor terminal palette (global) ---------------- */

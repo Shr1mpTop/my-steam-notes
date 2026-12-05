@@ -1,0 +1,231 @@
+/* ════════════════════════════════════════════════════════════
+   STEAM·SKETCH — hand-drawn data desk
+   White grid paper · ink notes on linen ropes · three.js stage
+   ════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("/fonts/patrick-hand-400.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Caveat";
+  src: url("/fonts/caveat-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Caveat";
+  src: url("/fonts/caveat-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fdfbf3;
+  --paper-2: #f6f2e4;
+  --desk: #efeadd;
+  --ink: #33322e;
+  --ink-2: #55524a;
+  --ink-3: #8a857a;
+  --ink-4: #b3aea0;
+  --ink-line: rgba(51, 50, 46, 0.6);
+  --rope: #b5a47a;
+  --mint: #0a9d55;
+  --indigo: #3d55cc;
+  --amber: #a8741a;
+  --coral: #cc4538;
+  --ice: #1482b5;
+  --violet: #7d4fd3;
+  --hand: "Patrick Hand", "LXGW WenKai Screen", "Caveat", var(--sans);
+  --head: "Caveat", "LXGW WenKai Screen", cursive;
+  --mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sketch-line: rgba(51, 50, 46, 0.78);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+
+/* the desk: white grid paper (three.js paints the live 3D paper behind) */
+body {
+  min-height: 100dvh;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--hand);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+pre { margin: 0; }
+::selection { background: rgba(61, 85, 204, 0.22); }
+
+/* ── the stage canvas: three.js paper + ropes + shadows ── */
+.stage-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+}
+
+/* ── masthead: giant ascii brand + headline ── */
+.masthead {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 22px;
+  padding: 26px 30px 8px;
+  max-width: 1720px; margin: 0 auto;
+}
+.ascii-brand {
+  margin: 0; flex: none;
+  font-family: var(--mono); font-size: 6.4px; line-height: 1.14;
+  white-space: pre; user-select: none;
+  color: var(--ink);
+  opacity: 0.92;
+}
+.mast-title { display: grid; gap: 2px; min-width: 0; }
+.mast-title .h1 {
+  font-family: var(--head); font-size: 44px; font-weight: 700;
+  line-height: 0.9; letter-spacing: 0.01em; color: var(--ink);
+}
+.mast-title .h2 {
+  font-family: var(--hand); font-size: 15px; color: var(--ink-3);
+}
+.mast-spacer { flex: 1; }
+.mast-meta {
+  flex: none; text-align: right; display: grid; gap: 2px;
+  font-family: var(--hand); font-size: 13px; color: var(--ink-3);
+}
+.mast-meta b { color: var(--ink); font-weight: 400; font-size: 16px; }
+
+/* ── bands: notes hanging from linen ropes ── */
+.band {
+  position: relative; z-index: 2;
+  max-width: 1720px; margin: 0 auto;
+  padding: 26px 30px 30px;
+}
+.band-head {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: var(--head); font-size: 24px; font-weight: 700;
+  color: var(--ink); margin: 0 4px 4px;
+}
+.band-head .count { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
+.band-head .hint { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
+
+/* notes hang in a loose row under their rope — widths are deliberately
+   uneven; hang offsets + sway make it a collage, not a grid */
+.band-row {
+  display: flex; gap: 26px; align-items: flex-start;
+  padding: 0 4px;
+}
+.note {
+  position: relative;
+  padding: 16px 18px 18px;
+  min-width: 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 21px, rgba(51, 50, 46, 0.05) 21px 22px),
+    var(--paper);
+  rotate: var(--rot, 0deg);
+  translate: 0 var(--dy, 0px);
+  box-shadow: 0 1px 2px rgba(30, 28, 20, 0.25), 0 14px 26px rgba(30, 28, 20, 0.28);
+  transition: translate 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.note:hover {
+  translate: 0 calc(var(--dy, 0px) - 5px);
+  box-shadow: 0 2px 3px rgba(30, 28, 20, 0.25), 0 20px 34px rgba(30, 28, 20, 0.36);
+}
+.note.sway { animation: note-sway 5.5s ease-in-out infinite alternate; }
+@keyframes note-sway {
+  from { rotate: calc(var(--rot, 0deg) - 0.35deg); }
+  to { rotate: calc(var(--rot, 0deg) + 0.35deg); }
+}
+.note .rough-frame {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; overflow: visible;
+}
+.note .clip {
+  position: absolute; top: -15px; left: 50%;
+  width: 26px; height: 34px;
+  transform: translateX(-50%) rotate(-2deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+.note .tape {
+  position: absolute; top: -9px; left: -12px;
+  width: 62px; height: 17px;
+  background: rgba(214, 200, 150, 0.45);
+  border-left: 1px dashed rgba(51, 50, 46, 0.3);
+  border-right: 1px dashed rgba(51, 50, 46, 0.3);
+  transform: rotate(-4deg);
+}
+.note-title {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: var(--head); font-size: 24px; font-weight: 700;
+  color: var(--ink); margin-bottom: 10px;
+}
+.note-title small { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
+.note-title .count { margin-left: auto; font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
+
+/* paper notes stay readable while the CRT toggle is off by default */
+.note pre { overflow: hidden; }
+
+/* ── the ascii density matrix ── */
+.density {
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.55;
+  letter-spacing: 0.36em;
+  color: var(--ink);
+  white-space: pre; user-select: none;
+}
+.density b { color: var(--ink); font-weight: 700; }
+.density .row:hover { color: var(--ink); }
+.density .row .name { display: inline-block; width: 0; }
+.density .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* ── leaderboard ── */
+.ladder-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; min-width: 0; }
+.ladder-row .rk { font-family: var(--mono); font-size: 11px; color: var(--ink-3); width: 20px; flex: none; }
+.ladder-row .rk.top { color: var(--amber); font-weight: 700; }
+.ladder-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.ladder-row .bar { font-family: var(--mono); font-size: 10px; letter-spacing: 0; white-space: nowrap; color: var(--ink-2); }
+.ladder-row .hrs { font-family: var(--mono); font-size: 12px; color: var(--ink); flex: none; }
+.ladder-row.me { background: rgba(61, 85, 204, 0.08); margin: 0 -8px; padding: 3px 8px; border-radius: 4px; }
+.ladder-row.me .nm { color: var(--indigo); font-weight: 400; }
+
+/* ── wire / telegraph ── */
+.wire-row {
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 3px 0; border-bottom: 1px dashed rgba(51, 50, 46, 0.18);
+  font-size: 14px; min-width: 0;
+}
+.wire-row .tm { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
+.wire-row .who { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wire-row .who.me { color: var(--indigo); }
+.wire-row .gm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mint); font-family: var(--mono); font-size: 12.5px; }
+
+/* ── char bars ── */
+.char-bar { font-family: var(--mono); letter-spacing: 0; }
+
+/* ── hero figures ── */
+.hero { display: grid; gap: 0; }
+.hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--ink); }
+.hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
+.hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
+
+/* ── three.js stage canvas sits behind the notes ── */
+.stage-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.masthead, .band { position: relative; z-index: 2; }
+
+/* ── footer wire ── */
+.wire-footer {
+  max-width: 1720px; margin: 0 auto; padding: 6px 30px 34px;
+  font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
+  display: flex; gap: 8px; align-items: baseline;
+}
+.wire-footer .rule { flex: 1; height: 1px; background: rgba(51, 50, 46, 0.25); }
+
+@media (max-width: 900px) {
+  .masthead { flex-wrap: wrap; gap: 10px; }
+  .ascii-brand { font-size: 4.6px; }
+  .band-row { flex-direction: column; }
+  .band-row > .note { width: 100%; }
+}

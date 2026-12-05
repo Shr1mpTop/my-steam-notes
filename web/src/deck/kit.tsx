@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip, subscribeTxt, getTextMode, confBind, confPartsAll, confClear } from "./fmt";
+import { fmt, showTip, hideTip, tipLines, subscribeTip, getTip, subscribeTxt, getTextMode, confPartsAll, confClear } from "./fmt";
 
 /* ------------------------------------------------------------------ *
  * STEAM·DECK primitives — zero-dependency, SVG micro-charts, tuned for
@@ -634,7 +634,6 @@ export function ConfettiLayer(): ReactNode {
       cv.remove();
       return;
     }
-    confBind(ctx);
     let w = 0;
     let h = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
