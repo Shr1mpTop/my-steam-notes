@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "./api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
@@ -561,6 +561,45 @@ function ShelfBand() {
   );
 }
 
+/* ── band 09: common ground — shared games + night owls ── */
+function CommonBand() {
+  const sh = usePoll<SharedResp>("/api/shared", 600000, 3);
+  const nowl = usePoll<NightOwlsResp>("/api/night-owls", 600000, 3);
+  const shared = (sh.data?.shared_games ?? []).slice(0, 8);
+  const maxSh = Math.max(...shared.map((s) => s.my_hours + s.friend_hours_total), 1);
+  const owls = (nowl.data?.night_owls ?? []).slice(0, 6);
+  const maxN = Math.max(...owls.map((o) => o.night_hours), 1);
+  return (
+    <Band n="09" v="COMMON GROUND">
+      <div className="band-row">
+        <Note seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
+          {shared.map((s) => {
+            const friendTop = [...s.friends].sort((a, b) => b.hours - a.hours)[0];
+            return (
+              <div key={s.appid} className="ladder-row" title={`${s.name} · me ${hoursFmt(s.my_hours * 60)} · ${s.friend_count} friends ${hoursFmt(s.friend_hours_total * 60)} · top ${friendTop?.name ?? "—"}`}>
+                <span className="nm">{s.name}</span>
+                <span className="bar">{charBar(s.my_hours + s.friend_hours_total, maxSh, 22)}</span>
+                <span className="hrs">{hoursFmt((s.my_hours + s.friend_hours_total) * 60)}</span>
+              </div>
+            );
+          })}
+          {shared.length === 0 && <div className="wire-row"><span className="gm">no shared titles recorded</span></div>}
+        </Note>
+        <Note seed={16} w="38%" dy={20} rot={0.3} title="Night Owls" hint="00–06 hours · lifetime" count={`${nowl.data?.count ?? 0}`}>
+          {owls.map((o) => (
+            <div key={o.name} className="ladder-row">
+              <span className="nm">{o.name}</span>
+              <span className="bar">{charBar(o.night_hours, maxN, 18)}</span>
+              <span className="hrs">{hoursFmt(o.night_hours * 60)}</span>
+            </div>
+          ))}
+          {owls.length === 0 && <div className="wire-row"><span className="gm">nobody up past midnight… yet</span></div>}
+        </Note>
+      </div>
+    </Band>
+  );
+}
+
 /* ── App ── */
 function useTxtMode(): boolean {
   return useSyncExternalStore(subscribeTxt, getTextMode, () => false);
@@ -636,6 +675,7 @@ export function SketchApp() {
       <WorldBand />
       <RhythmBand />
       <ShelfBand />
+      <CommonBand />
       {pick && <FriendDossier pick={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>
