@@ -318,14 +318,28 @@ function WireBand() {
           {events.length === 0 && <div className="wire-row"><span className="gm">no transmissions yet — the wire is quiet</span></div>}
         </Note>
         <Note seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
-          {top.map((r, i) => (
-            <div key={r.name} className="ladder-row">
-              <span className="rk">{i + 1}</span>
-              <span className="nm">{r.name}</span>
-              <span className="bar">{charBar(r.minutes, maxMin, 14)}</span>
-              <span className="hrs">{hoursFmt(r.minutes)}</span>
-            </div>
-          ))}
+          {top.map((r, i) => {
+            const lines = [r.name, `${hoursFmt(r.minutes)} online today · rank ${i + 1}`];
+            return (
+              <div
+                key={r.name}
+                className="ladder-row"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                  else flashTip(e.clientX, e.clientY, lines);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="rk">{i + 1}</span>
+                <span className="nm">{r.name}</span>
+                <span className="bar">{charBar(r.minutes, maxMin, 14)}</span>
+                <span className="hrs">{hoursFmt(r.minutes)}</span>
+              </div>
+            );
+          })}
           {top.length === 0 && <div className="wire-row"><span className="gm">nobody recorded yet today</span></div>}
         </Note>
       </div>
@@ -602,13 +616,27 @@ function WorldBand() {
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
         </Note>
         <Note seed={9} w="30%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock %" count={`${rare.data?.rare?.length ?? 0}`}>
-          {(rare.data?.rare ?? []).slice(0, 5).map((r) => (
-            <div key={r.apiname} className="ladder-row">
-              <span className="nm">{r.label ?? r.apiname}</span>
-              <span className="bar">{charBar(100 - r.pct, 100, 12)}</span>
-              <span className="hrs">{r.pct}%</span>
-            </div>
-          ))}
+          {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
+            const lines = [r.label ?? r.apiname, `${r.game} · ${r.pct}% of all players unlocked it${typeof r.days_ago === "number" ? ` · ${r.days_ago}d ago` : ""}`];
+            return (
+              <div
+                key={r.apiname}
+                className="ladder-row"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                  else flashTip(e.clientX, e.clientY, lines);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="nm">{r.label ?? r.apiname}</span>
+                <span className="bar">{charBar(100 - r.pct, 100, 12)}</span>
+                <span className="hrs">{r.pct}%</span>
+              </div>
+            );
+          })}
           {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">nothing rare yet</span></div>}
         </Note>
         <Note seed={10} w="26%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
