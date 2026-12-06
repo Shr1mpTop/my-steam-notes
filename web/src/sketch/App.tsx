@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { usePoll, dashboardPath } from "../app/api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "../app/api";
+import { usePoll, dashboardPath } from "./api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
@@ -9,7 +9,7 @@ import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { attachStage } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
-import brandArt from "../deck/ascii-brand.txt?raw";
+import brandArt from "./ascii-brand.txt?raw";
 
 /* ── masthead: ascii brand + title + live meta ── */
 function Masthead({ friends, playing }: { friends: FriendRow[] | null; playing: number }) {
@@ -178,12 +178,15 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 const lv = levelOf(v, T);
                 return lv === 0 ? "·" : lv === 1 ? "░" : lv === 2 ? "▒" : lv === 3 ? "▓" : "█";
               }).join("");
+              // per-hour breakdown for the native title: what + how long
+              const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
+              const detail = played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`).join("\n");
               return (
                 <div
                   key={f.steamid}
                   className="row"
                   style={{ cursor: "pointer" }}
-                  title={`${f.name} · ${hoursFmt(f.total)} today · click for the dossier`}
+                  title={`${f.name} · ${hoursFmt(f.total)} today${played.length ? `\n${detail}` : ""}\nclick for the dossier`}
                   onClick={() => onPick({ steamid: f.steamid, name: f.name, hours: f.hours, total: f.total })}
                 >
                   <span style={{ ...rowName, color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
@@ -279,7 +282,11 @@ function LadderBand() {
           {rows.map((r, i) => {
             const hrs = l.data?.leaderboard_2weeks ? r.two_week_hours : r.hours;
             return (
-              <div key={r.name} className={`ladder-row${r.is_self ? " me" : ""}`}>
+              <div
+                key={r.name}
+                className={`ladder-row${r.is_self ? " me" : ""}`}
+                title={`${r.name} · rank ${String(i + 1).padStart(2, "0")} · ${hoursFmt(hrs * 60)} · ${l.data?.leaderboard_2weeks ? "2 weeks" : "lifetime"}`}
+              >
                 <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
                 <span className="nm">{r.name}</span>
                 <span className="bar">{charBar(hrs, max, 24)}</span>
@@ -413,13 +420,20 @@ function WorldBand() {
   return (
     <Band n="06" v="THE WORLD">
       <div className="band-row">
-        <Note seed={8} w="40%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes" count={`${news.data?.news?.length ?? 0}`}>
+        <Note seed={8} w="40%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
           {(news.data?.news ?? []).slice(0, 6).map((n) => (
-            <div key={`${n.appid}-${n.title}`} className="wire-row">
+            <a
+              key={`${n.appid}-${n.title}`}
+              className="wire-row"
+              href={n.url}
+              target="_blank"
+              rel="noreferrer"
+              title={`${n.game_name} · ${new Date(n.date * 1000).toLocaleDateString("zh-CN", { timeZone: "Asia/Singapore" })}`}
+            >
               <span className="tm">{n.update_type}</span>
               <span className="who">{n.game_name}</span>
               <span className="gm">{n.title}</span>
-            </div>
+            </a>
           ))}
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
         </Note>
