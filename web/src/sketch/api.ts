@@ -500,7 +500,16 @@ async function fetchApi(path: string): Promise<unknown> {
 function getEntry(path: string): Entry {
   let e = entries.get(path);
   if (!e) {
-    e = { state: { data: null, error: null, updatedAt: 0, fetching: false }, timer: null, subs: new Set(), inflight: null, idleSince: null };
+    // hydrate from the offline snapshot: the page opens with the last
+    // known good data (its own updatedAt marks it as recent-or-stale)
+    const snap = loadSnapshot(path);
+    e = {
+      state: { data: snap?.data ?? null, error: null, updatedAt: snap?.updatedAt ?? 0, fetching: false },
+      timer: null,
+      subs: new Set(),
+      inflight: null,
+      idleSince: null,
+    };
     entries.set(path, e);
   }
   return e;
@@ -540,6 +549,31 @@ function done(): void {
   }
 }
 
+/* offline snapshots: the last good payload per path persists in
+ * localStorage so a fresh load renders real data instantly — even when
+ * the phone API is asleep — and stale views keep their own timestamps */
+const snapKey = (path: string) => `sketch.data:${path}`;
+
+function loadSnapshot(path: string): { data: unknown; updatedAt: number } | null {
+  try {
+    const raw = localStorage.getItem(snapKey(path));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { ts?: number; data?: unknown };
+    if (!parsed || parsed.data === undefined || parsed.data === null) return null;
+    return { data: parsed.data, updatedAt: typeof parsed.ts === "number" ? parsed.ts : 0 };
+  } catch {
+    return null;
+  }
+}
+
+function saveSnapshot(path: string, data: unknown): void {
+  try {
+    localStorage.setItem(snapKey(path), JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    /* quota / private mode — snapshots are best-effort */
+  }
+}
+
 function runFetch(e: Entry, path: string, prio = 0): Promise<void> {
   if (e.inflight) return e.inflight;
   e.state = { ...e.state, fetching: true };
@@ -549,6 +583,7 @@ function runFetch(e: Entry, path: string, prio = 0): Promise<void> {
       fetchApi(path)
         .then((data) => {
           e.state = { data, error: null, updatedAt: Date.now(), fetching: false };
+          saveSnapshot(path, data);
         })
         .catch((err) => {
           e.state = { ...e.state, error: err instanceof Error ? err.message : String(err), fetching: false };
