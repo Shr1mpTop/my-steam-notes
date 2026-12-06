@@ -391,7 +391,7 @@ function LadderBand() {
                 <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
                 <span className="nm">{r.name || "(未命名)"}</span>
                 <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
-                <span className="hrs">{hoursFmt(hrs * 60)}</span>
+                <span className={`hrs${hrs < 60 ? " weak" : ""}`}>{hoursFmt(hrs * 60)}</span>
               </div>
             );
           })}
