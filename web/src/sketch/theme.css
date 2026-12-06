@@ -222,8 +222,20 @@ pre { margin: 0; }
 
 /* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
    sketch page to green-on-black; ropes/notes stay sketchy. ── */
+html.txt-mode {
+  /* flip the TOKENS — every var(--ink*) consumer goes phosphor at once */
+  --mint: #3fff7f;
+  --txt-hi: #c0ffce;
+  --txt-2: #5cf09c;
+  --txt-3: #2fa763;
+  --ink: #5cf09c;
+  --ink-2: #45d483;
+  --ink-3: #2f9d63;
+  --ink-4: #27804f;
+  --paper: #000;
+  --ink-line: rgba(63, 255, 127, 0.5);
+}
 html.txt-mode body { background: #000; }
-html.txt-mode .stage-canvas { display: none; }
 html.txt-mode .ascii-brand { color: var(--mint); opacity: 0.9; filter: drop-shadow(0 0 10px rgba(63, 255, 127, 0.35)); }
 html.txt-mode .mast-title .h1 { color: var(--txt-hi); }
 html.txt-mode .mast-title .h2 { color: var(--txt-3); }

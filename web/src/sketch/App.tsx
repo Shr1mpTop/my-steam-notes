@@ -6,7 +6,7 @@ import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
-import { attachStage } from "./stage";
+import { attachStage, setStageTxtMode } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
 import brandArt from "./ascii-brand.txt?raw";
@@ -580,6 +580,7 @@ export function SketchApp() {
   const txt = useTxtMode();
   useEffect(() => {
     document.documentElement.classList.toggle("txt-mode", txt);
+    setStageTxtMode(txt);
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;

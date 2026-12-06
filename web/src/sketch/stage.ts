@@ -39,6 +39,18 @@ function paperTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/* ────────────────────────────────────────────────────────────
+ * attachStage(canvas, anchors) — orthographic paper desk:
+ * grid-paper plane, per-band linen ropes with shadows, drifting
+ * pencil dust, pointer parallax, scroll-linked paper drift.
+ * ──────────────────────────────────────────────────────────── */
+let stageTint: ((on: boolean) => void) | null = null;
+
+/** flip the whole three.js desk between paper and phosphor (TEXT MODE) */
+export function setStageTxtMode(on: boolean): void {
+  stageTint?.(on);
+}
+
 export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElement[]): () => void {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return () => undefined;
 
@@ -56,8 +68,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   const paper = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.MeshBasicMaterial({ map: paperTexture() }),
-  );
-  paper.position.z = -60;
+  );  paper.position.z = -60;
   paper.scale.set(100, 100, 1);
   scene.add(paper);
 
@@ -94,8 +105,18 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
     dustPos[i * 3 + 2] = -40 + Math.random() * 30;
   }
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: "#8d8672", size: 5, transparent: true, opacity: 0.4, sizeAttenuation: false }));
+  const DUST_MAT = new THREE.PointsMaterial({ color: "#8d8672", size: 5, transparent: true, opacity: 0.4, sizeAttenuation: false });
+  const dust = new THREE.Points(dustGeo, DUST_MAT);
   scene.add(dust);
+
+  // TEXT MODE: tint the whole desk phosphor-green instead of hiding it
+  const applyTxt = (on: boolean) => {
+    (paper.material as THREE.MeshBasicMaterial).color.set(on ? 0x24413a : 0xffffff);
+    ROPE_MAT.color.set(on ? 0x2f7d52 : 0x8d7d54);
+    DUST_MAT.color.set(on ? 0x49e88a : 0x8d8672);
+    DUST_MAT.opacity = on ? 0.55 : 0.4;
+  };
+  stageTint = applyTxt;
 
   const resize = () => {
     const w = window.innerWidth;
