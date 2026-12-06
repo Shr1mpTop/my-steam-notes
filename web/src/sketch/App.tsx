@@ -201,13 +201,16 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
             )}
             {shown.map((f) => {
               // per-hour breakdown for the ink tip: what + how long
+              const isMe = f.name === "ME";
               const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
-              const lines = [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
+              const lines = isMe
+                ? [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "that's you"]
+                : [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
               return (
                 <div
                   key={f.steamid}
                   className="heat-row"
-                  style={{ cursor: "pointer" }}
+                  style={{ cursor: isMe ? "default" : "pointer" }}
                   onPointerMove={(e) => {
                     if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                   }}
@@ -216,7 +219,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     else flashTip(e.clientX, e.clientY, lines);
                   }}
                   onPointerLeave={() => hideTip()}
-                  onClick={() => { hideTip(); onPick({
+                  onClick={() => { hideTip(); if (!isMe) onPick({
                     steamid: f.steamid,
                     name: f.name,
                     hours: f.hours,
@@ -224,7 +227,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
                   }); }}
                 >
-                  <span className="hn" style={{ color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
+                  <span className="hn" style={{ color: isMe ? "var(--mint)" : f.total > 0 ? "var(--ink)" : "var(--ink-3)", fontWeight: isMe ? 700 : 400 }}>{f.name}</span>
                   <span className="heat-cells">
                     {f.hours.map((v, h) => (
                       <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />

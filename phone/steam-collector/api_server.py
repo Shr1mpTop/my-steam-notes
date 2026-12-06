@@ -270,27 +270,53 @@ def friend_hourly_matrix(day=None):
             )
         where_game = (where + " AND " if where else "WHERE ") + \
             "fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != ''"
+        # ME: own status_polls join the matrix so the desk shows my row too.
+        # status_polls has no steamid/name columns — the row key is the
+        # literal 'me' and the display name is 'ME'.
+        where_sp, args_sp = where.replace("fp.", "sp."), list(args)
         rows = q(f"""
-            SELECT fp.steamid,
-                   COALESCE(c.personaname, fr.personaname, fp.steamid) AS name,
-                   COALESCE(c.avatarfull, fr.avatarfull, '') AS avatar,
-                   CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
-                   SUM(CASE WHEN fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != '' THEN 1 ELSE 0 END) AS playing
-            FROM friend_status_polls fp
-            LEFT JOIN friends_current c ON c.steamid = fp.steamid
-            LEFT JOIN steam_friends fr ON fr.steamid = fp.steamid
-            {where}
-            GROUP BY fp.steamid, h
-        """, args)
+            SELECT steamid, name, avatar, h, playing, me FROM (
+                SELECT fp.steamid,
+                       COALESCE(c.personaname, fr.personaname, fp.steamid) AS name,
+                       COALESCE(c.avatarfull, fr.avatarfull, '') AS avatar,
+                       CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
+                       SUM(CASE WHEN fp.gameextrainfo IS NOT NULL AND fp.gameextrainfo != '' THEN 1 ELSE 0 END) AS playing,
+                       0 AS me
+                FROM friend_status_polls fp
+                LEFT JOIN friends_current c ON c.steamid = fp.steamid
+                LEFT JOIN steam_friends fr ON fr.steamid = fp.steamid
+                {where}
+                GROUP BY fp.steamid, h
+                UNION ALL
+                SELECT 'me',
+                       'ME',
+                       '',
+                       CAST(strftime('%H', sp.timestamp, '+8 hours') AS INTEGER) AS h,
+                       SUM(CASE WHEN sp.gameextrainfo IS NOT NULL AND sp.gameextrainfo != '' THEN 1 ELSE 0 END) AS playing,
+                       1 AS me
+                FROM status_polls sp
+                {where_sp}
+                GROUP BY h
+            ) ORDER BY me DESC, playing DESC
+        """, args + args_sp)
         # per (friend, hour, game) breakdown, best game first
+        where_game_sp = (where_sp + " AND " if where_sp else "WHERE ") + \
+            "sp.gameextrainfo IS NOT NULL AND sp.gameextrainfo != ''"
         gdet = q(f"""
-            SELECT fp.steamid, CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
-                   fp.gameextrainfo AS game, COUNT(*) AS n
-            FROM friend_status_polls fp
-            {where_game}
-            GROUP BY fp.steamid, h, game
-            ORDER BY fp.steamid, h, n DESC
-        """, args)
+            SELECT steamid, h, game, n FROM (
+                SELECT fp.steamid AS steamid, CAST(strftime('%H', fp.timestamp, '+8 hours') AS INTEGER) AS h,
+                       fp.gameextrainfo AS game, COUNT(*) AS n
+                FROM friend_status_polls fp
+                {where_game}
+                GROUP BY fp.steamid, h, game
+                UNION ALL
+                SELECT 'me', CAST(strftime('%H', sp.timestamp, '+8 hours') AS INTEGER) AS h,
+                       sp.gameextrainfo AS game, COUNT(*) AS n
+                FROM status_polls sp
+                {where_game_sp}
+                GROUP BY h, game
+            ) ORDER BY steamid, h, n DESC
+        """, args + args_sp)
         games: dict[tuple, list] = {}
         for t in gdet:
             lst = games.setdefault((t["steamid"], t["h"]), [])
