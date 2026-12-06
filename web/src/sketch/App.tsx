@@ -181,7 +181,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   }, [all.data]);
 
   return (
-    <Band n="01" v="TODAY · WHO IS PLAYING">
+    <Band n="01" v={view === "today" ? "TODAY · WHO IS PLAYING" : "THE WEEK · WHO IS PLAYING"}>
       <div className="band-row">
         <MeNote dash={dash} />
         <Note seed={1} w="63%" dy={0} rot={-0.35} title="Density Matrix" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"} count={`${players} playing`}>
@@ -192,10 +192,12 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
           <pre className="hour-ruler" aria-hidden="true">
             {Array.from({ length: 24 }, (_, h) => (h % 6 === 0 ? String(h).padStart(2, "0") : "··")).join("")}
           </pre>
-          <pre className="density ref-row" title="typical hour shape · whole-window Σ across friends">
-            {"Σ7d "}
-            {refRow}
-          </pre>
+          {view === "today" && refRow && (
+            <pre className="density ref-row" title="typical hour shape · whole-window Σ across friends">
+              {"Σ7d "}
+              {refRow}
+            </pre>
+          )}
           <div className="density">
             {friends.map((f) => {
               const chars = f.hours.map((v) => {
