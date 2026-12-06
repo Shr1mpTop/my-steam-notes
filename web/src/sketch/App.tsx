@@ -724,7 +724,16 @@ function RhythmBand() {
               <span className="hrs">{m.d.slice(5)} · {m.h}h</span>
             </div>
           ))}
-          {(cop.data?.moments ?? []).length === 0 && <div className="wire-row"><span className="gm">no shared hours in the window</span></div>}
+          {(cop.data?.moments ?? []).length === 0 && (
+            <div className="empty-doodle">
+              <svg viewBox="0 0 140 44" aria-hidden="true">
+                <path d="M8 32 Q 30 6, 56 26 T 104 18 T 132 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="7 5" />
+                <circle cx="56" cy="26" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <circle cx="104" cy="18" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+              <span className="gm">no shared hours in the window — the lines never crossed</span>
+            </div>
+          )}
         </Note>
         <Note seed={13} w="33%" dy={18} rot={-0.3} title="Two-Week Movers" hint="2w delta">
           {gainers.map((g) => (
