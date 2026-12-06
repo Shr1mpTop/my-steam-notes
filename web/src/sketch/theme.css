@@ -372,6 +372,30 @@ html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
 @media (max-width: 900px) {
   .masthead { flex-wrap: wrap; gap: 10px; }
   .ascii-brand { font-size: 4.6px; }
-  .band-row { flex-direction: column; }
-  .band-row > .note { width: 100%; }
+  .band-row { flex-direction: column; gap: 18px; }
+  /* inline width props win over plain CSS — !important required here */
+  .band-row > .note { width: 100% !important; }
+  .band-head { flex-wrap: wrap; font-size: 21px; }
+  .note-title { flex-wrap: wrap; font-size: 24px; }
+  .note-title small { flex-basis: 100%; }
+  .note-title .count { margin-left: 0; }
+  .hero .n { font-size: 46px; }
+  .shelf-row { gap: 14px 10px; }
+  .cover-note { width: calc(50% - 5px); }
+}
+
+@media (max-width: 480px) {
+  /* shrink the char grid so 24 cells + name fit a phone column */
+  .density, .hour-ruler, .density.ref-row {
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+  }
+  .density .row > span:first-child { min-width: 96px !important; }
+  .ascii-brand { font-size: 3.6px; }
+  .mast-title .h1 { font-size: 34px; }
+  .note { padding: 13px 13px 15px; }
+  .band { padding: 20px 14px 22px; }
+  .hero .n { font-size: 40px; }
+  .cover-note { width: 100%; }
+  .dossier { width: 94vw; padding: 14px 14px 16px; }
 }
