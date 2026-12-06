@@ -21,6 +21,13 @@ export default defineConfig({
       input: {
         sketch: resolve(webDir, 'index.html'),
       },
+      output: {
+        // three.js rarely changes — split it out so app iterations keep
+        // a small, cache-friendly main chunk
+        advancedChunks: {
+          groups: [{ name: 'three-vendor', test: /[\\/]node_modules[\\/]three[\\/]/ }],
+        },
+      },
     },
   },
 })
