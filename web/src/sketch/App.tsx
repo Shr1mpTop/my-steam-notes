@@ -118,7 +118,7 @@ function useAscii(src: string | undefined, cols = 26, rows = 13): string {
 }
 
 /* ── band 01: today's density matrix ── */
-export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number }
+export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; allHours?: number[] }
 
 /* ── band 01: front page — self portrait note + density matrix ── */
 function MeNote({ dash }: { dash: DashboardData | null }) {
@@ -193,7 +193,13 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                   className="row"
                   style={{ cursor: "pointer" }}
                   title={`${f.name} · ${hoursFmt(f.total)} today${played.length ? `\n${detail}` : ""}\nclick for the dossier`}
-                  onClick={() => onPick({ steamid: f.steamid, name: f.name, hours: f.hours, total: f.total })}
+                  onClick={() => onPick({
+                    steamid: f.steamid,
+                    name: f.name,
+                    hours: f.hours,
+                    total: f.total,
+                    allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
+                  })}
                 >
                   <span style={{ ...rowName, color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
                   <span style={{ color: "var(--ink)" }}>{chars}</span>
@@ -372,9 +378,11 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   const games = (d.data?.games ?? []).slice(0, 8);
   const maxH = Math.max(...games.map((g) => g.hours), 1);
   const portrait = useAscii(live?.avatarfull, 26, 13);
-  // today's own density row, scaled up: the friend's day as block chars
+  // today vs 7-day density rows, each self-quartiled: "today vs usual"
   const T = useMemo(() => quartiles(pick.hours.filter((v) => v > 0)), [pick.hours]);
-  const row = pick.hours.map((v) => (v <= 0 ? "·" : v <= T[0] ? "░" : v <= T[1] ? "▒" : v <= T[2] ? "▓" : "█")).join("");
+  const row = densityRow(pick.hours, T);
+  const T7 = useMemo(() => quartiles((pick.allHours ?? []).filter((v) => v > 0)), [pick.allHours]);
+  const row7 = pick.allHours ? densityRow(pick.allHours, T7) : "";
   return (
     <div className="mask" onClick={onClose} role="presentation">
       <div className="dossier" onClick={(e) => e.stopPropagation()}>
@@ -401,8 +409,17 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
               <pre className="ascii-mini">{portrait}</pre>
             </>
           )}
-          <div className="dossier-sec">today · density row</div>
-          <pre className="ascii-mini">{row}</pre>
+          <div className="dossier-sec">today vs 7-day rhythm</div>
+          <pre className="ascii-mini" title="today · self-quartiled">
+            {"今 "}
+            {row}
+          </pre>
+          {row7 && (
+            <pre className="ascii-mini" title="whole retained window · self-quartiled">
+              {"周 "}
+              {row7}
+            </pre>
+          )}
           <div className="dossier-sec">top games · lifetime</div>
           {games.map((g) => (
             <div key={g.appid} className="ladder-row">
