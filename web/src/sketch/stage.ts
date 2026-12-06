@@ -82,8 +82,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   scene.add(key);
 
   // linen ropes: one tube per band anchor, rebuilt when its rect changes
-  type Rope = { el: HTMLElement; mesh: THREE.Mesh; lastW: number; lastTop: number };
-  const ropes: Rope[] = [];
+  // (rope handles live further down, next to syncRopes)
   const ROPE_MAT = new THREE.MeshStandardMaterial({ color: "#8d7d54", roughness: 0.85 });
   const ropeGeoFor = (w: number, sag: number): THREE.TubeGeometry => {
     const pts: THREE.Vector3[] = [];
@@ -141,6 +140,8 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   window.addEventListener("scroll", onScroll, { passive: true });
 
   // rebuild rope tubes when a band's width changes (fonts/layout settle)
+  type Rope = { el: HTMLElement; mesh: THREE.Mesh; lastW: number; lastTop: number; baseX: number; baseY: number };
+  const ropes: Rope[] = [];
   const syncRopes = () => {
     const els = anchors();
     for (const el of els) {
@@ -150,7 +151,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
         const mesh = new THREE.Mesh(ropeGeoFor(rect.width, 10), ROPE_MAT);
         mesh.castShadow = true;
         scene.add(mesh);
-        rope = { el, mesh, lastW: rect.width, lastTop: rect.top };
+        rope = { el, mesh, lastW: rect.width, lastTop: rect.top, baseX: 0, baseY: 0 };
         ropes.push(rope);
       }
       if (Math.abs(rope.lastW - rect.width) > 2) {
@@ -158,7 +159,9 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
         rope.mesh.geometry = ropeGeoFor(rect.width, 10);
         rope.lastW = rect.width;
       }
-      rope.mesh.position.set(rect.left + rect.width / 2 - window.innerWidth / 2, window.innerHeight / 2 - rect.top, -4);
+      rope.baseX = rect.left + rect.width / 2 - window.innerWidth / 2;
+      rope.baseY = window.innerHeight / 2 - rect.top;
+      rope.mesh.position.set(rope.baseX, rope.baseY, -4);
     }
     for (let i = ropes.length - 1; i >= 0; i--) {
       if (!els.includes(ropes[i].el)) {
@@ -171,16 +174,23 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
 
   let raf = 0;
   let lastSync = 0;
+  let scrollDirty = true;
+  const onScrollSync = () => { scrollDirty = true; };
+  window.addEventListener("scroll", onScrollSync, { passive: true });
   const tick = (t: number) => {
     raf = requestAnimationFrame(tick);
-    if (t - lastSync > 900) {
+    // ropes must track layout and scroll immediately — a stale rope reads
+    // as "floating wire embedded in the page"
+    if (scrollDirty || t - lastSync > 900) {
+      scrollDirty = false;
       lastSync = t;
       syncRopes();
     }
-    // gentle rope sway (position, not geometry)
+    // gentle rope sway AROUND the synced base position (never overwrite it)
     for (let i = 0; i < ropes.length; i++) {
-      ropes[i].mesh.position.x = Math.sin(t / 2100 + i * 1.3) * 6;
-      ropes[i].mesh.position.y = Math.cos(t / 2600 + i) * 3;
+      const r = ropes[i];
+      r.mesh.position.x = r.baseX + Math.sin(t / 2100 + i * 1.3) * 6;
+      r.mesh.position.y = r.baseY + Math.cos(t / 2600 + i) * 3;
     }
     dust.rotation.z = t / 90000;
     renderer.render(scene, camera);
