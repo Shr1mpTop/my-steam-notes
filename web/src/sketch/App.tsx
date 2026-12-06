@@ -304,17 +304,27 @@ function WireBand() {
     <Band n="02" v="THE WIRE">
       <div className="band-row">
         <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · 30s wire">
-          {events.map((e, i) => (
-            <div
-              key={`${e.ts}-${e.who}`}
-              className="wire-row"
-              style={{ animation: `wire-in 0.35s var(--ease) backwards`, animationDelay: `${Math.min(i, 10) * 55}ms` }}
-            >
-              <span className="tm">{fmtClock(e.ts)}</span>
-              <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
-              <span className="gm">▸ {e.game}</span>
-            </div>
-          ))}
+          {events.map((e, i) => {
+            const lines = [`${e.who} ▸ ${e.game}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
+            return (
+              <div
+                key={`${e.ts}-${e.who}`}
+                className="wire-row"
+                style={{ animation: `wire-in 0.35s var(--ease) backwards`, animationDelay: `${Math.min(i, 10) * 55}ms` }}
+                onPointerEnter={(ev) => {
+                  if (ev.pointerType === "mouse") showTip(ev.clientX, ev.clientY, lines);
+                }}
+                onPointerMove={(ev) => {
+                  if (ev.pointerType === "mouse") moveTip(ev.clientX, ev.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="tm">{fmtClock(e.ts)}</span>
+                <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
+                <span className="gm">▸ {e.game}</span>
+              </div>
+            );
+          })}
           {events.length === 0 && <div className="wire-row"><span className="gm">no transmissions yet — the wire is quiet</span></div>}
         </Note>
         <Note seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
@@ -576,13 +586,31 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
             </pre>
           )}
           <div className="dossier-sec">top games · lifetime</div>
-          {games.map((g) => (
-            <div key={g.appid} className="ladder-row">
-              <span className="nm">{g.name}</span>
-              <span className="bar">{charBar(g.hours, maxH, 16)}</span>
-              <span className="hrs">{hoursFmt(g.hours * 60)}</span>
-            </div>
-          ))}
+          {games.map((g) => {
+            const lines = [
+              g.name,
+              `them ${hoursFmt(g.hours * 60)}`,
+              g.my_hours != null && g.my_hours > 0 ? `me ${hoursFmt(g.my_hours * 60)} · shared` : "not on my shelf",
+            ];
+            return (
+              <div
+                key={g.appid}
+                className="ladder-row"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                  else flashTip(e.clientX, e.clientY, lines);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="nm">{g.name}</span>
+                <span className="bar">{charBar(g.hours, maxH, 16)}</span>
+                <span className="hrs">{hoursFmt(g.hours * 60)}</span>
+              </div>
+            );
+          })}
           {games.length === 0 && <div className="wire-row"><span className="gm">no games recorded on record</span></div>}
         </div>
       </div>
