@@ -558,7 +558,32 @@ export function SketchApp() {
   useEffect(() => {
     if (!canvasRef.current) return;
     attachInkConfetti();
-    return attachStage(canvasRef.current, () => [...document.querySelectorAll<HTMLElement>(".band")]);
+    const stageClean = attachStage(canvasRef.current, () => [...document.querySelectorAll<HTMLElement>(".band")]);
+    // scrollytelling reveal + live beacon, with a guaranteed-visible safety:
+    // if IO never fires (headless, print, odd embeds) everything reveals
+    const all = [...document.querySelectorAll<HTMLElement>(".band")];
+    if (!("IntersectionObserver" in window)) {
+      all.forEach((b) => b.classList.add("vis"));
+      return stageClean;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("vis");
+            io.unobserve(en.target);
+          }
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.04 },
+    );
+    all.forEach((b) => io.observe(b));
+    const safety = window.setTimeout(() => all.forEach((b) => b.classList.add("vis")), 1600);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(safety);
+      stageClean();
+    };
   }, []);
   return (
     <>
