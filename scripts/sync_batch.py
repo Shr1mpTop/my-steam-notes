@@ -16,6 +16,10 @@ than --stale-hours; fresh successes are skipped, which keeps reruns idempotent.
 A finished batch is rotated: the next run gets a new batch id and carries the
 still-fresh results over. Each run also writes an immutable final report (with
 the failure manifest) to <state-dir>/reports/<scope>.<batch_id>.run<N>.json.
+Items that keep failing across runs are parked once their cumulative attempts
+reach --park-after-attempts: they stop being refetched and stop failing the
+exit code, stay visible via summary().parked and ::warning:: lines, and --all
+reprocesses them.
 
 HTTP responses are validated (status code + minimal dotted-path JSON schema):
     validate_payload(data, schema)  -> ("ok"|"empty"|"invalid", error)
@@ -52,6 +56,7 @@ DEFAULT_STATE_DIR = os.path.join("data", "sync_batch")
 #: results (idempotent), the next daily run finds them stale and refreshes.
 DEFAULT_STALE_HOURS = 20.0
 DEFAULT_MAX_ATTEMPTS = 3
+DEFAULT_PARK_AFTER_ATTEMPTS = 8
 BACKOFF_BASE_SECONDS = 2.0
 BACKOFF_CAP_SECONDS = 30.0
 
@@ -203,11 +208,13 @@ class SyncBatch:
 
     def __init__(self, scope, state_dir=DEFAULT_STATE_DIR,
                  stale_hours=DEFAULT_STALE_HOURS, max_attempts=DEFAULT_MAX_ATTEMPTS,
-                 force_all=False, persist=True, sleep_fn=None):
+                 force_all=False, persist=True, sleep_fn=None,
+                 park_after_attempts=DEFAULT_PARK_AFTER_ATTEMPTS):
         self.scope = scope
         self.state_dir = state_dir
         self.stale_hours = max(0.0, float(stale_hours))
         self.max_attempts = max(1, int(max_attempts))
+        self.park_after_attempts = max(1, int(park_after_attempts))
         self.force_all = bool(force_all)
         self.persist = bool(persist)
         self.sleep_fn = sleep_fn or time.sleep
@@ -233,7 +240,8 @@ class SyncBatch:
     @classmethod
     def load_or_create(cls, scope, item_ids, state_dir=DEFAULT_STATE_DIR,
                        stale_hours=DEFAULT_STALE_HOURS,
-                       max_attempts=DEFAULT_MAX_ATTEMPTS, force_all=False):
+                       max_attempts=DEFAULT_MAX_ATTEMPTS, force_all=False,
+                       park_after_attempts=DEFAULT_PARK_AFTER_ATTEMPTS):
         """Load the scope's checkpoint (resume) or start a new batch.
 
         Resume rules: an unfinished batch keeps its batch_id; a finished batch
@@ -243,7 +251,8 @@ class SyncBatch:
         (they would otherwise stay failed forever and wedge the exit code).
         """
         batch = cls(scope, state_dir=state_dir, stale_hours=stale_hours,
-                    max_attempts=max_attempts, force_all=force_all)
+                    max_attempts=max_attempts, force_all=force_all,
+                    park_after_attempts=park_after_attempts)
         raw = batch._read_state()
         if raw:
             batch._adopt(raw, list(item_ids))
@@ -352,11 +361,24 @@ class SyncBatch:
         self.save()
 
     def should_run(self, item_id):
-        """True when the item must be processed this run (force_all overrides)."""
+        """True when the item must be processed this run (force_all overrides).
+
+        retry/failed items whose cumulative attempts reached
+        park_after_attempts are parked (see _parked): skipped and excluded
+        from attention_items so a chronic Steam-side failure no longer fails
+        every daily run. --all reprocesses parked items.
+        """
         rec = self._record(item_id)
         if self.force_all:
             return True
+        if self._parked(rec):
+            return False
         return rec["status"] in ACTIVE_STATUSES
+
+    def _parked(self, rec):
+        """Chronically failing: retry/failed with park_after_attempts reached."""
+        return (rec["status"] in (STATUS_RETRY, STATUS_FAILED)
+                and int(rec.get("attempts") or 0) >= self.park_after_attempts)
 
     def skip(self, item_id):
         """Record (and log) an item skipped because its result is still fresh."""
@@ -381,9 +403,10 @@ class SyncBatch:
 
     def summary(self):
         counts = {"total": len(self.items), "success": 0, "empty": 0,
-                  "retry": 0, "failed": 0, "pending": 0}
+                  "retry": 0, "failed": 0, "pending": 0, "parked": 0}
         for rec in self.items.values():
             counts[rec["status"]] = counts.get(rec["status"], 0) + 1
+        counts["parked"] = sum(1 for rec in self.items.values() if self._parked(rec))
         counts["skipped_fresh"] = len(self._skipped)
         return counts
 
@@ -393,9 +416,10 @@ class SyncBatch:
                 if rec["status"] in (STATUS_RETRY, STATUS_FAILED)]
 
     def attention_items(self):
-        """Items that keep the exit code non-zero: retry/failed/pending."""
+        """Items that keep the exit code non-zero: retry/failed/pending,
+        minus chronically-failing items parked via park_after_attempts."""
         return [dict(rec) for rec in self.items.values()
-                if rec["status"] in ACTIVE_STATUSES]
+                if rec["status"] in ACTIVE_STATUSES and not self._parked(rec)]
 
     def exit_code(self):
         return 1 if self.attention_items() else 0
@@ -556,12 +580,22 @@ def add_cli_args(parser):
     parser.add_argument("--max-attempts", type=int, default=DEFAULT_MAX_ATTEMPTS,
                         help="per-run fetch attempts for transient errors "
                              "before an item parks as retry (default: %(default)s)")
+    parser.add_argument("--park-after-attempts", type=int,
+                        default=DEFAULT_PARK_AFTER_ATTEMPTS,
+                        help="cumulative attempts across runs after which a "
+                             "chronically retry/failed item is parked: skipped "
+                             "and excluded from the exit code; reprocess with "
+                             "--all (default: %(default)s)")
     return parser
 
 
 def print_failures(batch):
     """Human summary + GitHub Actions ::error:: annotations for unfinished items."""
     print(f"[batch {batch.batch_id}] summary: {json.dumps(batch.summary(), ensure_ascii=False)}")
+    for rec in (dict(r) for r in batch.items.values() if batch._parked(r)):
+        print(f"::warning::[batch {batch.batch_id}] item {rec['item']}: "
+              f"parked after {rec['attempts']} attempts (http_status={rec['http_status']} "
+              f"last_error={rec['last_error']}); use --all to reprocess")
     unfinished = batch.attention_items()
     for rec in unfinished:
         print(f"::error::[batch {batch.batch_id}] item {rec['item']}: "

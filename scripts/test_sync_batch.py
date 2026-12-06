@@ -664,5 +664,57 @@ class TypedErrorTest(unittest.TestCase):
         self.assertIn("missing field: response.players", str(ctx.exception))
 
 
+# ---------------------------------------------------------------------------
+# 10) Chronic-failure parking: park_after_attempts stops the daily bleed
+# ---------------------------------------------------------------------------
+
+class ParkTest(BatchTestCase):
+    """A dead item (e.g. achievements:365670 permanent HTTP 400) stops
+    re-fetching and stops failing the exit code once its cumulative attempts
+    reach park_after_attempts; it stays visible and --all reprocesses it."""
+
+    SCOPE = "sync_enrichment"
+    ITEM = "achievements:365670"
+
+    def _seed(self, attempts, status=STATUS_RETRY):
+        seed = SyncBatch(self.SCOPE, state_dir=self.state_dir,
+                         park_after_attempts=3)
+        rec = seed._record(self.ITEM)
+        rec["status"] = status
+        rec["attempts"] = attempts
+        rec["last_error"] = "transient: HTTP 500"
+        rec["http_status"] = 500
+        seed.save()
+        return SyncBatch.load_or_create(
+            self.SCOPE, [self.ITEM], state_dir=self.state_dir,
+            park_after_attempts=3)
+
+    def test_below_threshold_still_runs_and_fails_exit(self):
+        batch = self._seed(attempts=2)
+        self.assertTrue(batch.should_run(self.ITEM))
+        self.assertEqual(batch.exit_code(), 1)
+        self.assertEqual(batch.summary()["parked"], 0)
+
+    def test_at_threshold_parks_skips_and_exits_zero(self):
+        batch = self._seed(attempts=3)
+        self.assertFalse(batch.should_run(self.ITEM))
+        self.assertEqual(batch.attention_items(), [])
+        self.assertEqual(batch.exit_code(), 0)
+        summary = batch.summary()
+        self.assertEqual(summary["parked"], 1)
+        self.assertEqual(summary["retry"], 1)  # parked items stay counted
+
+    def test_force_all_reprocesses_parked_items(self):
+        batch = self._seed(attempts=3)
+        self.assertFalse(batch.should_run(self.ITEM))
+        batch.force_all = True
+        self.assertTrue(batch.should_run(self.ITEM))
+
+    def test_pending_never_parks(self):
+        batch = self._seed(attempts=9, status=sync_batch.STATUS_PENDING)
+        self.assertTrue(batch.should_run(self.ITEM))
+        self.assertEqual(batch.summary()["parked"], 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
