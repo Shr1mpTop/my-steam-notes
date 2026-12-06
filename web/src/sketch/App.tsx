@@ -174,7 +174,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
             <button className={view === "today" ? "on" : ""} onClick={() => setView("today")}>今日</button>
             <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>7 天</button>
           </div>
-          <div style={{ display: "flex", gap: 30, marginBottom: 12, flexWrap: "wrap" }}>
+          <div className="heat-stats">
             <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">{view === "today" ? "Σ playtime · today" : "Σ playtime · window"}</div></div>
             <div className="hero"><div className="n">{players}</div><div className="l">{view === "today" ? "played today" : "played in window"}</div></div>
             <div className="hero"><div className="n">{toClock}</div><div className="l">last poll landed</div></div>
@@ -237,6 +237,14 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 {showAll ? "▾ fold idle friends" : `▸ ${idle} friends with no playtime today`}
               </button>
             )}
+          </div>
+          <div className="heat-legend" aria-hidden="true">
+            <span>无记录</span>
+            <span className="hc" style={{ opacity: cellOpacity(1) }} />
+            <span className="hc" style={{ opacity: cellOpacity(2) }} />
+            <span className="hc" style={{ opacity: cellOpacity(3) }} />
+            <span className="hc" style={{ opacity: cellOpacity(4) }} />
+            <span>≥ 60m</span>
           </div>
         </Note>
       </div>
@@ -317,28 +325,33 @@ function WireBand() {
           {events.length === 0 && <div className="wire-row"><span className="gm">no transmissions yet — the wire is quiet</span></div>}
         </Note>
         <Note seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
-          {top.map((r, i) => {
-            const lines = [r.name, `${hoursFmt(r.minutes)} online today · rank ${i + 1}`];
-            return (
-              <div
-                key={r.name}
-                className="ladder-row"
-                onPointerEnter={(e) => {
-                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                  else flashTip(e.clientX, e.clientY, lines);
-                }}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className="rk">{i + 1}</span>
-                <span className="nm">{r.name}</span>
-                <span className="cbar"><i style={{ width: Math.round((r.minutes / maxMin) * 100) + "%" }} /></span>
-                <span className="hrs">{Math.round((r.minutes / maxMin) * 100) >= 97 ? "≥ " : ""}{hoursFmt(r.minutes)}</span>
-              </div>
-            );
-          })}
+          {(() => {
+            // when every row sits at the poll cap the bars carry zero
+            // information — fall back to a pure text ranking
+            const allCapped = top.length > 1 && top.every((r) => Math.round((r.minutes / maxMin) * 100) >= 97);
+            return top.map((r, i) => {
+              const lines = [r.name, `${hoursFmt(r.minutes)} online today · rank ${i + 1}`];
+              return (
+                <div
+                  key={r.name}
+                  className="ladder-row"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                    else flashTip(e.clientX, e.clientY, lines);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                  }}
+                  onPointerLeave={() => hideTip()}
+                >
+                  <span className="rk">{i + 1}</span>
+                  <span className="nm">{r.name}</span>
+                  {!allCapped && <span className="cbar"><i style={{ width: Math.round((r.minutes / maxMin) * 100) + "%" }} /></span>}
+                  <span className="hrs">{Math.round((r.minutes / maxMin) * 100) >= 97 ? "≥ " : ""}{hoursFmt(r.minutes)}</span>
+                </div>
+              );
+            });
+          })()}
           {top.length === 0 && <div className="wire-row"><span className="gm">nobody recorded yet today</span></div>}
         </Note>
       </div>

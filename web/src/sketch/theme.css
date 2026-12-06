@@ -241,11 +241,27 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 }
 .heat-cells.ruler { gap: 2px; }
 .heat-cells .hl {
-  font-family: var(--mono); font-size: 10px; color: var(--ink-3);
+  font-family: var(--mono); font-size: 10px; color: var(--ink-2);
   text-align: left; line-height: 1.4;
 }
 .heat-cells.mini .hc { height: 11px; }
 .dossier .heat-row .hn { width: 34px; font-family: var(--head); font-size: 15px; }
+
+/* heat legend under the grid */
+.heat-legend {
+  display: flex; align-items: center; gap: 5px;
+  margin-top: 8px;
+  font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
+}
+.heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
+
+/* mobile ladder rows: tight gaps so the value column always fits */
+@media (max-width: 480px) {
+  .ladder-row { gap: 6px; }
+  .ladder-row .rk { width: 16px; }
+  .ladder-row .nm { font-size: 13.5px; }
+  .ladder-row .hrs { font-size: 11px; }
+}
 
 /* css progress bar (replaces char ink bars) */
 .cbar {
@@ -295,19 +311,22 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 /* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
    sketch page to green-on-black; ropes/notes stay sketchy. ── */
 html.txt-mode {
-  /* flip the TOKENS — every var(--ink*) consumer goes phosphor at once */
+  /* flip the TOKENS — every var(--ink*) consumer goes phosphor at once.
+     Hierarchy by BRIGHTNESS: hi = titles, ink = data, 3 = annotations */
   --mint: #3fff7f;
-  --txt-hi: #c0ffce;
-  --txt-2: #5cf09c;
-  --txt-3: #2fa763;
-  --ink: #5cf09c;
-  --ink-2: #45d483;
-  --ink-3: #2f9d63;
-  --ink-4: #27804f;
+  --txt-hi: #eafff0;
+  --txt-2: #8dffae;
+  --txt-3: #62cf8b;
+  --ink: #7dff9e;
+  --ink-2: #5ce389;
+  --ink-3: #4cc579;
+  --ink-4: #3aa862;
   --paper: #000;
   --ink-line: rgba(63, 255, 127, 0.5);
 }
 html.txt-mode body { background: #000; }
+/* dim bitmaps (avatars, covers) so photos sink into the phosphor theme */
+html.txt-mode img { filter: grayscale(1) brightness(0.75) contrast(1.05); }
 html.txt-mode .mast-title .h1 { color: var(--txt-hi); }
 html.txt-mode .mast-title .h2 { color: var(--txt-3); }
 html.txt-mode .mast-meta { color: var(--txt-3); }
