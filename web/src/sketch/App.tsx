@@ -6,6 +6,7 @@ import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
+import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
 import { attachStage, setStageTxtMode } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
@@ -45,6 +46,28 @@ function Masthead({ friends, playing, updatedAt }: { friends: FriendRow[] | null
         <span><b>{online}</b> online · <b>{friends?.length ?? "—"}</b> friends</span>
         {age.label && <span className={`fresh ${age.cls}`}>◈ {age.label}</span>}
       </div>
+    </div>
+  );
+}
+
+/* ── ink tooltip layer (sketch-native, follows the pointer) ── */
+function TipLayer() {
+  const tip = useSyncExternalStore(subscribeTip, getTip, getTip);
+  useEffect(() => {
+    const onScroll = () => hideTip();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  if (!tip.visible || tip.lines.length === 0) return null;
+  const W = 300;
+  const H = 34 + tip.lines.length * 20;
+  const x = Math.min(Math.max(8, tip.x + 16), window.innerWidth - W - 10);
+  const y = Math.min(Math.max(8, tip.y + 16), window.innerHeight - H - 10);
+  return (
+    <div className="ink-tip" style={{ left: x, top: y }}>
+      {tip.lines.map((l, i) => (
+        <div key={i} className={i === 0 ? "hd" : ""}>{l}</div>
+      ))}
     </div>
   );
 }
@@ -204,22 +227,29 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 const lv = levelOf(v, T);
                 return lv === 0 ? "·" : lv === 1 ? "░" : lv === 2 ? "▒" : lv === 3 ? "▓" : "█";
               }).join("");
-              // per-hour breakdown for the native title: what + how long
+              // per-hour breakdown for the ink tip: what + how long
               const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
-              const detail = played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`).join("\n");
+              const lines = [`${f.name} · ${hoursFmt(f.total)} today`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
               return (
                 <div
                   key={f.steamid}
                   className="row"
                   style={{ cursor: "pointer" }}
-                  title={`${f.name} · ${hoursFmt(f.total)} today${played.length ? `\n${detail}` : ""}\nclick for the dossier`}
-                  onClick={() => onPick({
+                  onPointerMove={(e) => {
+                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                  }}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                    else flashTip(e.clientX, e.clientY, lines);
+                  }}
+                  onPointerLeave={() => hideTip()}
+                  onClick={() => { hideTip(); onPick({
                     steamid: f.steamid,
                     name: f.name,
                     hours: f.hours,
                     total: f.total,
                     allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
-                  })}
+                  }); }}
                 >
                   <span style={{ ...rowName, color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
                   <span style={{ color: "var(--ink)" }}>{chars}</span>
@@ -693,6 +723,7 @@ export function SketchApp() {
   return (
     <>
       <canvas ref={canvasRef} className="stage-canvas" />
+      <TipLayer />
       <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
       <TodayBand dash={dash} onPick={setPick} />
