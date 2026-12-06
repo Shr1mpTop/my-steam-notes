@@ -22,10 +22,11 @@ function useAge(updatedAt: number): { label: string; cls: string } {
     return () => clearInterval(t);
   }, []);
   if (!updatedAt) return { label: "", cls: "" };
+  const stamp = new Date(updatedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" });
   const mins = Math.max(0, Math.floor((now - updatedAt) / 60000));
-  if (mins < 2) return { label: "数据新鲜", cls: "fresh-ok" };
-  if (mins < 15) return { label: `数据 ${mins} 分钟前`, cls: "fresh-warm" };
-  return { label: `数据 ${mins >= 60 ? `${Math.floor(mins / 60)} 小时` : `${mins} 分钟`}前`, cls: "fresh-stale" };
+  if (mins < 2) return { label: `数据新鲜 · ${stamp}`, cls: "fresh-ok" };
+  if (mins < 15) return { label: `数据 ${mins} 分钟前 · ${stamp}`, cls: "fresh-warm" };
+  return { label: `数据 ${mins >= 60 ? `${Math.floor(mins / 60)} 小时` : `${mins} 分钟`}前 · ${stamp}`, cls: "fresh-stale" };
 }
 
 /* ── masthead: ascii brand + title + live meta ── */
