@@ -769,14 +769,19 @@ function RhythmBand() {
 /* ── band 08: the shelf — covers as pencil-sketch cards ── */
 function ShelfBand() {
   const g = usePoll<{ games: { appid: number; name: string; header_image: string | null; hours: number }[] }>("/api/games?limit=48", 600000, 3);
-  const covers = (g.data?.games ?? []).filter((x) => x.header_image).slice(0, 24);
+  const covers = (g.data?.games ?? []).filter((x) => x.header_image).slice(0, 24).sort((a, b) => b.hours - a.hours);
+  const maxH = Math.max(...covers.map((x) => x.hours), 1);
+  // card size follows playtime: big hours → big card (dense mosaic packing)
+  const tierOf = (h: number): "l" | "m" | "s" => (h >= maxH * 0.35 ? "l" : h >= maxH * 0.12 ? "m" : "s");
   return (
     <Band n="08" v="THE SHELF">
       <div className="band-row shelf-row">
-        {covers.map((game, i) => (
+        {covers.map((game, i) => {
+          const tier = tierOf(game.hours);
+          return (
           <a
             key={game.appid}
-            className="cover-note"
+            className={`cover-note cover-${tier}`}
             href={`https://store.steampowered.com/app/${game.appid}/`}
             target="_blank"
             rel="noreferrer"
@@ -795,7 +800,8 @@ function ShelfBand() {
               <span className="hrs">{hoursFmt(game.hours * 60)}</span>
             </div>
           </a>
-        ))}
+          );
+        })}
         {covers.length === 0 && <div className="wire-row"><span className="gm">shelf warming up…</span></div>}
       </div>
     </Band>
@@ -951,7 +957,7 @@ export function SketchApp() {
   useEffect(() => {
     if (!canvasRef.current) return;
     attachInkConfetti();
-    const stageClean = attachStage(canvasRef.current, () => [...document.querySelectorAll<HTMLElement>(".band")]);
+    const stageClean = attachStage(canvasRef.current, () => [...document.querySelectorAll<HTMLElement>(".band .band-row")]);
     // scrollytelling reveal + live beacon, with a guaranteed-visible safety:
     // if IO never fires (headless, print, odd embeds) everything reveals
     const all = [...document.querySelectorAll<HTMLElement>(".band")];
