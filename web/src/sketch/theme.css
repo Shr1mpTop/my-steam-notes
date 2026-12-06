@@ -47,16 +47,20 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; }
 
-/* the desk: white grid paper (three.js paints the live 3D paper behind) */
+/* the desk: CSS grid paper (the three.js stage now renders the FOREGROUND
+   furniture — ropes, 3D clips, projected shadows — above the notes) */
 body {
   min-height: 100dvh;
-  background: var(--desk);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(51, 50, 46, 0.05) 27px 28px),
+    repeating-linear-gradient(90deg, transparent 0 27px, rgba(51, 50, 46, 0.04) 27px 28px),
+    var(--desk);
   color: var(--ink);
   font-family: var(--hand);
   font-size: 13.5px;
   line-height: 1.42;
   /* keep subpixel AA — antialiased makes thin handwriting fonts wash out */
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -64,9 +68,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 pre { margin: 0; }
 ::selection { background: rgba(61, 85, 204, 0.22); }
 
-/* ── the stage canvas: three.js paper + ropes + shadows ── */
+/* ── the stage canvas: FOREGROUND furniture (ropes + 3D clips + shadows) ── */
 .stage-canvas {
-  position: fixed; inset: 0; z-index: 0;
+  position: fixed; inset: 0; z-index: 30;
   pointer-events: none;
 }
 
@@ -199,14 +203,7 @@ html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
   pointer-events: none;
 }
 .note .rough-frame { overflow: visible; }
-.cover-note .rough-frame { overflow: hidden; }
-.dossier .rough-frame { overflow: hidden; }
-.note .clip {
-  position: absolute; top: -15px; left: 50%;
-  width: 26px; height: 34px;
-  transform: translateX(-50%) rotate(-2deg);
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
-}
+.cover-note .rough-frame, .dossier .rough-frame { overflow: hidden; }
 .note .tape {
   position: absolute; top: -9px; left: -12px;
   width: 62px; height: 17px;
@@ -552,7 +549,7 @@ html.txt-mode .hero::before {
 .hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
 
 /* ── three.js stage canvas sits behind the notes ── */
-.stage-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.stage-canvas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .masthead, .band { position: relative; z-index: 2; }
 
 /* ── footer wire ── */

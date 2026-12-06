@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
-import { RoughFrame, Clip } from "./frames";
+import { RoughFrame } from "./frames";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
@@ -84,10 +84,10 @@ function Note({ seed, w, dy, rot, title, hint, count, children }: {
   return (
     <article
       className="note sway"
+      data-rot={rot ?? 0}
       style={{ width: w, "--dy": `${dy ?? 0}px`, "--rot": `${rot ?? 0}deg` } as CSSProperties}
     >
       <RoughFrame seed={seed} />
-      <Clip />
       <div className="note-title">
         {title}
         {hint && <small>{hint}</small>}
@@ -569,7 +569,6 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
     <div className="mask" onClick={onClose} role="presentation">
       <div className="dossier" onClick={(e) => e.stopPropagation()}>
         <RoughFrame seed={11} />
-        <Clip />
         <div className="dossier-head">
           {live?.avatarfull && (
             <img src={live.avatarfull} alt="" referrerPolicy="no-referrer" className="dossier-ava" />
@@ -782,6 +781,7 @@ function ShelfBand() {
           <a
             key={game.appid}
             className={`cover-note cover-${tier}`}
+            data-rot={i % 2 ? 0.5 : -0.45}
             href={`https://store.steampowered.com/app/${game.appid}/`}
             target="_blank"
             rel="noreferrer"
@@ -789,11 +789,6 @@ function ShelfBand() {
             style={{ "--dy": `${(i % 4) * 8 + (i % 2) * 6}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}
           >
             <RoughFrame seed={20 + (i % 12)} />
-            <span className="clip" aria-hidden="true">
-              <svg width="20" height="26" viewBox="0 0 24 24" fill="none" stroke="#55524a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-              </svg>
-            </span>
             {game.header_image && <img src={game.header_image} alt="" loading="lazy" referrerPolicy="no-referrer" className="cover-img" />}
             <div className="cover-meta">
               <span className="nm">{game.name}</span>
@@ -957,7 +952,7 @@ export function SketchApp() {
   useEffect(() => {
     if (!canvasRef.current) return;
     attachInkConfetti();
-    const stageClean = attachStage(canvasRef.current, () => [...document.querySelectorAll<HTMLElement>(".band .band-row")]);
+    const stageClean = attachStage(canvasRef.current);
     // scrollytelling reveal + live beacon, with a guaranteed-visible safety:
     // if IO never fires (headless, print, odd embeds) everything reveals
     const all = [...document.querySelectorAll<HTMLElement>(".band")];
