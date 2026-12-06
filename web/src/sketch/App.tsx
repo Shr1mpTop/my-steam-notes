@@ -105,12 +105,12 @@ function Band({ n, v, children }: { n: string; v: string; children: ReactNode })
     <section className="band" ref={ref} data-band={n}>
       <div className="band-head">
         <span className="band-no">{n}</span>
-        <span>
+        <span className="bh-title">
           {[...v].map((c, i) => (
             <span key={i} className="ch" style={{ "--i": i } as CSSProperties}>{c}</span>
           ))}
         </span>
-        <span style={{ flex: 1, height: 1, background: "rgba(51,50,46,0.3)" }} />
+        <span className="bh-rule" />
       </div>
       {children}
     </section>
@@ -160,6 +160,10 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
     return totals;
   }, [all.data]);
   const refT = useMemo(() => quartiles(refVals.filter((v) => v > 0)), [refVals]);
+  const [showAll, setShowAll] = useState(false);
+  const active = friends.filter((f) => f.total > 0);
+  const idle = friends.length - active.length;
+  const shown = view === "today" && !showAll ? active : friends;
 
   return (
     <Band n="01" v={view === "today" ? "TODAY · WHO IS PLAYING" : "THE WEEK · WHO IS PLAYING"}>
@@ -169,6 +173,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
           <div className="seg" role="tablist" aria-label="matrix window">
             <button className={view === "today" ? "on" : ""} onClick={() => setView("today")}>今日</button>
             <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>7 天</button>
+          </div>
+          <div style={{ display: "flex", gap: 30, marginBottom: 12, flexWrap: "wrap" }}>
+            <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">{view === "today" ? "Σ playtime · today" : "Σ playtime · window"}</div></div>
+            <div className="hero"><div className="n">{players}</div><div className="l">{view === "today" ? "played today" : "played in window"}</div></div>
+            <div className="hero"><div className="n">{toClock}</div><div className="l">last poll landed</div></div>
           </div>
           <div className="heat">
             <div className="heat-row head">
@@ -189,7 +198,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 </span>
               </div>
             )}
-            {friends.map((f) => {
+            {shown.map((f) => {
               // per-hour breakdown for the ink tip: what + how long
               const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
               const lines = [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
@@ -223,11 +232,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 </div>
               );
             })}
-          </div>
-          <div style={{ display: "flex", gap: 30, marginTop: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
-            <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">{view === "today" ? "Σ playtime · today" : "Σ playtime · window"}</div></div>
-            <div className="hero"><div className="n">{players}</div><div className="l">{view === "today" ? "played today" : "played in window"}</div></div>
-            <div className="hero"><div className="n">{toClock}</div><div className="l">last poll landed</div></div>
+            {view === "today" && idle > 0 && (
+              <button className="idle-toggle" onClick={() => setShowAll((s) => !s)}>
+                {showAll ? "▾ fold idle friends" : `▸ ${idle} friends with no playtime today`}
+              </button>
+            )}
           </div>
         </Note>
       </div>
@@ -243,7 +252,20 @@ function WireBand() {
   const events = useMemo(() => {
     const a = (self.data?.polls ?? []).filter((p) => p.gameextrainfo).map((p) => ({ ts: p.timestamp, who: "ME", me: true, game: p.gameextrainfo }));
     const b = (fr.data?.friend_polls ?? []).filter((p) => p.gameextrainfo).map((p) => ({ ts: p.timestamp, who: p.personaname, me: false, game: p.gameextrainfo }));
-    return [...a, ...b].sort((x, y) => (y.ts > x.ts ? 1 : -1)).slice(0, 14);
+    const sorted = [...a, ...b].sort((x, y) => (y.ts > x.ts ? 1 : -1));
+    // merge consecutive same who+game runs (polling repeats one session
+    // every 30s — the reader wants events, not heartbeats)
+    const merged: { ts: string; tsEnd: string; who: string; me: boolean; game: string; count: number }[] = [];
+    for (const e of sorted) {
+      const last = merged[merged.length - 1];
+      if (last && last.who === e.who && last.game === e.game) {
+        last.count += 1;
+        last.tsEnd = e.ts;
+        continue;
+      }
+      merged.push({ ts: e.ts, tsEnd: e.ts, who: e.who, me: e.me, game: e.game, count: 1 });
+    }
+    return merged.slice(0, 12);
   }, [self.data, fr.data]);
   const top = (pres.data?.today ?? []).slice(0, 6);
   const maxMin = Math.max(...top.map((r) => r.minutes), 1);
@@ -269,9 +291,10 @@ function WireBand() {
   return (
     <Band n="02" v="THE WIRE">
       <div className="band-row">
-        <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · 30s wire">
+        <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs">
           {events.map((e, i) => {
-            const lines = [`${e.who} ▸ ${e.game}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
+            const count = e.count > 1 ? ` ×${e.count}` : "";
+            const lines = [`${e.who} ▸ ${e.game}${count}`, `${fmtClock(e.tsEnd)} – ${fmtClock(e.ts)}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
             return (
               <div
                 key={`${e.ts}-${e.who}`}
@@ -285,9 +308,9 @@ function WireBand() {
                 }}
                 onPointerLeave={() => hideTip()}
               >
-                <span className="tm">{fmtClock(e.ts)}</span>
+                <span className="tm">{fmtClock(e.ts)}{e.count > 1 ? `–${fmtClock(e.tsEnd)}` : ""}</span>
                 <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
-                <span className="gm">▸ {e.game}</span>
+                <span className="gm">▸ {e.game}{count}</span>
               </div>
             );
           })}
@@ -312,7 +335,7 @@ function WireBand() {
                 <span className="rk">{i + 1}</span>
                 <span className="nm">{r.name}</span>
                 <span className="cbar"><i style={{ width: Math.round((r.minutes / maxMin) * 100) + "%" }} /></span>
-                <span className="hrs">{hoursFmt(r.minutes)}</span>
+                <span className="hrs">{Math.round((r.minutes / maxMin) * 100) >= 97 ? "≥ " : ""}{hoursFmt(r.minutes)}</span>
               </div>
             );
           })}
@@ -654,7 +677,7 @@ function WorldBand() {
             <div key={b.steamid} className="ladder-row">
               <span className="nm">{b.name}</span>
               <span className="cbar"><i style={{ width: Math.round((b.days_since_last_ban / 3650) * 100) + "%" }} /></span>
-              <span className="hrs">{b.days_since_last_ban}d</span>
+              <span className="hrs">{b.days_since_last_ban > 3650 ? "eons" : `${b.days_since_last_ban}d`}</span>
             </div>
           ))}
           {(bans.data?.flagged_friends ?? []).length === 0 && <div className="wire-row"><span className="gm">clean record — nobody flagged</span></div>}

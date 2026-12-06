@@ -27,7 +27,7 @@
   --desk: #f2efe3;
   --ink: #21201c;
   --ink-2: #3f3c35;
-  --ink-3: #6e695e;
+  --ink-3: #565149;
   --ink-4: #98938a;
   --ink-line: rgba(51, 50, 46, 0.6);
   --rope: #b5a47a;
@@ -140,9 +140,15 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 .band.live .band-no { color: var(--mint); }
 .band.live .band-head { color: #1c1b18; }
 .band-head {
-  display: flex; align-items: baseline; gap: 10px;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
   font-family: var(--head); font-size: 24px; font-weight: 700;
   color: var(--ink); margin: 0 4px 4px;
+}
+.band-head .bh-title { min-width: 0; }
+.band-head .bh-rule { flex: 1; height: 1px; background: rgba(51, 50, 46, 0.3); }
+@media (max-width: 700px) {
+  .band-head { font-size: 20px; }
+  .band-head .bh-rule { display: none; }
 }
 .band-head .no { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
 .band-head .count { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
@@ -256,6 +262,14 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
 /* svg sparkline (replaces char sparkline) */
 .spark { width: 100%; height: 52px; display: block; color: var(--ink); overflow: visible; }
+
+/* idle friends fold-out */
+.idle-toggle {
+  font-family: var(--hand); font-size: 14px; color: var(--ink-3);
+  background: transparent; border: none; border-bottom: 1px dashed rgba(51,50,46,0.4);
+  cursor: pointer; padding: 2px 0; margin-top: 4px;
+}
+.idle-toggle:hover { color: var(--ink); }
 
 /* today ⇄ 7-day segment toggle — two hand-inked pills */
 .seg { display: inline-flex; gap: 6px; margin-bottom: 10px; }
@@ -378,6 +392,7 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 }
 
 /* ── the shelf: pencil-sketch cover cards ── */
+.cover-note .rough-frame { overflow: hidden; }
 .band-row.shelf-row { display: flex; flex-wrap: wrap; gap: 18px 14px; align-items: flex-start; }
 .cover-note {
   position: relative; width: 172px;

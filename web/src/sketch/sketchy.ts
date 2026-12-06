@@ -17,7 +17,8 @@ export function cellOpacity(level: number): number {
 
 export function hoursFmt(minutes: number): string {
   if (!Number.isFinite(minutes)) return "—";
-  if (minutes >= 6000) return `${(minutes / 60 / 1000).toFixed(1)}k h`;
+  // k-format only for truly huge totals (>= ~1666h); keep columns readable
+  if (minutes >= 100000) return `${(minutes / 60000).toFixed(1)}k h`;
   if (minutes >= 60) return `${Math.round(minutes / 60)} h`;
   return `${Math.round(minutes)} m`;
 }
