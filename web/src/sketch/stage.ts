@@ -111,9 +111,11 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   };
   resize();
   window.addEventListener("resize", resize);
-  // paper drifts with the page scroll — the desk moves under the notes
+  // paper drifts with the page scroll — wrapped at one texture period so the
+  // grid repeats seamlessly no matter how deep the page scrolls
   const onScroll = () => {
-    paper.position.y = window.scrollY * 0.4;
+    const period = (window.innerHeight + 400) / 512;
+    paper.position.y = (window.scrollY * 0.4) % period;
   };
   window.addEventListener("scroll", onScroll, { passive: true });
 

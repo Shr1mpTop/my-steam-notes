@@ -104,12 +104,29 @@ pre { margin: 0; }
   position: relative; z-index: 2;
   max-width: 1720px; margin: 0 auto;
   padding: 26px 30px 30px;
+  /* scrollytelling reveal: bands fade/riser in as they enter the viewport */
+  opacity: 0; translate: 0 22px;
+  transition: opacity 0.55s var(--ease), translate 0.55s var(--ease);
 }
+.band.vis { opacity: 1; translate: 0 0; }
+/* scroll beacon: the band under the viewport centre lights its head */
+.band.live .band-no { color: var(--mint); }
+.band.live .band-head { color: #1c1b18; }
 .band-head {
   display: flex; align-items: baseline; gap: 10px;
   font-family: var(--head); font-size: 24px; font-weight: 700;
   color: var(--ink); margin: 0 4px 4px;
 }
+.band-head .no { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+.band-head .count { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
+.band-head .hint { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
+/* per-character handwritten entrance, gated on .vis so it plays at reveal */
+.band.vis .band-head .ch {
+  display: inline-block; white-space: pre;
+  animation: ch-in 0.4s var(--ease) backwards;
+  animation-delay: calc(var(--bd, 0ms) + var(--i, 0) * 26ms);
+}
+@keyframes ch-in { from { opacity: 0; translate: 0 6px; } }
 .band-head .count { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
 .band-head .hint { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
 

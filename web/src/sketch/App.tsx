@@ -54,13 +54,18 @@ function Note({ seed, w, dy, rot, title, hint, count, children }: {
 }
 
 /* ── band wrapper (registers the rope anchor with the stage) ── */
+/* ── band wrapper (registers the rope anchor with the stage) ── */
 function Band({ n, v, children }: { n: string; v: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   return (
     <section className="band" ref={ref} data-band={n}>
       <div className="band-head">
         <span className="band-no">{n}</span>
-        <span>{v}</span>
+        <span>
+          {[...v].map((c, i) => (
+            <span key={i} className="ch" style={{ "--i": i } as CSSProperties}>{c}</span>
+          ))}
+        </span>
         <span style={{ flex: 1, height: 1, background: "rgba(51,50,46,0.3)" }} />
       </div>
       {children}
