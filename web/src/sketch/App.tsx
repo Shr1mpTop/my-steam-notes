@@ -627,7 +627,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
                 }}
                 onPointerLeave={() => hideTip()}
               >
-                <span className="nm">{g.name}</span>
+                <span className={`nm${/^App \d+$/.test(g.name ?? "") ? " dim" : ""}`}>{g.name}</span>
                 <span className="cbar"><i style={{ width: Math.round((g.hours / maxH) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(g.hours * 60)}</span>
               </div>
