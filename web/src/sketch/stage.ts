@@ -84,14 +84,17 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
   // linen ropes: one tube per band anchor, rebuilt when its rect changes
   // (rope handles live further down, next to syncRopes)
   const ROPE_MAT = new THREE.MeshStandardMaterial({ color: "#8d7d54", roughness: 0.85 });
-  const ropeGeoFor = (w: number, sag: number): THREE.TubeGeometry => {
+  // gravity catenary: a real hanging rope sags in a parabola — steep at the
+  // attachment points, flat at the bottom. sag scales with span.
+  const ropeGeoFor = (w: number): THREE.TubeGeometry => {
+    const sag = Math.max(8, Math.min(30, w * 0.045));
     const pts: THREE.Vector3[] = [];
-    const n = 16;
+    const n = 48;
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      pts.push(new THREE.Vector3(w * t, sag * Math.sin(Math.PI * t), 0));
+      pts.push(new THREE.Vector3(w * t, sag * 4 * t * (1 - t), 0));
     }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.9, 6);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.9, 6);
   };
 
   // pencil dust
@@ -148,7 +151,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
       let rope = ropes.find((r) => r.el === el);
       const rect = el.getBoundingClientRect();
       if (!rope) {
-        const mesh = new THREE.Mesh(ropeGeoFor(rect.width, 10), ROPE_MAT);
+        const mesh = new THREE.Mesh(ropeGeoFor(rect.width), ROPE_MAT);
         mesh.castShadow = true;
         scene.add(mesh);
         rope = { el, mesh, lastW: rect.width, lastTop: rect.top, baseX: 0, baseY: 0 };
@@ -156,7 +159,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
       }
       if (Math.abs(rope.lastW - rect.width) > 2) {
         rope.mesh.geometry.dispose();
-        rope.mesh.geometry = ropeGeoFor(rect.width, 10);
+        rope.mesh.geometry = ropeGeoFor(rect.width);
         rope.lastW = rect.width;
       }
       rope.baseX = rect.left + rect.width / 2 - window.innerWidth / 2;
@@ -190,6 +193,7 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
     for (let i = 0; i < ropes.length; i++) {
       const r = ropes[i];
       r.mesh.position.x = r.baseX + Math.sin(t / 2100 + i * 1.3) * 6;
+      r.mesh.rotation.z = Math.sin(t / 1700 + i * 0.9) * 0.01;
       r.mesh.position.y = r.baseY + Math.cos(t / 2600 + i) * 3;
     }
     dust.rotation.z = t / 90000;
