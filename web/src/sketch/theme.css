@@ -255,13 +255,13 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 }
 .heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
 
-/* mobile ladder rows: tight gaps so the value column always fits */
+/* mobile ladder rows: the value drops to its own line — never clipped */
 @media (max-width: 480px) {
-  .ladder-row { flex-wrap: nowrap; gap: 6px; }
+  .ladder-row { flex-wrap: wrap; gap: 4px 6px; }
   .ladder-row .rk { width: 16px; }
-  .ladder-row .nm { font-size: 13.5px; }
-  .ladder-row .cbar { min-width: 56px; }
-  .ladder-row .hrs { font-size: 11px; flex: 0 0 auto; white-space: nowrap; margin-left: auto; }
+  .ladder-row .nm { font-size: 13.5px; flex: 1 1 calc(100% - 120px); }
+  .ladder-row .cbar { flex: 1 1 calc(100% - 160px); min-width: 56px; }
+  .ladder-row .hrs { flex: 0 0 auto; font-size: 11px; margin-left: 20px; text-align: left; }
 }
 
 /* css progress bar (replaces char ink bars) */

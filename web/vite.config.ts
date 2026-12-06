@@ -15,7 +15,17 @@ export default defineConfig({
       '/api': 'http://192.168.0.104:8082',
     },
   },
+  css: {
+    // pin targets below the ones that introduced media range syntax —
+    // otherwise lightningcss rewrites (max-width: 480px) to (width <= 480px),
+    // which older mobile browsers ignore, silently killing mobile rules
+    transformer: 'lightningcss',
+    lightningcss: {
+      targets: { chrome: 100 << 16, safari: 15 << 16, firefox: 100 << 16 },
+    },
+  },
   build: {
+    cssMinify: false,
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
       input: {
