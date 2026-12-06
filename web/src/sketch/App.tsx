@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
@@ -13,13 +13,15 @@ import brandArt from "./ascii-brand.txt?raw";
 
 /* data age, re-ticked every 30s — an ink stamp that shows staleness */
 function useAge(updatedAt: number): { label: string; cls: string } {
-  const [, force] = useReducer((x: number) => x + 1, 0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(force, 30000);
+    const tick = () => setNow(Date.now());
+    tick();
+    const t = setInterval(tick, 30000);
     return () => clearInterval(t);
   }, []);
   if (!updatedAt) return { label: "", cls: "" };
-  const mins = Math.max(0, Math.floor((Date.now() - updatedAt) / 60000));
+  const mins = Math.max(0, Math.floor((now - updatedAt) / 60000));
   if (mins < 2) return { label: "数据新鲜", cls: "fresh-ok" };
   if (mins < 15) return { label: `数据 ${mins} 分钟前`, cls: "fresh-warm" };
   return { label: `数据 ${mins >= 60 ? `${Math.floor(mins / 60)} 小时` : `${mins} 分钟`}前`, cls: "fresh-stale" };
