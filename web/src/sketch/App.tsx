@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
@@ -446,20 +446,45 @@ function MyTimeBand() {
 /* ── band 05: the vault — library value ── */
 function VaultBand() {
   const v = usePoll<LibraryValueResp>("/api/library-value", 300000, 4);
+  const g = usePoll<GenresResp>("/api/genres", 600000, 3);
   const s = v.data?.summary;
   const top = (v.data?.top_value ?? []).slice(0, 6);
   const maxV = Math.max(...top.map((t) => t.usd), 1);
+  const genres = (g.data?.mix ?? []).slice(0, 7);
+  const maxG = Math.max(...genres.map((x) => x.hours), 1);
+  const gTip = (x: GenreRow) => [x.genre, `${x.games} games · ${hoursFmt(x.hours * 60)} lifetime`];
+  const gt = (e: { pointerType: string; clientX: number; clientY: number }, x: GenreRow) => (e.pointerType === "mouse" ? showTip(e.clientX, e.clientY, gTip(x)) : flashTip(e.clientX, e.clientY, gTip(x)));
   return (
     <Band n="05" v="THE VAULT">
       <div className="band-row">
-        <Note seed={6} w="46%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd)}` : "—"}>
+        <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd)}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
             <div className="ladder-row"><span className="nm">priced</span><span className="bar">{charBar(s?.priced ?? 0, s?.owned ?? 1, 20)}</span><span className="hrs">{s?.priced ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">dormant</span><span className="bar">{charBar(s?.dormant_n ?? 0, s?.owned ?? 1, 20)}</span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">$/hour</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
           </div>
         </Note>
-        <Note seed={7} w="52%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
+        <Note seed={18} w="31%" dy={22} rot={0.25} title="Genres" hint="hours-weighted mix" count={`${g.data?.mix?.length ?? 0}`}>
+          {genres.map((x) => {
+            return (
+              <div
+                key={x.genre}
+                className="ladder-row"
+                onPointerEnter={(e) => gt(e, x)}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="nm">{x.genre}</span>
+                <span className="bar">{charBar(x.hours, maxG, 14)}</span>
+                <span className="hrs">{hoursFmt(x.hours * 60)}</span>
+              </div>
+            );
+          })}
+          {genres.length === 0 && <div className="wire-row"><span className="gm">genre mix warming up…</span></div>}
+        </Note>
+        <Note seed={7} w="36%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
           {top.map((t) => (
             <div key={t.fmt} className="ladder-row">
               <span className="nm">{t.name ?? t.fmt}</span>
