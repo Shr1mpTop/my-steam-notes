@@ -1095,47 +1095,40 @@ def friend_heat():
 def coplay():
     """Same day+hour buckets where me and friends were in the same game (30d)."""
     def build():
-        try:
-            d30 = iso_days_ago(30)
-            rows = q("""
-                WITH me AS (
-                    SELECT date(timestamp, '+8 hours') AS d,
-                           strftime('%H', timestamp, '+8 hours') AS h,
-                           gameid, COUNT(*) AS my_n
-                    FROM status_polls
-                    WHERE gameid IS NOT NULL AND gameid != ''
-                      AND timestamp >= ?
-                    GROUP BY d, h, gameid
-                ),
-                fr AS (
-                    SELECT date(timestamp, '+8 hours') AS d,
-                           strftime('%H', timestamp, '+8 hours') AS h,
-                           gameid, COUNT(DISTINCT steamid) AS friends
-                    FROM friend_status_polls
-                    WHERE gameid IS NOT NULL AND gameid != ''
-                      AND timestamp >= ?
-                    GROUP BY d, h, gameid
-                )
-                SELECT fr.d AS d, fr.h AS h,
-                       COALESCE(og.name, 'app ' || fr.gameid) AS name,
-                       m.my_n AS my_polls, fr.friends AS friends
-                FROM fr JOIN me ON me.d = fr.d AND me.h = fr.h AND me.gameid = fr.gameid
-                LEFT JOIN owned_games og ON og.appid = CAST(fr.gameid AS INTEGER)
-                ORDER BY fr.d DESC, fr.h DESC LIMIT 30
-            """, (d30, d30))
-            total = q("""
-                SELECT COUNT(*) AS n FROM (
-                    SELECT date(timestamp,'+8 hours') AS d, strftime('%H',timestamp,'+8 hours') AS h, gameid
-                    FROM status_polls WHERE gameid != '' AND timestamp >= ?
-                    GROUP BY d, h, gameid
-                    INTERSECT
-                    SELECT date(timestamp,'+8 hours') AS d, strftime('%H',timestamp,'+8 hours') AS h, gameid
-                    FROM friend_status_polls WHERE gameid != '' AND timestamp >= ?
-                    GROUP BY d, h, gameid
-                )
-            """, (d30, d30))[0]["n"]
-        except sqlite3.OperationalError:
-            rows, total = [], 0
+        d30 = iso_days_ago(30)
+        # inline subqueries: the CTE-join form of this query trips a
+        # proot-sqlite quirk ("no such column") and the old except-swallow
+        # turned that into a silent empty response
+        rows = q("""
+            SELECT fr.d, fr.h, fr.gameid, m.my_n, fr.friends,
+                   COALESCE(og.name, 'app ' || fr.gameid) AS name
+            FROM (SELECT date(timestamp, '+8 hours') AS d,
+                         strftime('%H', timestamp, '+8 hours') AS h,
+                         gameid, COUNT(DISTINCT steamid) AS friends
+                  FROM friend_status_polls
+                  WHERE gameid IS NOT NULL AND gameid != '' AND timestamp >= ?
+                  GROUP BY d, h, gameid) AS fr
+            JOIN (SELECT date(timestamp, '+8 hours') AS d,
+                         strftime('%H', timestamp, '+8 hours') AS h,
+                         gameid, COUNT(*) AS my_n
+                  FROM status_polls
+                  WHERE gameid IS NOT NULL AND gameid != '' AND timestamp >= ?
+                  GROUP BY d, h, gameid) AS m
+              ON m.d = fr.d AND m.h = fr.h AND m.gameid = fr.gameid
+            LEFT JOIN owned_games og ON og.appid = CAST(fr.gameid AS INTEGER)
+            ORDER BY fr.d DESC, fr.h DESC LIMIT 30
+        """, (d30, d30))
+        total = q("""
+            SELECT COUNT(*) AS n FROM (
+                SELECT date(timestamp,'+8 hours') AS d, strftime('%H',timestamp,'+8 hours') AS h, gameid
+                FROM status_polls WHERE gameid != '' AND timestamp >= ?
+                GROUP BY d, h, gameid
+                INTERSECT
+                SELECT date(timestamp,'+8 hours') AS d, strftime('%H',timestamp,'+8 hours') AS h, gameid
+                FROM friend_status_polls WHERE gameid != '' AND timestamp >= ?
+                GROUP BY d, h, gameid
+            )
+        """, (d30, d30))[0]["n"]
         return {"updated_at": now_iso(), "total_30d": total, "moments": rows}
     return cached("coplay", 1800, build)
 
