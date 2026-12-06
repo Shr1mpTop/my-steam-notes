@@ -1,7 +1,7 @@
 /* STEAM·SKETCH service worker — offline shell for the hand-drawn desk.
  * cache-first for hashed static assets + fonts; network-first navigations
  * with a cache fallback; /api/* always hits the network (fresh data only). */
-const CACHE = "sketch-v1";
+const CACHE = "sketch-v2";
 const STATIC = ["/", "/manifest.webmanifest", "/favicon.svg", "/sketch-icon-192.png", "/sketch-icon-512.png"];
 
 self.addEventListener("install", (event) => {
