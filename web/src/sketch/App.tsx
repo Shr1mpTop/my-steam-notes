@@ -343,11 +343,19 @@ function LadderBand() {
         <Note seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
           {rows.map((r, i) => {
             const hrs = l.data?.leaderboard_2weeks ? r.two_week_hours : r.hours;
+            const lines = [`${r.name}`, `rank ${String(i + 1).padStart(2, "0")} · ${hoursFmt(hrs * 60)}`, l.data?.leaderboard_2weeks ? "2-week window" : "lifetime"];
             return (
               <div
                 key={r.name}
                 className={`ladder-row${r.is_self ? " me" : ""}`}
-                title={`${r.name} · rank ${String(i + 1).padStart(2, "0")} · ${hoursFmt(hrs * 60)} · ${l.data?.leaderboard_2weeks ? "2 weeks" : "lifetime"}`}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                  else flashTip(e.clientX, e.clientY, lines);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
               >
                 <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
                 <span className="nm">{r.name}</span>
