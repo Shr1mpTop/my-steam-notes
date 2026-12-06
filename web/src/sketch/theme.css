@@ -130,6 +130,24 @@ html.txt-mode .mast-meta .fresh-ok { color: var(--mint); }
 html.txt-mode .mast-meta .fresh-warm { color: #e0b34f; }
 html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
+#root { position: relative; }
+
+/* ── desk characters: pencil residents on the paper ── */
+.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.desk-chars .dc {
+  position: absolute; margin: 0;
+  opacity: 0.6; mix-blend-mode: multiply;
+  filter: contrast(1.04);
+}
+.desk-chars .dc img { display: block; height: 100%; }
+.desk-chars .dc figcaption {
+  margin-top: 2px;
+  font-family: var(--head); font-size: 16px; color: var(--ink-2);
+  rotate: 0deg;
+}
+@media (max-width: 1100px) { .desk-chars { display: none; } }
+@media (prefers-reduced-motion: reduce) { /* keep */ }
+
 /* ── bands: notes hanging from linen ropes ── */
 .band {
   position: relative; z-index: 2;
@@ -336,6 +354,7 @@ html.txt-mode {
   --ink-line: rgba(63, 255, 127, 0.5);
 }
 html.txt-mode body { background: #000; }
+html.txt-mode .desk-chars { display: none; }
 /* dim bitmaps (avatars, covers) so photos sink into the phosphor theme */
 html.txt-mode img { filter: grayscale(1) brightness(0.75) contrast(1.05); }
 html.txt-mode .mast-title .h1 { color: var(--txt-hi); }

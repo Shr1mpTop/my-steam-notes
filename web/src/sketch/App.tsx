@@ -921,6 +921,27 @@ function BandRail({ live }: { live: string | null }) {
   );
 }
 
+/* ── desk characters: pencil-sketch residents scattered on the paper ── */
+const DESK_CHARS: { src: string; name: string; style: CSSProperties }[] = [
+  { src: "/chars/valkyrie.png", name: "Valkyrie", style: { top: "9%", right: "1.5%", rotate: "2.5deg", height: 230 } },
+  { src: "/chars/crypto.png", name: "Crypto", style: { top: "24%", left: "0.8%", rotate: "-2deg", height: 215 } },
+  { src: "/chars/henry.png", name: "Henry", style: { top: "52%", right: "1%", rotate: "1.5deg", height: 190 } },
+  { src: "/chars/chicken.png", name: "the chicken", style: { top: "74%", left: "1.2%", rotate: "-1deg", height: 130 } },
+];
+
+function DeskChars() {
+  return (
+    <div className="desk-chars" aria-hidden="true">
+      {DESK_CHARS.map((c) => (
+        <figure key={c.src} className="dc" style={c.style}>
+          <img src={c.src} alt="" loading="lazy" />
+          <figcaption>{c.name}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
   const [liveBand, setLiveBand] = useState<string | null>(null);
@@ -1000,6 +1021,7 @@ export function SketchApp() {
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
       <BandRail live={liveBand} />
+      <DeskChars />
       <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
       <TodayBand dash={dash} onPick={setPick} />
