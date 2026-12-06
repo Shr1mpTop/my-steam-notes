@@ -367,7 +367,25 @@ html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
 .char-bar { font-family: var(--mono); letter-spacing: 0; }
 
 /* ── hero figures ── */
-.hero { display: grid; gap: 0; }
+.hero { display: grid; gap: 0; position: relative; }
+/* 030 — hand-hatched light rays behind a hero number on hover */
+.hero::before {
+  content: ""; position: absolute; inset: -16px -20px;
+  background: repeating-conic-gradient(from 8deg, rgba(51, 50, 46, 0.16) 0deg 3.5deg, transparent 3.5deg 13deg);
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(closest-side, #000 26%, transparent 74%);
+  mask-image: radial-gradient(closest-side, #000 26%, transparent 74%);
+  opacity: 0; transition: opacity 0.35s var(--ease);
+  pointer-events: none;
+}
+.hero:hover::before {
+  opacity: 1;
+  animation: rays-spin 16s linear infinite;
+}
+@keyframes rays-spin { to { transform: rotate(360deg); } }
+html.txt-mode .hero::before {
+  background: repeating-conic-gradient(from 8deg, rgba(63, 255, 127, 0.2) 0deg 3.5deg, transparent 3.5deg 13deg);
+}
 .hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--ink); }
 .hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
 .hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
@@ -383,6 +401,18 @@ html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
   display: flex; gap: 8px; align-items: baseline;
 }
 .wire-footer .rule { flex: 1; height: 1px; background: rgba(51, 50, 46, 0.25); }
+
+/* ── reduced motion: kill the party, keep the data ── */
+@media (prefers-reduced-motion: reduce) {
+  .note.sway,
+  .band.vis .band-head .ch,
+  .wire-row,
+  .mask,
+  .dossier,
+  .hero:hover::before { animation: none !important; }
+  .band { opacity: 1; translate: none; transition: none; }
+  .hero::before { display: none; }
+}
 
 @media (max-width: 900px) {
   .masthead { flex-wrap: wrap; gap: 10px; }
