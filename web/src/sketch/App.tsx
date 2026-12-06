@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
@@ -11,10 +11,25 @@ import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
 import brandArt from "./ascii-brand.txt?raw";
 
+/* data age, re-ticked every 30s — an ink stamp that shows staleness */
+function useAge(updatedAt: number): { label: string; cls: string } {
+  const [, force] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    const t = setInterval(force, 30000);
+    return () => clearInterval(t);
+  }, []);
+  if (!updatedAt) return { label: "", cls: "" };
+  const mins = Math.max(0, Math.floor((Date.now() - updatedAt) / 60000));
+  if (mins < 2) return { label: "数据新鲜", cls: "fresh-ok" };
+  if (mins < 15) return { label: `数据 ${mins} 分钟前`, cls: "fresh-warm" };
+  return { label: `数据 ${mins >= 60 ? `${Math.floor(mins / 60)} 小时` : `${mins} 分钟`}前`, cls: "fresh-stale" };
+}
+
 /* ── masthead: ascii brand + title + live meta ── */
-function Masthead({ friends, playing }: { friends: FriendRow[] | null; playing: number }) {
+function Masthead({ friends, playing, updatedAt }: { friends: FriendRow[] | null; playing: number; updatedAt: number }) {
   const online = (friends ?? []).filter((f) => !f.gameextrainfo && f.personastate > 0).length;
   const nowGame = (friends ?? []).find((f) => f.gameextrainfo)?.gameextrainfo;
+  const age = useAge(updatedAt);
   return (
     <div className="masthead">
       <pre className="ascii-brand" aria-label="STEAM SKETCH">{brandArt}</pre>
@@ -26,6 +41,7 @@ function Masthead({ friends, playing }: { friends: FriendRow[] | null; playing: 
       <div className="mast-meta">
         <span><b>{playing}</b> playing now{nowGame ? ` · ${nowGame}` : ""}</span>
         <span><b>{online}</b> online · <b>{friends?.length ?? "—"}</b> friends</span>
+        {age.label && <span className={`fresh ${age.cls}`}>◈ {age.label}</span>}
       </div>
     </div>
   );
@@ -666,7 +682,7 @@ export function SketchApp() {
     <>
       <canvas ref={canvasRef} className="stage-canvas" />
       <TxtToggle />
-      <Masthead friends={friends.data?.friends ?? null} playing={playing} />
+      <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
       <TodayBand dash={dash} onPick={setPick} />
       <WireBand />
       <LadderBand />

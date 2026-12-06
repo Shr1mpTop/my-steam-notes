@@ -98,6 +98,14 @@ pre { margin: 0; }
   font-family: var(--hand); font-size: 13px; color: var(--ink-3);
 }
 .mast-meta b { color: var(--ink); font-weight: 400; font-size: 16px; }
+/* data-age ink stamp: green when fresh, amber warming, rust stale */
+.mast-meta .fresh { justify-self: end; font-weight: 700; }
+.mast-meta .fresh-ok { color: var(--mint); }
+.mast-meta .fresh-warm { color: #a8741a; }
+.mast-meta .fresh-stale { color: #b5442f; }
+html.txt-mode .mast-meta .fresh-ok { color: var(--mint); }
+html.txt-mode .mast-meta .fresh-warm { color: #e0b34f; }
+html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
 /* ── bands: notes hanging from linen ropes ── */
 .band {
