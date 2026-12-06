@@ -263,6 +263,7 @@ export interface CoplayMoment {
   d: string;
   h: string;
   name: string;
+  names: string;
   my_polls: number;
   friends: number;
 }

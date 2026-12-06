@@ -1100,14 +1100,18 @@ def coplay():
         # proot-sqlite quirk ("no such column") and the old except-swallow
         # turned that into a silent empty response
         rows = q("""
-            SELECT fr.d, fr.h, fr.gameid, m.my_n, fr.friends,
+            SELECT fr.d, fr.h, fr.gameid, m.my_n, fr.friends, fr.names,
                    COALESCE(og.name, 'app ' || fr.gameid) AS name
             FROM (SELECT date(timestamp, '+8 hours') AS d,
                          strftime('%H', timestamp, '+8 hours') AS h,
-                         gameid, COUNT(DISTINCT steamid) AS friends
-                  FROM friend_status_polls
-                  WHERE gameid IS NOT NULL AND gameid != '' AND timestamp >= ?
-                  GROUP BY d, h, gameid) AS fr
+                         fp.gameid AS gameid,
+                         COUNT(DISTINCT fp.steamid) AS friends,
+                         GROUP_CONCAT(DISTINCT COALESCE(fc.personaname, sf.personaname, fp.steamid)) AS names
+                  FROM friend_status_polls fp
+                  LEFT JOIN friends_current fc ON fc.steamid = fp.steamid
+                  LEFT JOIN steam_friends sf ON sf.steamid = fp.steamid
+                  WHERE fp.gameid IS NOT NULL AND fp.gameid != '' AND fp.timestamp >= ?
+                  GROUP BY d, h, fp.gameid) AS fr
             JOIN (SELECT date(timestamp, '+8 hours') AS d,
                          strftime('%H', timestamp, '+8 hours') AS h,
                          gameid, COUNT(*) AS my_n

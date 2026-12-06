@@ -719,13 +719,29 @@ function RhythmBand() {
     <Band n="07" v="EBB & FLOW">
       <div className="band-row">
         <Note seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
-          {(cop.data?.moments ?? []).slice(0, 6).map((m) => (
-            <div key={`${m.d}-${m.h}-${m.name}`} className="ladder-row">
-              <span className="nm">{m.name}</span>
-              <span className="cbar"><i style={{ width: Math.round((m.friends / 8) * 100) + "%" }} /></span>
-              <span className="hrs">{m.d.slice(5)} · {m.h}h</span>
-            </div>
-          ))}
+          {(cop.data?.moments ?? []).slice(0, 6).map((m) => {
+            const who = m.names || "好友们";
+            const mins = m.my_polls || 0;
+            const lines = [`${m.d.slice(5)} 和 ${who} 一起玩 ${m.name}`, `${m.h}:00 前后 · 约 ${hoursFmt(mins)}`];
+            return (
+              <div
+                key={`${m.d}-${m.h}-${m.name}`}
+                className="ladder-row"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                  else flashTip(e.clientX, e.clientY, lines);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="nm">{`${m.d.slice(5)} 和 ${who}`}</span>
+                <span className="cbar"><i style={{ width: Math.round((m.friends / 8) * 100) + "%" }} /></span>
+                <span className="hrs">{hoursFmt(mins)}</span>
+              </div>
+            );
+          })}
           {(cop.data?.moments ?? []).length === 0 && (
             <div className="empty-doodle">
               <svg viewBox="0 0 140 44" aria-hidden="true">
