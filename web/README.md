@@ -1,84 +1,53 @@
-# React + TypeScript + Vite
+# STEAM·SKETCH — 唯一前端
 
-> 📍 本手册归属：《手册总目录》（E:\github\手册总目录.md，相对路径 ../../../手册总目录.md）｜ 总手册：《运维手册》（E:\github\运维手册.md）。**改动本手册后必须同步更新《手册总目录》对应条目。**
+> 🖐️ 本手册归属：《手册总目录》（`E:\github\手册总目录.md`，相对路径 `../../../手册总目录.md`）∨ 总手册：《运维手册》（`E:\github\运维手册.md`）。*改动本手册后必须同步更新《手册总目录》对应条目。*
 
-> ⚠️ **本文是 Vite 模板原文，不是 my-steam-notes 前端的项目说明。** 前端现状（2026-11-17 双站定稿）：
-> `web/` = Linear-2026 暗色设计系统 + three.js 游戏云（GitHub Pages 对外站，https://shr1mptop.github.io/my-steam-notes/）；
-> `web/terminal/index.html` = 手机 nginx **:8082** 矩阵终端站（steam.zhili-he.top）。
-> 数据供给/库/采集见 `phone/steam-collector/README.md`；详见《运维手册》§13.121/§13.122。
+`web/` 只有一个前端：**STEAM·SKETCH**——线稿风格 Steam 数据浏览页（2026-12-05 起从零构建，`steam.zhili-he.top` 直出根路径）。
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## 结构
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+web/
+├── index.html            # 唯一入口（STEAM·SKETCH）
+├── vite.config.ts        # 单入口 input.sketch = index.html；/api 代理到手机
+├── src/
+│   ├── sketch-main.tsx   # 挂载 SketchApp
+│   ├── types.ts          # DashboardData 等共享类型
+│   └── sketch/
+│       ├── App.tsx       # 9 个 Band + 档案钻取 + TXT 开关
+│       ├── api.ts        # usePoll 轮询引擎（自旧 app/api.ts 迁入）
+│       ├── stage.ts      # three.js：网格纸平面 + 绳管 + 阴影 + 尘埃 + 滚动视差
+│       ├── frames.tsx    # rough.js 手绘线框 + 回形针
+│       ├── confetti.ts   # 墨水纸屑（wire 新事件触发）
+│       ├── txt.ts        # TEXT MODE 磷光 CRT 开关（T 键 / ?txt=1）
+│       ├── sketchy.ts    # 纯函数：四分位密度字符 / 块状迷你图 / 墨条
+│       ├── theme.css     # 线稿主题 + CRT 覆盖
+│       └── ascii-brand.txt  # FIGlet Isometric1 "STEAM DECK"
+├── public/fonts/         # Patrick Hand / Caveat 自托管 woff2
+└── scripts/
+    ├── ascii-brand.mjs   # FIGlet 渲染器（Isometric1.flf）
+    └── install-round2.sh # 手机端部署脚本（见下）
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 构建与部署
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```powershell
+# 双面构建（单入口两份 base）
+npx vite build --base=/ --outDir dist-phone --emptyOutDir
+npx vite build --base=/app/ --outDir dist-app --emptyOutDir
+# 打包 → 推手机 → proot 内安装
+tar -czf $env:TEMP\steam-app-dist.tgz -C web dist-phone
+tar -czf $env:TEMP\steam-showcase.tgz -C web dist-app
+python C:\Users\Gigg1ty\mi-ai\mssh.py --put $env:TEMP\steam-app-dist.tgz /data/data/com.termux/files/usr/tmp/steam-app-dist.tgz
+python C:\Users\Gigg1ty\mi-ai\mssh.py --put $env:TEMP\steam-showcase.tgz /data/data/com.termux/files/usr/tmp/steam-showcase.tgz
+python C:\Users\Gigg1ty\mi-ai\mssh.py "proot-distro login debian --shared-tmp -- bash /tmp/install-round2.sh"
 ```
 
----
+`scripts/install-round2.sh`（**入库版本化**，手机 /tmp 会被清理，丢了就从仓库重推）：
+- `/`（www-app 根）← `dist-phone/`（保留 `data/`——dashboard.json 静态副本）
+- `/app/`（www-app/app）← `dist-app/`
+- 重启 steam-api / steam-collector
 
-> ✅ 最后核验：2026-11-18（手册治理代理对照《运维手册》§0/§2/§13.125 当前真实状态逐项核验；统一索引见《手册总目录》）
+## 数据供给 / 后端
+
+采集链见 `phone/steam-collector/README.md`；API 一览见《运维手册》§13.121/§13.122。
