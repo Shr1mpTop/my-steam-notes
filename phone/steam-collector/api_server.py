@@ -1100,7 +1100,7 @@ def coplay():
         # proot-sqlite quirk ("no such column") and the old except-swallow
         # turned that into a silent empty response
         rows = q("""
-            SELECT fr.d, fr.h, fr.gameid, m.my_n, fr.friends, fr.names,
+            SELECT fr.d, fr.h, fr.gameid, m.my_n AS my_polls, fr.friends, fr.names,
                    COALESCE(og.name, 'app ' || fr.gameid) AS name
             FROM (SELECT date(timestamp, '+8 hours') AS d,
                          strftime('%H', timestamp, '+8 hours') AS h,
