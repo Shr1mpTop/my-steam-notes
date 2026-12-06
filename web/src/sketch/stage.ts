@@ -163,7 +163,9 @@ export function attachStage(canvas: HTMLCanvasElement, anchors: () => HTMLElemen
         rope.lastW = rect.width;
       }
       rope.baseX = rect.left + rect.width / 2 - window.innerWidth / 2;
-      rope.baseY = window.innerHeight / 2 - rect.top;
+      // 10px above the row top: the rope peeks over the note tops so the
+      // paperclips visibly reach it
+      rope.baseY = window.innerHeight / 2 - rect.top + 10;
       rope.mesh.position.set(rope.baseX, rope.baseY, -4);
     }
     for (let i = ropes.length - 1; i >= 0; i--) {
