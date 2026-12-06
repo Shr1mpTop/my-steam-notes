@@ -477,6 +477,13 @@ function VaultBand() {
 /* ── friend dossier: click a name anywhere → the dossier note ── */
 function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => void }) {
   const d = usePoll<FriendDetailResp>(`/api/friend/${pick.steamid}`, 60000, 7);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const live = d.data?.live;
   const games = (d.data?.games ?? []).slice(0, 8);
   const maxH = Math.max(...games.map((g) => g.hours), 1);
@@ -496,7 +503,13 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
             <img src={live.avatarfull} alt="" referrerPolicy="no-referrer" className="dossier-ava" />
           )}
           <div>
-            <div className="nm">{live?.personaname ?? pick.name}</div>
+            {live?.profileurl ? (
+              <a className="nm" href={live.profileurl} target="_blank" rel="noreferrer" title="open the Steam profile" style={{ color: "inherit", textDecoration: "none" }}>
+                {live.personaname ?? pick.name}
+              </a>
+            ) : (
+              <div className="nm">{live?.personaname ?? pick.name}</div>
+            )}
             <div className="st">
               {live?.gameextrainfo ? <span className="on">{live.gameextrainfo}</span> : live && live.personastate > 0 ? <span>online</span> : <span>offline</span>}
               {d.data?.level?.player_level != null && <span> · lv {d.data.level.player_level}</span>}
