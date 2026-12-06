@@ -169,7 +169,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
     <Band n="01" v={view === "today" ? "TODAY · WHO IS PLAYING" : "THE WEEK · WHO IS PLAYING"}>
       <div className="band-row">
         <MeNote dash={dash} />
-        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Presence Heat" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"} count={`${players} playing`}>
+        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Presence Heat" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"}>
           <div className="seg" role="tablist" aria-label="matrix window">
             <button className={view === "today" ? "on" : ""} onClick={() => setView("today")}>今日</button>
             <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>7 天</button>

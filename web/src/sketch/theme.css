@@ -257,10 +257,11 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
 /* mobile ladder rows: tight gaps so the value column always fits */
 @media (max-width: 480px) {
-  .ladder-row { gap: 6px; }
+  .ladder-row { flex-wrap: nowrap; gap: 6px; }
   .ladder-row .rk { width: 16px; }
   .ladder-row .nm { font-size: 13.5px; }
-  .ladder-row .hrs { font-size: 11px; }
+  .ladder-row .cbar { min-width: 56px; }
+  .ladder-row .hrs { font-size: 11px; flex: 0 0 auto; white-space: nowrap; margin-left: auto; }
 }
 
 /* css progress bar (replaces char ink bars) */
