@@ -258,17 +258,18 @@ html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
 .heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
 .heat-legend span:not(.hc) { color: var(--ink-2); padding: 0 2px; }
 
-/* mobile ladder rows: grid with a locked value column — never clipped */
+/* mobile ladder rows: grid with a locked value column — never clipped.
+   NOTE: .note prefix = specificity over the later base .ladder-row rule */
 @media (max-width: 480px) {
-  .ladder-row {
+  .note .ladder-row {
     display: grid;
     grid-template-columns: 2ch minmax(0, 1fr) minmax(5em, 1.6fr) max-content;
     gap: 2px 8px;
     align-items: baseline;
   }
-  .ladder-row .rk { width: auto; }
-  .ladder-row .nm { font-size: 13.5px; }
-  .ladder-row .hrs { font-size: 11px; text-align: right; }
+  .note .ladder-row .rk { width: auto; }
+  .note .ladder-row .nm { font-size: 13.5px; }
+  .note .ladder-row .hrs { font-size: 11px; text-align: right; }
 }
 
 /* css progress bar (replaces char ink bars) */
