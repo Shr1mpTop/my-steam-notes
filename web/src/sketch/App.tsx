@@ -559,7 +559,15 @@ function ShelfBand() {
     <Band n="08" v="THE SHELF">
       <div className="band-row shelf-row">
         {covers.map((game, i) => (
-          <article key={game.appid} className="cover-note" style={{ "--dy": `${(i % 4) * 8 + (i % 2) * 6}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}>
+          <a
+            key={game.appid}
+            className="cover-note"
+            href={`https://store.steampowered.com/app/${game.appid}/`}
+            target="_blank"
+            rel="noreferrer"
+            title={`${game.name} · ${hoursFmt(game.hours * 60)} · open the Steam store page`}
+            style={{ "--dy": `${(i % 4) * 8 + (i % 2) * 6}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}
+          >
             <RoughFrame seed={20 + (i % 12)} />
             <span className="clip" aria-hidden="true">
               <svg width="20" height="26" viewBox="0 0 24 24" fill="none" stroke="#55524a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -571,7 +579,7 @@ function ShelfBand() {
               <span className="nm">{game.name}</span>
               <span className="hrs">{hoursFmt(game.hours * 60)}</span>
             </div>
-          </article>
+          </a>
         ))}
         {covers.length === 0 && <div className="wire-row"><span className="gm">shelf warming up…</span></div>}
       </div>

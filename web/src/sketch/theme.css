@@ -330,6 +330,7 @@ html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
 .band-row.shelf-row { display: flex; flex-wrap: wrap; gap: 18px 14px; align-items: flex-start; }
 .cover-note {
   position: relative; width: 172px;
+  display: block; text-decoration: none; color: inherit;
   padding: 8px 8px 10px;
   background: #fffdf6;
   border: 1.4px solid rgba(51, 50, 46, 0.7);

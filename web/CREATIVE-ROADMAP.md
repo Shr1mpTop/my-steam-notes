@@ -178,3 +178,21 @@
 129 Flight Tracker | 3d,globe,planet | 3D 航班地球
 130 Fluid Glass | clock,fluid,glass,glsl | 流体玻璃时钟
 131 Apple Season Pick & Throw | game,physics | 摘苹果投掷游戏
+
+---
+
+## ✅ 已建成（2026-12-06 · STEAM·SKETCH 从零版收官）
+
+路线图的灵感已落进 `steam.zhili-he.top/`（根路径直出）：
+
+| 落地件 | 对应灵感 |
+|---|---|
+| three.js 纸桌：网格纸平面 / 亚麻绳管 / PCF 阴影 / 铅笔尘埃 / 滚动视差 / 指针视差 | 纸张隐喻 + 3D 舞台 |
+| rough.js 双描边手绘便签 × 30+、回形针、横线纸 | 草稿/线稿风格 |
+| 密度字符矩阵（今日⇄7天切换 + Σ7d 参考行 + 悬浮逐小时明细） | 字符画/文本画 |
+| FIGlet Isometric1 墨水 ASCII 品牌字 | patorjk ASCII 块字 |
+| TEXT MODE 磷光 CRT（令牌翻转 + three.js 暗舞台 + 扫描线） | 终端美学 |
+| 好友档案卡（ASCII 肖像 + 今/周节奏 + Top 游戏） | text-image 转换 |
+| 10 Band：TODAY / WIRE / LADDER / MY TIME / VAULT / WORLD / EBB&FLOW / SHELF / COMMON GROUND / FRONT | Codrops Hub 的"每案一世界"节奏 |
+| PWA 独立安装 + SW 离线壳 + localStorage 快照回放 + 数据年龄墨章 | 性能/韧性 |
+| 墨水纸屑 / 逐字手写标题 / 悬浮铅笔光线 | 微交互彩蛋 |
