@@ -641,8 +641,22 @@ function CommonBand() {
         <Note seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
           {shared.map((s) => {
             const friendTop = [...s.friends].sort((a, b) => b.hours - a.hours)[0];
+            const lines = [
+              s.name,
+              `me ${hoursFmt(s.my_hours * 60)} · ${s.friend_count} friends ${hoursFmt(s.friend_hours_total * 60)}`,
+              `top friend ${friendTop ? `${friendTop.name} · ${hoursFmt(friendTop.hours * 60)}` : "—"}`,
+            ];
+            const tip = (x: number, y: number, t: string) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
             return (
-              <div key={s.appid} className="ladder-row" title={`${s.name} · me ${hoursFmt(s.my_hours * 60)} · ${s.friend_count} friends ${hoursFmt(s.friend_hours_total * 60)} · top ${friendTop?.name ?? "—"}`}>
+              <div
+                key={s.appid}
+                className="ladder-row"
+                onPointerEnter={(e) => tip(e.clientX, e.clientY, e.pointerType)}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
                 <span className="nm">{s.name}</span>
                 <span className="bar">{charBar(s.my_hours + s.friend_hours_total, maxSh, 22)}</span>
                 <span className="hrs">{hoursFmt((s.my_hours + s.friend_hours_total) * 60)}</span>
@@ -652,13 +666,25 @@ function CommonBand() {
           {shared.length === 0 && <div className="wire-row"><span className="gm">no shared titles recorded</span></div>}
         </Note>
         <Note seed={16} w="38%" dy={20} rot={0.3} title="Night Owls" hint="00–06 hours · lifetime" count={`${nowl.data?.count ?? 0}`}>
-          {owls.map((o) => (
-            <div key={o.name} className="ladder-row">
-              <span className="nm">{o.name}</span>
-              <span className="bar">{charBar(o.night_hours, maxN, 18)}</span>
-              <span className="hrs">{hoursFmt(o.night_hours * 60)}</span>
-            </div>
-          ))}
+          {owls.map((o) => {
+            const lines = [o.name, `${hoursFmt(o.night_hours * 60)} between 00:00 and 06:00 · lifetime`];
+            const tip = (x: number, y: number, t: string) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
+            return (
+              <div
+                key={o.name}
+                className="ladder-row"
+                onPointerEnter={(e) => tip(e.clientX, e.clientY, e.pointerType)}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="nm">{o.name}</span>
+                <span className="bar">{charBar(o.night_hours, maxN, 18)}</span>
+                <span className="hrs">{hoursFmt(o.night_hours * 60)}</span>
+              </div>
+            );
+          })}
           {owls.length === 0 && <div className="wire-row"><span className="gm">nobody up past midnight… yet</span></div>}
         </Note>
       </div>
