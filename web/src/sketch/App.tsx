@@ -845,8 +845,32 @@ function TxtToggle() {
   );
 }
 
+/* ── fixed band rail: quick nav across the 7000px desk ── */
+const RAIL_BANDS: [string, string][] = [
+  ["01", "TODAY"], ["02", "WIRE"], ["03", "LADDER"], ["04", "MY TIME"], ["05", "VAULT"],
+  ["06", "WORLD"], ["07", "EBB & FLOW"], ["08", "SHELF"], ["09", "COMMON"],
+];
+
+function BandRail({ live }: { live: string | null }) {
+  return (
+    <nav className="band-rail" aria-label="band navigation">
+      {RAIL_BANDS.map(([n, label]) => (
+        <button
+          key={n}
+          className={live === n ? "live" : ""}
+          onClick={() => document.querySelector(`[data-band="${n}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          title={label}
+        >
+          {n}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
+  const [liveBand, setLiveBand] = useState<string | null>(null);
   const txt = useTxtMode();
   useEffect(() => {
     document.documentElement.classList.toggle("txt-mode", txt);
@@ -859,6 +883,31 @@ export function SketchApp() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [txt]);
+  // live beacon: the band under the viewport centre lights its index
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const mid = window.innerHeight * 0.45;
+        let current: string | null = null;
+        document.querySelectorAll<HTMLElement>(".band").forEach((b) => {
+          const r = b.getBoundingClientRect();
+          const isLive = r.top <= mid && r.bottom >= mid;
+          b.classList.toggle("live", isLive);
+          if (isLive && b.dataset.band) current = b.dataset.band;
+        });
+        setLiveBand((prev) => (prev === current ? prev : current));
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   const dash = usePoll<DashboardData>(dashboardPath(), 60000).data;
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
@@ -897,6 +946,7 @@ export function SketchApp() {
     <>
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
+      <BandRail live={liveBand} />
       <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
       <TodayBand dash={dash} onPick={setPick} />
