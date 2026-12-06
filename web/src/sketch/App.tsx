@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
 import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
+import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
 import { attachStage, setStageTxtMode } from "./stage";
@@ -371,7 +372,50 @@ function LadderBand() {
   );
 }
 
-/* ── band 04: my time — 60-day char history ── */
+/* ── band 04: my time — 60-day char history + weekly rhythm ── */
+function RhythmNote() {
+  const r = usePoll<PlayRhythmResp>("/api/play-rhythm", 600000, 3);
+  const wd = r.data?.weekday ?? [];
+  const maxA = Math.max(...wd.map((x) => x.avg_h), 1);
+  const hourly = useMemo(
+    () => (r.data?.me_hourly ? Object.entries(r.data.me_hourly).map(([h, v]) => ({ h: Number(h), v })).sort((a, b) => a.h - b.h) : []),
+    [r.data],
+  );
+  const T = useMemo(() => quartiles(hourly.map((x) => x.v).filter((v) => v > 0)), [hourly]);
+  const heat = hourly.length ? densityRow(hourly.map((x) => x.v), T) : "";
+  const tipFor = (x: { wd: number; days: number; played_days: number; avg_h: number; max_h: number }) =>
+    [`${WD_LABELS[x.wd]} · avg ${x.avg_h.toFixed(1)} h`, `peak ${x.max_h.toFixed(1)} h · played ${x.played_days}/${x.days} days`];
+  const tip = (x: number, y: number, t: string, lines: string[]) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
+  return (
+    <Note seed={17} w="36%" dy={4} rot={0.3} title="Weekly Rhythm" hint="avg hours · per weekday" count={r.data ? WD_LABELS.length + "d" : undefined}>
+      {wd.map((x) => {
+        const lines = tipFor(x);
+        return (
+          <div
+            key={x.wd}
+            className="ladder-row"
+            onPointerEnter={(e) => tip(e.clientX, e.clientY, e.pointerType, lines)}
+            onPointerMove={(e) => {
+              if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+            }}
+            onPointerLeave={() => hideTip()}
+          >
+            <span className="rk">{WD_LABELS[x.wd]}</span>
+            <span className="bar">{charBar(x.avg_h, maxA, 16)}</span>
+            <span className="hrs">{x.avg_h.toFixed(1)} h</span>
+          </div>
+        );
+      })}
+      {heat && (
+        <>
+          <div className="dossier-sec" style={{ marginTop: 8 }}>my hour heat</div>
+          <pre className="ascii-mini" title="playing-poll density by hour of day · self-quartiled">{heat}</pre>
+        </>
+      )}
+    </Note>
+  );
+}
+
 function MyTimeBand() {
   const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
   const daily = d.data?.daily ?? [];
@@ -386,7 +430,8 @@ function MyTimeBand() {
   return (
     <Band n="04" v="MY TIME · 60 DAYS">
       <div className="band-row">
-        <Note seed={5} w="100%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one block per day" count={`${streak}d streak`}>
+        <RhythmNote />
+        <Note seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one block per day" count={`${streak}d streak`}>
           <pre className="char-spark">{spark}</pre>
           <div style={{ display: "flex", gap: 30, marginTop: 12, flexWrap: "wrap" }}>
             <div className="hero"><div className="n">{hoursFmt(total60 * 60)}</div><div className="l">Σ · 60 days</div></div>
