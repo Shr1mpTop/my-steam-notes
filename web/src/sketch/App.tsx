@@ -4,14 +4,13 @@ import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame, Clip } from "./frames";
-import { quartiles, levelOf, charBar, sparkChars, densityRow, hoursFmt, fmtClock } from "./sketchy";
+import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
 import { attachStage, setStageTxtMode } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
-import brandArt from "./ascii-brand.txt?raw";
 
 /* data age, re-ticked every 30s — an ink stamp that shows staleness */
 function useAge(updatedAt: number): { label: string; cls: string } {
@@ -36,7 +35,10 @@ function Masthead({ friends, playing, updatedAt }: { friends: FriendRow[] | null
   const age = useAge(updatedAt);
   return (
     <div className="masthead">
-      <pre className="ascii-brand" aria-label="STEAM SKETCH">{brandArt}</pre>
+      <div className="mast-mark" aria-hidden="true">
+        <span className="mm-note" />
+        <span className="mm-clip" />
+      </div>
       <div className="mast-title">
         <div className="h1">The Sketch Desk</div>
         <div className="h2">hand-drawn steam telemetry · clipped to the wire</div>
@@ -115,63 +117,18 @@ function Band({ n, v, children }: { n: string; v: string; children: ReactNode })
   );
 }
 
-const rowName: CSSProperties = { display: "inline-block", minWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom", cursor: "pointer" };
-
-/* ascii portrait: avatar → chars via canvas (text-image style) */
-function useAscii(src: string | undefined, cols = 26, rows = 13): string {
-  // store {src, art} so a stale render never shows a previous image's chars
-  const [done, setDone] = useState<{ src: string; art: string } | null>(null);
-  useEffect(() => {
-    if (!src) return;
-    let dead = false;
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.referrerPolicy = "no-referrer";
-    img.onload = () => {
-      try {
-        const cv = document.createElement("canvas");
-        cv.width = cols;
-        cv.height = rows;
-        const ctx = cv.getContext("2d");
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, cols, rows);
-        const { data } = ctx.getImageData(0, 0, cols, rows);
-        const ramp = " .':-=+*#%@";
-        let out = "";
-        for (let y = 0; y < rows; y++) {
-          for (let x = 0; x < cols; x++) {
-            const o = (y * cols + x) * 4;
-            const lum = ((data[o] * 0.299 + data[o + 1] * 0.587 + data[o + 2] * 0.114) / 255) * (data[o + 3] / 255);
-            out += ramp[Math.round(lum * (ramp.length - 1))];
-          }
-          out += "\n";
-        }
-        if (!dead) setDone({ src, art: out });
-      } catch {
-        /* CORS-tainted — skip */
-      }
-    };
-    img.src = src;
-    return () => {
-      dead = true;
-    };
-  }, [src, cols, rows]);
-  return done && done.src === src ? done.art : "";
-}
-
 /* ── band 01: today's density matrix ── */
 export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; allHours?: number[] }
 
-/* ── band 01: front page — self portrait note + density matrix ── */
+/* ── band 01: front page — self note + presence heat matrix ── */
 function MeNote({ dash }: { dash: DashboardData | null }) {
   const me = usePoll<MeResp>("/api/me", 30000, 8);
   const avatar = dash?.player?.avatarfull;
-  const portrait = useAscii(avatar, 24, 12);
   const p = me.data?.latest_presence;
   const st = p?.gameextrainfo ? `▸ ${p.gameextrainfo}` : p && p.personastate > 0 ? "online" : "offline";
   return (
-    <Note seed={0} w="31%" dy={6} rot={0.35} title="Self · as text" hint="me · text-image" count={st}>
-      {portrait && <pre className="ascii-mini self-ascii">{portrait}</pre>}
+    <Note seed={0} w="31%" dy={6} rot={0.35} title="Self Desk" hint="me · status" count={st}>
+      {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" />}
       <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap" }}>
         <div className="hero"><div className="n">{me.data ? hoursFmt(me.data.total_hours * 60) : "—"}</div><div className="l">total hours</div></div>
         <div className="hero"><div className="n">{me.data ? hoursFmt(me.data.two_week_hours * 60) : "—"}</div><div className="l">2 weeks</div></div>
@@ -197,44 +154,49 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const toClock = m.data?.to ? new Date(m.data.to).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" }) : "—";
   // window reference row: per-hour Σ across ALL friends over the whole
   // retained window — the "typical day" silhouette for comparison
-  const refRow = useMemo(() => {
+  const refVals = useMemo(() => {
     const totals = Array.from({ length: 24 }, () => 0);
     for (const f of all.data?.friends ?? []) f.hours.forEach((v, h) => { totals[h] += v; });
-    const T2 = quartiles(totals.filter((v) => v > 0));
-    return densityRow(totals, T2);
+    return totals;
   }, [all.data]);
+  const refT = useMemo(() => quartiles(refVals.filter((v) => v > 0)), [refVals]);
 
   return (
     <Band n="01" v={view === "today" ? "TODAY · WHO IS PLAYING" : "THE WEEK · WHO IS PLAYING"}>
       <div className="band-row">
         <MeNote dash={dash} />
-        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Density Matrix" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"} count={`${players} playing`}>
+        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Presence Heat" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"} count={`${players} playing`}>
           <div className="seg" role="tablist" aria-label="matrix window">
             <button className={view === "today" ? "on" : ""} onClick={() => setView("today")}>今日</button>
             <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>7 天</button>
           </div>
-          <pre className="hour-ruler" aria-hidden="true">
-            {Array.from({ length: 24 }, (_, h) => (h % 6 === 0 ? String(h).padStart(2, "0") : "··")).join("")}
-          </pre>
-          {view === "today" && refRow && (
-            <pre className="density ref-row" title="typical hour shape · whole-window Σ across friends">
-              {"Σ7d "}
-              {refRow}
-            </pre>
-          )}
-          <div className="density">
+          <div className="heat">
+            <div className="heat-row head">
+              <span className="hn" />
+              <span className="heat-cells ruler">
+                {Array.from({ length: 24 }, (_, h) => (
+                  <span key={h} className="hl">{h % 6 === 0 ? String(h).padStart(2, "0") : ""}</span>
+                ))}
+              </span>
+            </div>
+            {view === "today" && (
+              <div className="heat-row ref" title="typical hour shape · whole-window Σ across friends">
+                <span className="hn">Σ7d</span>
+                <span className="heat-cells">
+                  {refVals.map((v, h) => (
+                    <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, refT)) * 0.55 }} />
+                  ))}
+                </span>
+              </div>
+            )}
             {friends.map((f) => {
-              const chars = f.hours.map((v) => {
-                const lv = levelOf(v, T);
-                return lv === 0 ? "·" : lv === 1 ? "░" : lv === 2 ? "▒" : lv === 3 ? "▓" : "█";
-              }).join("");
               // per-hour breakdown for the ink tip: what + how long
               const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
-              const lines = [`${f.name} · ${hoursFmt(f.total)} today`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
+              const lines = [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
               return (
                 <div
                   key={f.steamid}
-                  className="row"
+                  className="heat-row"
                   style={{ cursor: "pointer" }}
                   onPointerMove={(e) => {
                     if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
@@ -252,8 +214,12 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
                   }); }}
                 >
-                  <span style={{ ...rowName, color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
-                  <span style={{ color: "var(--ink)" }}>{chars}</span>
+                  <span className="hn" style={{ color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{f.name}</span>
+                  <span className="heat-cells">
+                    {f.hours.map((v, h) => (
+                      <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
+                    ))}
+                  </span>
                 </div>
               );
             })}
@@ -345,7 +311,7 @@ function WireBand() {
               >
                 <span className="rk">{i + 1}</span>
                 <span className="nm">{r.name}</span>
-                <span className="bar">{charBar(r.minutes, maxMin, 14)}</span>
+                <span className="cbar"><i style={{ width: Math.round((r.minutes / maxMin) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(r.minutes)}</span>
               </div>
             );
@@ -384,7 +350,7 @@ function LadderBand() {
               >
                 <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
                 <span className="nm">{r.name}</span>
-                <span className="bar">{charBar(hrs, max, 24)}</span>
+                <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(hrs * 60)}</span>
               </div>
             );
@@ -406,7 +372,6 @@ function RhythmNote() {
     [r.data],
   );
   const T = useMemo(() => quartiles(hourly.map((x) => x.v).filter((v) => v > 0)), [hourly]);
-  const heat = hourly.length ? densityRow(hourly.map((x) => x.v), T) : "";
   const tipFor = (x: { wd: number; days: number; played_days: number; avg_h: number; max_h: number }) =>
     [`${WD_LABELS[x.wd]} · avg ${x.avg_h.toFixed(1)} h`, `peak ${x.max_h.toFixed(1)} h · played ${x.played_days}/${x.days} days`];
   const tip = (x: number, y: number, t: string, lines: string[]) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
@@ -425,15 +390,19 @@ function RhythmNote() {
             onPointerLeave={() => hideTip()}
           >
             <span className="rk">{WD_LABELS[x.wd]}</span>
-            <span className="bar">{charBar(x.avg_h, maxA, 16)}</span>
+            <span className="cbar"><i style={{ width: Math.round((x.avg_h / maxA) * 100) + "%" }} /></span>
             <span className="hrs">{x.avg_h.toFixed(1)} h</span>
           </div>
         );
       })}
-      {heat && (
+      {hourly.length > 0 && (
         <>
           <div className="dossier-sec" style={{ marginTop: 8 }}>my hour heat</div>
-          <pre className="ascii-mini" title="playing-poll density by hour of day · self-quartiled">{heat}</pre>
+          <div className="heat-cells mini" title="playing-poll density by hour of day · self-quartiled">
+            {hourly.map((x) => (
+              <span key={x.h} className="hc" style={{ opacity: cellOpacity(levelOf(x.v, T)) }} />
+            ))}
+          </div>
         </>
       )}
     </Note>
@@ -443,7 +412,8 @@ function RhythmNote() {
 function MyTimeBand() {
   const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
   const daily = d.data?.daily ?? [];
-  const spark = sparkChars(daily.map((x) => x.hours));
+  const maxH = Math.max(...daily.map((x) => x.hours), 1);
+  const W = daily.length * 8 || 1;
   const best = daily.reduce<{ d: string; hours: number } | null>((b, x) => (!b || x.hours > b.hours ? { d: x.d, hours: x.hours } : b), null);
   const total60 = daily.reduce((a, x) => a + x.hours, 0);
   const streak = (() => {
@@ -455,8 +425,21 @@ function MyTimeBand() {
     <Band n="04" v="MY TIME · 60 DAYS">
       <div className="band-row">
         <RhythmNote />
-        <Note seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one block per day" count={`${streak}d streak`}>
-          <pre className="char-spark">{spark}</pre>
+        <Note seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one line per day" count={`${streak}d streak`}>
+          <svg className="spark" viewBox={`0 0 ${W} 44`} preserveAspectRatio="none" role="img" aria-label="daily playtime, last 60 days">
+            <line x1="0" y1="41.5" x2={W} y2="41.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
+            <polyline
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={daily.map((x, i) => `${i * 8 + 4},${41 - (x.hours / maxH) * 36}`).join(" ")}
+            />
+            {best && daily.findIndex((x) => x === best) >= 0 && (
+              <circle cx={daily.findIndex((x) => x === best) * 8 + 4} cy={41 - (best.hours / maxH) * 36} r="3" fill="currentColor" />
+            )}
+          </svg>
           <div style={{ display: "flex", gap: 30, marginTop: 12, flexWrap: "wrap" }}>
             <div className="hero"><div className="n">{hoursFmt(total60 * 60)}</div><div className="l">Σ · 60 days</div></div>
             <div className="hero"><div className="n">{best ? hoursFmt(best.hours * 60) : "—"}</div><div className="l">peak day {best ? `· ${best.d.slice(5)}` : ""}</div></div>
@@ -483,8 +466,8 @@ function VaultBand() {
       <div className="band-row">
         <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd)}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
-            <div className="ladder-row"><span className="nm">priced</span><span className="bar">{charBar(s?.priced ?? 0, s?.owned ?? 1, 20)}</span><span className="hrs">{s?.priced ?? "—"}</span></div>
-            <div className="ladder-row"><span className="nm">dormant</span><span className="bar">{charBar(s?.dormant_n ?? 0, s?.owned ?? 1, 20)}</span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
+            <div className="ladder-row"><span className="nm">priced</span><span className="cbar"><i style={{ width: Math.round(((s?.priced ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.priced ?? "—"}</span></div>
+            <div className="ladder-row"><span className="nm">dormant</span><span className="cbar"><i style={{ width: Math.round(((s?.dormant_n ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">$/hour</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
           </div>
         </Note>
@@ -501,7 +484,7 @@ function VaultBand() {
                 onPointerLeave={() => hideTip()}
               >
                 <span className="nm">{x.genre}</span>
-                <span className="bar">{charBar(x.hours, maxG, 14)}</span>
+                <span className="cbar"><i style={{ width: Math.round((x.hours / maxG) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(x.hours * 60)}</span>
               </div>
             );
@@ -512,7 +495,7 @@ function VaultBand() {
           {top.map((t) => (
             <div key={t.fmt} className="ladder-row">
               <span className="nm">{t.name ?? t.fmt}</span>
-              <span className="bar">{charBar(t.usd, maxV, 18)}</span>
+              <span className="cbar"><i style={{ width: Math.round((t.usd / maxV) * 100) + "%" }} /></span>
               <span className="hrs">${Math.round(t.usd)}</span>
             </div>
           ))}
@@ -536,12 +519,9 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   const live = d.data?.live;
   const games = (d.data?.games ?? []).slice(0, 8);
   const maxH = Math.max(...games.map((g) => g.hours), 1);
-  const portrait = useAscii(live?.avatarfull, 26, 13);
-  // today vs 7-day density rows, each self-quartiled: "today vs usual"
+  // today vs 7-day rhythm heat, each self-quartiled: "today vs usual"
   const T = useMemo(() => quartiles(pick.hours.filter((v) => v > 0)), [pick.hours]);
-  const row = densityRow(pick.hours, T);
   const T7 = useMemo(() => quartiles((pick.allHours ?? []).filter((v) => v > 0)), [pick.allHours]);
-  const row7 = pick.allHours ? densityRow(pick.allHours, T7) : "";
   return (
     <div className="mask" onClick={onClose} role="presentation">
       <div className="dossier" onClick={(e) => e.stopPropagation()}>
@@ -568,22 +548,24 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
           <button className="x" onClick={onClose} aria-label="close">×</button>
         </div>
         <div className="dossier-body">
-          {portrait && (
-            <>
-              <div className="dossier-sec">self · as text</div>
-              <pre className="ascii-mini">{portrait}</pre>
-            </>
-          )}
           <div className="dossier-sec">today vs 7-day rhythm</div>
-          <pre className="ascii-mini" title="today · self-quartiled">
-            {"今 "}
-            {row}
-          </pre>
-          {row7 && (
-            <pre className="ascii-mini" title="whole retained window · self-quartiled">
-              {"周 "}
-              {row7}
-            </pre>
+          <div className="heat-row">
+            <span className="hn">今</span>
+            <span className="heat-cells mini">
+              {pick.hours.map((v, h) => (
+                <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
+              ))}
+            </span>
+          </div>
+          {pick.allHours && (
+            <div className="heat-row">
+              <span className="hn">周</span>
+              <span className="heat-cells mini">
+                {pick.allHours.map((v, h) => (
+                  <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T7)) }} />
+                ))}
+              </span>
+            </div>
           )}
           <div className="dossier-sec">top games · lifetime</div>
           {games.map((g) => {
@@ -606,7 +588,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
                 onPointerLeave={() => hideTip()}
               >
                 <span className="nm">{g.name}</span>
-                <span className="bar">{charBar(g.hours, maxH, 16)}</span>
+                <span className="cbar"><i style={{ width: Math.round((g.hours / maxH) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(g.hours * 60)}</span>
               </div>
             );
@@ -660,7 +642,7 @@ function WorldBand() {
                 onPointerLeave={() => hideTip()}
               >
                 <span className="nm">{r.label ?? r.apiname}</span>
-                <span className="bar">{charBar(100 - r.pct, 100, 12)}</span>
+                <span className="cbar"><i style={{ width: Math.round(((100 - r.pct) / 100) * 100) + "%" }} /></span>
                 <span className="hrs">{r.pct}%</span>
               </div>
             );
@@ -671,7 +653,7 @@ function WorldBand() {
           {(bans.data?.flagged_friends ?? []).slice(0, 5).map((b) => (
             <div key={b.steamid} className="ladder-row">
               <span className="nm">{b.name}</span>
-              <span className="bar">{charBar(b.days_since_last_ban, 3650, 12)}</span>
+              <span className="cbar"><i style={{ width: Math.round((b.days_since_last_ban / 3650) * 100) + "%" }} /></span>
               <span className="hrs">{b.days_since_last_ban}d</span>
             </div>
           ))}
@@ -696,7 +678,7 @@ function RhythmBand() {
           {(cop.data?.moments ?? []).slice(0, 6).map((m) => (
             <div key={`${m.d}-${m.h}-${m.name}`} className="ladder-row">
               <span className="nm">{m.name}</span>
-              <span className="bar">{charBar(m.friends, 8, 10)}</span>
+              <span className="cbar"><i style={{ width: Math.round((m.friends / 8) * 100) + "%" }} /></span>
               <span className="hrs">{m.d.slice(5)} · {m.h}h</span>
             </div>
           ))}
@@ -720,7 +702,7 @@ function RhythmBand() {
           {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
             <div key={h.appid} className="ladder-row">
               <span className="nm">{h.name}</span>
-              <span className="bar">{charBar(h.week_hours, Math.max(...(hot.data?.hot_games ?? []).map((x) => x.week_hours), 1), 14)}</span>
+              <span className="cbar"><i style={{ width: Math.round((h.week_hours / Math.max(...(hot.data?.hot_games ?? []).map((x) => x.week_hours), 1)) * 100) + "%" }} /></span>
               <span className="hrs">{hoursFmt(h.week_hours * 60)}</span>
             </div>
           ))}
@@ -797,7 +779,7 @@ function CommonBand() {
                 onPointerLeave={() => hideTip()}
               >
                 <span className="nm">{s.name}</span>
-                <span className="bar">{charBar(s.my_hours + s.friend_hours_total, maxSh, 22)}</span>
+                <span className="cbar"><i style={{ width: Math.round(((s.my_hours + s.friend_hours_total) / maxSh) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt((s.my_hours + s.friend_hours_total) * 60)}</span>
               </div>
             );
@@ -819,7 +801,7 @@ function CommonBand() {
                 onPointerLeave={() => hideTip()}
               >
                 <span className="nm">{o.name}</span>
-                <span className="bar">{charBar(o.night_hours, maxN, 18)}</span>
+                <span className="cbar"><i style={{ width: Math.round((o.night_hours / maxN) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(o.night_hours * 60)}</span>
               </div>
             );

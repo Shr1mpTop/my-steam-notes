@@ -10,26 +10,9 @@ export function levelOf(v: number, T: [number, number, number]): number {
   return v <= 0 ? 0 : v <= T[0] ? 1 : v <= T[1] ? 2 : v <= T[2] ? 3 : 4;
 }
 
-export function densityRow(hours: number[], T: [number, number, number]): string {
-  return hours.map((v) => densityChar(levelOf(v, T))).join("");
-}
-
-const DENSITY = ["·", "░", "▒", "▓", "█"];
-export function densityChar(level: number): string {
-  return DENSITY[Math.max(0, Math.min(4, level))];
-}
-
-/** block-char sparkline: ▁▂▃▄▅▆▇█ */
-const BLOCKS = "▁▂▃▄▅▆▇█";
-export function sparkChars(values: number[]): string {
-  const max = Math.max(...values, 1);
-  return values.map((v) => BLOCKS[Math.round((Math.max(0, v) / max) * (BLOCKS.length - 1))]).join("");
-}
-
-/** hand-drawn style char bar (paper ink) */
-export function charBar(v: number, max: number, width = 16): string {
-  const n = Math.max(0, Math.min(width, Math.round((v / Math.max(1, max)) * width)));
-  return "▓".repeat(n) + "░".repeat(width - n);
+/** opacity ramp for heat cells: level 0 = faint base, 4 = near-solid ink */
+export function cellOpacity(level: number): number {
+  return level === 0 ? 0.14 : 0.3 + (level - 1) * 0.22;
 }
 
 export function hoursFmt(minutes: number): string {

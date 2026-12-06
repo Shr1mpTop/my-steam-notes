@@ -77,12 +77,31 @@ pre { margin: 0; }
   padding: 26px 30px 8px;
   max-width: 1720px; margin: 0 auto;
 }
-.ascii-brand {
-  margin: 0; flex: none;
-  font-family: var(--mono); font-size: 6.4px; line-height: 1.14;
-  white-space: pre; user-select: none;
-  color: var(--ink);
-  opacity: 0.92;
+/* masthead mark: a tiny hand-drawn note + clip (replaces the ascii brand) */
+.mast-mark { position: relative; flex: none; width: 64px; height: 58px; }
+.mast-mark .mm-note {
+  position: absolute; inset: 6px 4px 2px 10px;
+  background: var(--paper);
+  border: 1.6px solid rgba(51, 50, 46, 0.75);
+  border-radius: 10px 12px 9px 13px / 12px 9px 13px 10px;
+  rotate: -4deg;
+  box-shadow: 0 4px 10px rgba(30, 28, 20, 0.25);
+}
+.mast-mark .mm-note::after {
+  content: ""; position: absolute; left: 16%; right: 30%; top: 34%;
+  height: 2px; background: rgba(51, 50, 46, 0.45);
+  box-shadow: 0 10px 0 rgba(51, 50, 46, 0.3), 0 20px 0 rgba(51, 50, 46, 0.2);
+}
+.mast-mark .mm-clip {
+  position: absolute; top: -2px; left: 50%; translate: -50% 0;
+  width: 16px; height: 24px;
+  border: 2.5px solid rgba(51, 50, 46, 0.8);
+  border-radius: 8px 8px 4px 4px / 10px 10px 4px 4px;
+}
+.mast-mark .mm-clip::after {
+  content: ""; position: absolute; inset: 5px 3px 8px 3px;
+  border: 2px solid rgba(51, 50, 46, 0.55);
+  border-radius: 5px 5px 3px 3px / 8px 8px 3px 3px;
 }
 .mast-title { display: grid; gap: 2px; min-width: 0; }
 .mast-title .h1 {
@@ -194,25 +213,49 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 /* paper notes stay readable while the CRT toggle is off by default */
 .note pre { overflow: hidden; }
 
-/* ── the ascii density matrix ── */
-.density {
-  font-family: var(--mono); font-size: 12.5px; line-height: 1.6;
-  letter-spacing: 0.34em;
-  color: var(--ink);
-  white-space: pre; user-select: none;
+/* ── presence heat grid: 24 cells per row, ink opacity = playtime ── */
+.heat { display: grid; gap: 3px; }
+.heat-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.heat-row.head { opacity: 0.75; }
+.heat-row.ref .hc { border-radius: 1px; }
+.heat-row.ref { opacity: 0.6; }
+.heat-row .hn {
+  flex: none; width: 132px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--hand); font-size: 14px; color: var(--ink);
 }
-.density b { color: var(--ink); font-weight: 700; }
-.density .row:hover { color: var(--ink); }
-.density .row .name { display: inline-block; width: 0; }
-/* hour ruler above the matrix — same font + letter-spacing so ticks align */
-.hour-ruler {
-  margin: 0 0 6px;
-  font-family: var(--mono); font-size: 12.5px; line-height: 1;
-  letter-spacing: 0.34em;
-  color: var(--ink-3);
-  white-space: pre; user-select: none;
+.heat-cells {
+  flex: 1; min-width: 0;
+  display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;
 }
-.density.ref-row { color: var(--ink-3); margin: 0 0 8px; }
+.heat-cells .hc {
+  display: block; height: 14px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+.heat-cells.ruler { gap: 2px; }
+.heat-cells .hl {
+  font-family: var(--mono); font-size: 10px; color: var(--ink-3);
+  text-align: left; line-height: 1.4;
+}
+.heat-cells.mini .hc { height: 11px; }
+.dossier .heat-row .hn { width: 34px; font-family: var(--head); font-size: 15px; }
+
+/* css progress bar (replaces char ink bars) */
+.cbar {
+  flex: 1; min-width: 0; height: 10px;
+  background: rgba(51, 50, 46, 0.14);
+  border-radius: 5px; overflow: hidden;
+}
+.cbar i {
+  display: block; height: 100%;
+  background: var(--ink);
+  border-radius: 5px;
+  transition: width 0.4s var(--ease);
+}
+
+/* svg sparkline (replaces char sparkline) */
+.spark { width: 100%; height: 52px; display: block; color: var(--ink); overflow: visible; }
 
 /* today ⇄ 7-day segment toggle — two hand-inked pills */
 .seg { display: inline-flex; gap: 6px; margin-bottom: 10px; }
@@ -244,7 +287,6 @@ html.txt-mode {
   --ink-line: rgba(63, 255, 127, 0.5);
 }
 html.txt-mode body { background: #000; }
-html.txt-mode .ascii-brand { color: var(--mint); opacity: 0.9; filter: drop-shadow(0 0 10px rgba(63, 255, 127, 0.35)); }
 html.txt-mode .mast-title .h1 { color: var(--txt-hi); }
 html.txt-mode .mast-title .h2 { color: var(--txt-3); }
 html.txt-mode .mast-meta { color: var(--txt-3); }
@@ -256,9 +298,9 @@ html.txt-mode .note { background: #000; border-color: rgba(63, 255, 127, 0.4); b
 html.txt-mode .note-title { color: var(--txt-hi); }
 html.txt-mode .note-title small,
 html.txt-mode .note-title .count { color: var(--txt-3); }
-html.txt-mode .density { color: var(--txt-2); }
-html.txt-mode .density .row:hover { color: var(--txt-hi); }
-html.txt-mode .density .row .name { color: var(--txt-hi); }
+html.txt-mode .heat-cells .hc { background: var(--txt-2); }
+html.txt-mode .cbar { background: rgba(63, 255, 127, 0.15); }
+html.txt-mode .cbar i { background: var(--txt-2); }
 html.txt-mode .ladder-row .nm { color: var(--txt-2); }
 html.txt-mode .ladder-row .rk,
 html.txt-mode .ladder-row .hrs { color: var(--txt-2); }
@@ -334,13 +376,6 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
   font-family: var(--head); font-size: 18px; font-weight: 700;
   color: #1c1b18; margin-top: 6px;
 }
-.ascii-mini {
-  font-family: var(--mono); font-size: 13px; line-height: 1.2;
-  letter-spacing: 0.18em;
-  color: var(--ink);
-  background: rgba(51, 50, 46, 0.06);
-  padding: 8px 12px; border-radius: 6px;
-}
 
 /* ── the shelf: pencil-sketch cover cards ── */
 .band-row.shelf-row { display: flex; flex-wrap: wrap; gap: 18px 14px; align-items: flex-start; }
@@ -374,17 +409,12 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
   font-size: 13.5px; color: var(--ink);
 }
 .cover-note .cover-meta .hrs { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
-.density b { color: var(--ink); font-weight: 700; }
-.density .row:hover { color: var(--ink); }
-.density .row .name { display: inline-block; width: 0; }
-.density .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 /* ── leaderboard ── */
 .ladder-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; min-width: 0; }
 .ladder-row .rk { font-family: var(--mono); font-size: 11px; color: var(--ink-3); width: 20px; flex: none; }
 .ladder-row .rk.top { color: var(--amber); font-weight: 700; }
 .ladder-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.ladder-row .bar { font-family: var(--mono); font-size: 10px; letter-spacing: 0; white-space: nowrap; color: var(--ink-2); }
 .ladder-row .hrs { font-family: var(--mono); font-size: 12px; color: var(--ink); flex: none; }
 .ladder-row.me { background: rgba(61, 85, 204, 0.08); margin: 0 -8px; padding: 3px 8px; border-radius: 4px; }
 .ladder-row.me .nm { color: var(--indigo); font-weight: 400; }
@@ -473,7 +503,6 @@ html.txt-mode .band-rail button.live { background: var(--mint); color: #000; bor
 
 @media (max-width: 900px) {
   .masthead { flex-wrap: wrap; gap: 10px; }
-  .ascii-brand { font-size: 4.6px; }
   .band-row { flex-direction: column; gap: 18px; }
   /* inline width props win over plain CSS — !important required here */
   .band-row > .note { width: 100% !important; }
@@ -487,13 +516,9 @@ html.txt-mode .band-rail button.live { background: var(--mint); color: #000; bor
 }
 
 @media (max-width: 480px) {
-  /* shrink the char grid so 24 cells + name fit a phone column */
-  .density, .hour-ruler, .density.ref-row {
-    font-size: 9.5px;
-    letter-spacing: 0.2em;
-  }
-  .density .row > span:first-child { min-width: 96px !important; }
-  .ascii-brand { font-size: 3.6px; }
+  .heat-row .hn { width: 88px !important; font-size: 12.5px; }
+  .heat-cells { gap: 1px; }
+  .heat-cells .hc { height: 10px; border-radius: 1px; }
   .mast-title .h1 { font-size: 34px; }
   .note { padding: 13px 13px 15px; }
   .band { padding: 20px 14px 22px; }
