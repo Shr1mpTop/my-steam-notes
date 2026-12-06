@@ -242,8 +242,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
           <div className="heat-legend" aria-hidden="true">
             <span>无记录</span>
             <span className="hc" style={{ opacity: cellOpacity(1) }} />
+            <span>&lt;15m</span>
             <span className="hc" style={{ opacity: cellOpacity(2) }} />
+            <span>15–30m</span>
             <span className="hc" style={{ opacity: cellOpacity(3) }} />
+            <span>30–60m</span>
             <span className="hc" style={{ opacity: cellOpacity(4) }} />
             <span>≥ 60m</span>
           </div>
@@ -386,7 +389,7 @@ function LadderBand() {
                 onPointerLeave={() => hideTip()}
               >
                 <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
-                <span className="nm">{r.name}</span>
+                <span className="nm">{r.name || "(未命名)"}</span>
                 <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(hrs * 60)}</span>
               </div>
@@ -501,7 +504,7 @@ function VaultBand() {
   return (
     <Band n="05" v="THE VAULT">
       <div className="band-row">
-        <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd)}` : "—"}>
+        <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
             <div className="ladder-row"><span className="nm">priced</span><span className="cbar"><i style={{ width: Math.round(((s?.priced ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.priced ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">dormant</span><span className="cbar"><i style={{ width: Math.round(((s?.dormant_n ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
@@ -682,7 +685,7 @@ function WorldBand() {
               >
                 <span className="nm">{r.label ?? r.apiname}</span>
                 <span className="cbar"><i style={{ width: Math.round(((100 - r.pct) / 100) * 100) + "%" }} /></span>
-                <span className="hrs">{r.pct}%</span>
+                <span className="hrs">{r.pct.toFixed(1)}%</span>
               </div>
             );
           })}
@@ -713,7 +716,7 @@ function RhythmBand() {
   return (
     <Band n="07" v="EBB & FLOW">
       <div className="band-row">
-        <Note seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={`${cop.data?.total_30d ?? 0} / 30d`}>
+        <Note seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
           {(cop.data?.moments ?? []).slice(0, 6).map((m) => (
             <div key={`${m.d}-${m.h}-${m.name}`} className="ladder-row">
               <span className="nm">{m.name}</span>
@@ -740,7 +743,7 @@ function RhythmBand() {
         <Note seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
           {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
             <div key={h.appid} className="ladder-row">
-              <span className="nm">{h.name}</span>
+              <span className={`nm${/^App \d+$/.test(h.name ?? "") ? " dim" : ""}`}>{h.name}</span>
               <span className="cbar"><i style={{ width: Math.round((h.week_hours / Math.max(...(hot.data?.hot_games ?? []).map((x) => x.week_hours), 1)) * 100) + "%" }} /></span>
               <span className="hrs">{hoursFmt(h.week_hours * 60)}</span>
             </div>

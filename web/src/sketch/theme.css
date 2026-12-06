@@ -144,8 +144,9 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
   font-family: var(--head); font-size: 24px; font-weight: 700;
   color: var(--ink); margin: 0 4px 4px;
 }
-.band-head .bh-title { min-width: 0; }
-.band-head .bh-rule { flex: 1; height: 1px; background: rgba(51, 50, 46, 0.3); }
+.band-head .bh-title { flex: 0 0 auto; min-width: 0; }
+.band-head .bh-rule { flex: 1 1 3em; min-width: 2em; height: 1px; background: rgba(51, 50, 46, 0.3); }
+html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
 @media (max-width: 700px) {
   .band-head { font-size: 20px; }
   .band-head .bh-rule { display: none; }
@@ -255,14 +256,19 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
   font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
 }
 .heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
+.heat-legend span:not(.hc) { color: var(--ink-2); padding: 0 2px; }
 
-/* mobile ladder rows: the value drops to its own line — never clipped */
+/* mobile ladder rows: grid with a locked value column — never clipped */
 @media (max-width: 480px) {
-  .ladder-row { flex-wrap: wrap; gap: 4px 6px; }
-  .ladder-row .rk { width: 16px; }
-  .ladder-row .nm { font-size: 13.5px; flex: 1 1 calc(100% - 120px); }
-  .ladder-row .cbar { flex: 1 1 calc(100% - 160px); min-width: 56px; }
-  .ladder-row .hrs { flex: 0 0 auto; font-size: 11px; margin-left: 20px; text-align: left; }
+  .ladder-row {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr) minmax(5em, 1.6fr) max-content;
+    gap: 2px 8px;
+    align-items: baseline;
+  }
+  .ladder-row .rk { width: auto; }
+  .ladder-row .nm { font-size: 13.5px; }
+  .ladder-row .hrs { font-size: 11px; text-align: right; }
 }
 
 /* css progress bar (replaces char ink bars) */
@@ -457,7 +463,7 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 .cover-note .cover-img {
   width: 100%; aspect-ratio: 460 / 215; object-fit: cover; display: block;
   border-radius: 4px;
-  filter: saturate(0.28) contrast(1.05) brightness(1.02); /* pencil-sketch grey */
+  filter: sepia(0.18) saturate(0.85) contrast(0.96) brightness(1.01); /* ink-wash: keeps a whisper of colour */
   transition: filter 0.3s ease;
 }
 .cover-note:hover .cover-img { filter: none; } /* hover reveals the colour */
