@@ -648,15 +648,17 @@ function WorldBand() {
           {(news.data?.news ?? []).slice(0, 6).map((n) => (
             <a
               key={`${n.appid}-${n.title}`}
-              className="wire-row"
+              className="wire-row news-row"
               href={n.url}
               target="_blank"
               rel="noreferrer"
               title={`${n.game_name} · ${new Date(n.date * 1000).toLocaleDateString("zh-CN", { timeZone: "Asia/Singapore" })}`}
             >
               <span className="tm">{n.update_type}</span>
-              <span className="who">{n.game_name}</span>
-              <span className="gm">{n.title}</span>
+              <span className="nb">
+                <span className="who">{n.game_name}</span>
+                <span className="gm">{n.title}</span>
+              </span>
             </a>
           ))}
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}

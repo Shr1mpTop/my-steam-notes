@@ -362,6 +362,16 @@ html.txt-mode::after {
 }
 html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
 
+/* news rows: game name on its own line, title wraps to two lines —
+   no more double truncation in a single row */
+.wire-row.news-row { align-items: flex-start; }
+.wire-row.news-row .nb { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.wire-row.news-row .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wire-row.news-row .gm {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; white-space: normal; line-height: 1.35;
+}
+
 /* ── ink tooltip layer ── */
 .ink-tip {
   position: fixed; z-index: 95; pointer-events: none;
