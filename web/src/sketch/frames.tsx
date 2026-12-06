@@ -9,7 +9,11 @@ export function RoughFrame({ seed }: { seed: number }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setSize([el.clientWidth, el.clientHeight]);
+    // bail on no-op measurements so rough.js never redraws needlessly
+    const measure = () =>
+      setSize((prev) =>
+        prev[0] === el.clientWidth && prev[1] === el.clientHeight ? prev : [el.clientWidth, el.clientHeight],
+      );
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);

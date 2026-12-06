@@ -204,6 +204,21 @@ pre { margin: 0; }
   color: var(--ink-3);
   white-space: pre; user-select: none;
 }
+.density.ref-row { color: var(--ink-3); margin: 0 0 8px; }
+
+/* today ⇄ 7-day segment toggle — two hand-inked pills */
+.seg { display: inline-flex; gap: 6px; margin-bottom: 10px; }
+.seg button {
+  font-family: var(--hand); font-size: 14.5px; color: var(--ink-2);
+  background: transparent;
+  border: 1.3px solid rgba(51, 50, 46, 0.55);
+  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
+  padding: 3px 12px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.seg button:hover { background: rgba(51, 50, 46, 0.08); }
+.seg button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 /* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
    sketch page to green-on-black; ropes/notes stay sketchy. ── */

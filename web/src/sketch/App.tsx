@@ -142,9 +142,11 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
 function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: PickedFriend) => void }) {
   const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
   const all = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=all", 600000, 4);
+  const [view, setView] = useState<"today" | "week">("today");
+  const src = view === "today" ? m.data : all.data;
   const friends = useMemo(
-    () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
-    [m.data],
+    () => [...(src?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
+    [src],
   );
   const flat = useMemo(() => friends.flatMap((f) => f.hours), [friends]);
   const T = useMemo(() => quartiles(flat), [flat]);
@@ -164,7 +166,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
     <Band n="01" v="TODAY · WHO IS PLAYING">
       <div className="band-row">
         <MeNote dash={dash} />
-        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Density Matrix" hint="friend × hour · playing polls today" count={`${players} playing`}>
+        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Density Matrix" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"} count={`${players} playing`}>
+          <div className="seg" role="tablist" aria-label="matrix window">
+            <button className={view === "today" ? "on" : ""} onClick={() => setView("today")}>今日</button>
+            <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>7 天</button>
+          </div>
           <pre className="hour-ruler" aria-hidden="true">
             {Array.from({ length: 24 }, (_, h) => (h % 6 === 0 ? String(h).padStart(2, "0") : "··")).join("")}
           </pre>
@@ -196,8 +202,8 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
             })}
           </div>
           <div style={{ display: "flex", gap: 30, marginTop: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
-            <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">Σ playtime · today</div></div>
-            <div className="hero"><div className="n">{players}</div><div className="l">played today</div></div>
+            <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">{view === "today" ? "Σ playtime · today" : "Σ playtime · window"}</div></div>
+            <div className="hero"><div className="n">{players}</div><div className="l">{view === "today" ? "played today" : "played in window"}</div></div>
             <div className="hero"><div className="n">{toClock}</div><div className="l">last poll landed</div></div>
           </div>
         </Note>
