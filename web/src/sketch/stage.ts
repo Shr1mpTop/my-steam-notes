@@ -1,17 +1,17 @@
 import * as THREE from "three";
 
 /* ────────────────────────────────────────────────────────────
- * FOREGROUND stage — renders IN FRONT of the note cards:
- *   • catenary ropes spanning each band-row (cast shadows)
- *   • 3D paperclip meshes hooked over the rope, legs piercing
- *     down across the note tops
- *   • a ShadowMaterial catcher that paints rope/clip shadows
- *     onto the page behind (the "projected shadow" layer)
- * The desk grid itself lives in CSS; this canvas is transparent
- * except for the foreground furniture. World units = CSS px
- * (orthographic camera mapped to the viewport), so everything
- * tracks DOM layout 1:1 and the camera effectively slides from
- * the top band to the bottom as the page scrolls.
+ * FOREGROUND 3D BOARD — a real 3D world in front of the notes:
+ *   • ONE rope, Z-zigzagging from the top of the desk to the
+ *     bottom, turning around NAILS pinned into the board at
+ *     each band edge (gravity catenary in every horizontal run)
+ *   • 3D paperclip meshes hooked over the rope at each note top,
+ *     legs piercing down across the paper
+ *   • key light from BEHIND THE CAMERA → rope/nail/clip shadows
+ *     project onto the board behind (ShadowMaterial catcher)
+ *   • scrolling slides the whole board down = the camera travels
+ *     from the top band to the bottom
+ * World units = CSS px; the ortho camera maps 1:1 to the viewport.
  * ──────────────────────────────────────────────────────────── */
 
 let stageTint: ((on: boolean) => void) | null = null;
@@ -25,29 +25,48 @@ const COL_ROPE = new THREE.Color("#8d7d54");
 const COL_ROPE_TXT = new THREE.Color("#3fff7f");
 const COL_CLIP = new THREE.Color("#8f949c");
 const COL_CLIP_TXT = new THREE.Color("#7dff9e");
+const CLIP_MAT = new THREE.MeshStandardMaterial({ color: COL_CLIP.clone(), metalness: 0.85, roughness: 0.35 });
+const COL_NAIL = new THREE.Color("#4a4038");
 
 /** paperclip wire path in local space; origin hangs on the rope,
  *  legs run down across the note top ("piercing" the paper) */
 function clipWirePoints(scale: number): THREE.Vector3[] {
   const p: [number, number][] = [
-    [0, 0],        // rope contact
-    [9, -2],       // out and over the rope
-    [9, 14],       // outer leg down
-    [-7, 14],      // across the bottom of the outer loop
-    [-7, -4],      // inner leg up (through the paper)
-    [-2, -4],      // inner hook top
-    [-2, 8],       // inner leg down
+    [0, 0], [9, -2], [9, 14], [-7, 14], [-7, -4], [-2, -4], [-2, 8], [3, 6],
   ];
-  return p.map(([x, y]) => new THREE.Vector3(x * scale, y * scale, 0));
+  return p.map(([x, y]) => new THREE.Vector3(x * scale, -y * scale, 0));
 }
 
-function makeClipMesh(scale: number): THREE.Mesh {
+function makeClipMesh(scale: number, mat: THREE.Material): THREE.Mesh {
   const curve = new THREE.CatmullRomCurve3(clipWirePoints(scale), false, "catmullrom", 0.4);
-  const geo = new THREE.TubeGeometry(curve, 48, 1.7 * scale, 8, false);
-  const mat = new THREE.MeshStandardMaterial({ color: COL_CLIP.clone(), metalness: 0.85, roughness: 0.35 });
+  const geo = new THREE.TubeGeometry(curve, 40, 1.7 * scale, 8, false);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   return mesh;
+}
+
+/** one nail: shaft pointing out of the board (+z) + a head disc */
+function makeNailMesh(crt: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.6, 14, 10),
+    new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 }),
+  );
+  shaft.rotation.x = Math.PI / 2; // axis → +z
+  shaft.position.z = -6;
+  shaft.castShadow = true;
+  const head = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.6, 4.6, 2.4, 12),
+    new THREE.MeshStandardMaterial({ color: COL_NAIL.clone().multiplyScalar(1.35), metalness: 0.6, roughness: 0.45 }),
+  );
+  head.rotation.x = Math.PI / 2;
+  head.position.z = -1;
+  head.castShadow = true;
+  g.add(shaft, head);
+  // tint the nail head in CRT so it reads
+  (shaft.material as THREE.MeshStandardMaterial).color.set(crt ? "#2f9d63" : "#4a4038");
+  (head.material as THREE.MeshStandardMaterial).color.set(crt ? "#7dff9e" : "#645a4e");
+  return g;
 }
 
 export function attachStage(canvas: HTMLCanvasElement): () => void {
@@ -57,52 +76,52 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -400, 400);
+  // ortho camera, 1 world unit = 1 CSS px, centred on the viewport
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
   camera.position.set(0, 0, 10);
   camera.lookAt(0, 0, 0);
 
-  // shadow catcher: transparent plane that only renders the projected
-  // shadows — sits behind the furniture, in front of the DOM
+  // shadow catcher: transparent plane behind everything that only renders
+  // the projected shadows of rope/nails/clips
   const catcher = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
-    new THREE.ShadowMaterial({ opacity: 0.16 }),
+    new THREE.ShadowMaterial({ opacity: 0.17 }),
   );
-  catcher.position.z = -120;
-  catcher.scale.set(100, 100, 1);
+  catcher.position.z = -160;
+  catcher.scale.set(120, 120, 1);
   catcher.receiveShadow = true;
   scene.add(catcher);
 
-  // lights: soft ambient + key with shadows (shadow camera tracks viewport)
-  scene.add(new THREE.AmbientLight(0xfff8ec, 1.2));
-  const key = new THREE.DirectionalLight(0xfff2d8, 1.15);
-  key.position.set(-260, 320, 380);
+  // LIGHT FROM BEHIND THE CAMERA (front-light) → shadows fall onto the
+  // board behind, giving the flat page real depth
+  scene.add(new THREE.AmbientLight(0xfff8ec, 1.05));
+  const key = new THREE.DirectionalLight(0xfff2d8, 1.25);
+  key.position.set(-240, 380, 640); // behind the camera, high, slightly left
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(2048, 2048);
   key.shadow.radius = 4;
-  key.shadow.camera.left = -1400;
-  key.shadow.camera.right = 1400;
-  key.shadow.camera.top = 1400;
-  key.shadow.camera.bottom = -1400;
+  key.shadow.camera.left = -1600;
+  key.shadow.camera.right = 1600;
+  key.shadow.camera.top = 1600;
+  key.shadow.camera.bottom = -1600;
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 2400;
   scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35);
+  fill.position.set(300, -200, 400);
+  scene.add(fill);
 
-  const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.85 });
-  const ropeGeoFor = (w: number): THREE.TubeGeometry => {
-    const sag = Math.max(8, Math.min(30, w * 0.045));
-    const pts: THREE.Vector3[] = [];
-    const n = 48;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      pts.push(new THREE.Vector3(w * t, -sag * 4 * t * (1 - t), 0));
-    }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 1.1, 6);
-  };
+  // the ONE rope + nails live in a group that scrolls with the page
+  const deskGroup = new THREE.Group();
+  scene.add(deskGroup);
 
-  // 3D paperclips: one per note / cover card
-  type Clip = { el: HTMLElement; mesh: THREE.Mesh; baseX: number; baseY: number; rot: number };
-  const clips: Clip[] = [];
-  const clipEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
+  const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.88 });
+  const NAIL_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 });
+  const NAIL_HEAD_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone().multiplyScalar(1.35), metalness: 0.6, roughness: 0.45 });
 
-  // drift dust (foreground motes, no shadows)
+  // clip material shared by every 3D paperclip
+
+  // drift dust (foreground motes)
   const dustN = 90;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustN * 3);
@@ -116,13 +135,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const dust = new THREE.Points(dustGeo, DUST_MAT);
   scene.add(dust);
 
-  // TEXT MODE tint: ropes/clips go phosphor
+  // TEXT MODE tint: rope/nails/clips/dust go phosphor
   const applyTxt = (on: boolean) => {
     ROPE_MAT.color.copy(on ? COL_ROPE_TXT : COL_ROPE);
-    for (const c of clips) {
-      const m = c.mesh.material as THREE.MeshStandardMaterial;
-      m.color.copy(on ? COL_CLIP_TXT : COL_CLIP);
-    }
+    NAIL_MAT.color.copy(on ? new THREE.Color("#2f9d63") : COL_NAIL);
+    NAIL_HEAD_MAT.color.copy(on ? new THREE.Color("#7dff9e") : COL_NAIL.clone().multiplyScalar(1.35));
+    CLIP_MAT.color.copy(on ? COL_CLIP_TXT : COL_CLIP);
     DUST_MAT.color.set(on ? 0x49e88a : 0x8d8672);
   };
   stageTint = applyTxt;
@@ -140,100 +158,135 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   resize();
   window.addEventListener("resize", resize);
 
-  // rope + clip sync from the live DOM layout
-  type Anchor = { el: HTMLElement; mesh: THREE.Mesh; lastW: number; baseX: number; baseY: number };
-  const anchors: Anchor[] = [];
-  const syncAnchors = () => {
-    const els = [...document.querySelectorAll<HTMLElement>(".band .band-row")];
-    for (const el of els) {
-      let a = anchors.find((r) => r.el === el);
-      const rect = el.getBoundingClientRect();
-      if (!a) {
-        const mesh = new THREE.Mesh(ropeGeoFor(rect.width), ROPE_MAT);
-        mesh.castShadow = true;
-        scene.add(mesh);
-        a = { el, mesh, lastW: rect.width, baseX: 0, baseY: 0 };
-        anchors.push(a);
+  /* ── rope path build: ONE Z-shaped rope down the whole desk ── */
+  type Nail = { mesh: THREE.Group; x: number; y: number };
+  let ropeGroup: THREE.Group | null = null;
+
+  const buildRope = () => {
+    const rows = [...document.querySelectorAll<HTMLElement>(".band .band-row")];
+    if (rows.length === 0) return;
+    const vw = window.innerWidth;
+    const rects = rows.map((el) => el.getBoundingClientRect());
+    const docTop = (r: DOMRect) => r.top + window.scrollY;
+
+    // X turns alternate: row edges ± a margin so the rope reads as pinned
+    const margin = Math.min(90, vw * 0.06);
+    const pts: THREE.Vector3[] = [];
+    const nails: Nail[] = [];
+
+    // anchor tail: from the very top of the page down to the first row
+    const first = rects[0];
+    const xStart = Math.max(margin, first.left + 60);
+    const yStart = docTop(first) - 40;
+    pts.push(new THREE.Vector3(xStart - vw / 2, -(yStart), 0));
+
+    let side: "L" | "R" = "L";
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      const y = docTop(r) + 6; // rope sits 6px above the note tops
+      const xL = r.left + 24;
+      const xR = r.right - 24;
+      const nailX = side === "L" ? xL : xR;
+      // turn point at this row's edge
+      pts.push(new THREE.Vector3(nailX - vw / 2, -y, 0));
+      nails.push({ mesh: null as unknown as THREE.Group, x: nailX, y });
+      // horizontal run to the opposite edge (slight sag baked in later)
+      const oppX = side === "L" ? xR : xL;
+      const steps = 14;
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const x = nailX + (oppX - nailX) * t;
+        const sag = Math.sin(Math.PI * t) * Math.min(16, (oppX - nailX) * 0.03);
+        pts.push(new THREE.Vector3(x - vw / 2, -(y + sag), 0));
       }
-      if (Math.abs(a.lastW - rect.width) > 2) {
-        a.mesh.geometry.dispose();
-        a.mesh.geometry = ropeGeoFor(rect.width);
-        a.lastW = rect.width;
-      }
-      // 10px above the row top so the rope peeks over the note tops
-      a.baseX = rect.left + rect.width / 2 - window.innerWidth / 2;
-      a.baseY = window.innerHeight / 2 - rect.top + 10;
-      a.mesh.position.set(a.baseX, a.baseY, -6);
+      side = side === "L" ? "R" : "L";
     }
-    for (let i = anchors.length - 1; i >= 0; i--) {
-      if (!els.includes(anchors[i].el)) {
-        scene.remove(anchors[i].mesh);
-        anchors[i].mesh.geometry.dispose();
-        anchors.splice(i, 1);
-      }
+
+    // build one tube through the whole path
+    const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.2);
+    const geo = new THREE.TubeGeometry(curve, Math.min(900, pts.length * 3), 1.4, 6, false);
+
+    if (ropeGroup) {
+      deskGroup.remove(ropeGroup);
+      ropeGroup.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.geometry) m.geometry.dispose();
+      });
     }
+    ropeGroup = new THREE.Group();
+    const ropeMesh = new THREE.Mesh(geo, ROPE_MAT);
+    ropeMesh.castShadow = true;
+    ropeGroup.add(ropeMesh);
+    // nails at the turn points
+    for (const n of nails) {
+      const nail = makeNailMesh(document.documentElement.classList.contains("txt-mode"));
+      nail.position.set(n.x - vw / 2, -n.y, -4);
+      ropeGroup.add(nail);
+    }
+    deskGroup.add(ropeGroup);
   };
 
-  type ClipAnchor = { el: HTMLElement; mesh: THREE.Mesh; baseX: number; baseY: number };
-  const clipAnchors: ClipAnchor[] = [];
+  /* ── 3D paperclips: one per note / cover card ── */
+  type ClipA = { el: HTMLElement; mesh: THREE.Mesh };
+  const clipAnchors: ClipA[] = [];
+  const clipEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
   const syncClips = () => {
     const els = clipEls();
     for (const el of els) {
       let c = clipAnchors.find((x) => x.el === el);
       const rect = el.getBoundingClientRect();
       if (!c) {
-        const rot = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
-        const mesh = makeClipMesh(1);
-        mesh.rotation.z = rot;
+        const mesh = makeClipMesh(1, CLIP_MAT);
+        mesh.rotation.z = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
+        mesh.position.z = 6;
         scene.add(mesh);
-        c = { el, mesh, baseX: 0, baseY: 0 };
+        c = { el, mesh };
         clipAnchors.push(c);
       }
-      // top-centre of the note: the clip hangs on the rope and its legs
-      // run down across the paper
-      c.baseX = rect.left + rect.width / 2 - window.innerWidth / 2;
-      c.baseY = window.innerHeight / 2 - rect.top + 2;
-      c.mesh.position.set(c.baseX, c.baseY, 2);
+      c.mesh.position.set(
+        rect.left + rect.width / 2 - window.innerWidth / 2,
+        window.innerHeight / 2 - rect.top + 4,
+        6,
+      );
     }
     for (let i = clipAnchors.length - 1; i >= 0; i--) {
       if (!els.includes(clipAnchors[i].el)) {
         scene.remove(clipAnchors[i].mesh);
         clipAnchors[i].mesh.geometry.dispose();
-        (clipAnchors[i].mesh.material as THREE.Material).dispose();
         clipAnchors.splice(i, 1);
       }
     }
   };
 
-  const syncAll = () => {
-    syncAnchors();
+  const syncDesk = () => {
+    buildRope();
     syncClips();
-    applyTxt(!!document.documentElement.querySelector("txt-mode, .txt-mode") &&
-      document.documentElement.classList.contains("txt-mode"));
+    applyTxt(document.documentElement.classList.contains("txt-mode"));
+    // the whole desk slides with scroll = camera travels top→bottom
+    if (ropeGroup) ropeGroup.position.y = window.scrollY;
   };
 
   let raf = 0;
   let lastSync = 0;
   let scrollDirty = true;
-  const onScrollSync = () => { scrollDirty = true; };
+  const onScrollSync = () => {
+    scrollDirty = true;
+    if (ropeGroup) ropeGroup.position.y = window.scrollY; // cheap: rope tracks scroll every frame
+  };
   window.addEventListener("scroll", onScrollSync, { passive: true });
+
   const tick = (t: number) => {
     raf = requestAnimationFrame(tick);
-    if (scrollDirty || t - lastSync > 900) {
+    if (scrollDirty || t - lastSync > 1200) {
       scrollDirty = false;
       lastSync = t;
-      syncAll();
+      syncDesk();
     }
-    // pendulum rock around the synced bases (never overwrite them)
-    for (let i = 0; i < anchors.length; i++) {
-      const a = anchors[i];
-      a.mesh.position.x = a.baseX + Math.sin(t / 2100 + i * 1.3) * 5;
-      a.mesh.position.y = a.baseY + Math.cos(t / 2600 + i) * 2.5;
-    }
+    // pendulum rock of the whole rope + clip shimmer (positions only)
+    if (ropeGroup) ropeGroup.rotation.z = Math.sin(t / 2400) * 0.004;
     for (let i = 0; i < clipAnchors.length; i++) {
       const c = clipAnchors[i];
-      c.mesh.position.x = c.baseX + Math.sin(t / 1800 + i * 1.1) * 2;
-      c.mesh.rotation.z = (parseFloat(c.el.dataset.rot || "0") * (Math.PI / 180)) + Math.sin(t / 1500 + i) * 0.03;
+      c.mesh.rotation.z += Math.sin(t / 1500 + i) * 0.0006;
     }
     dust.rotation.z = t / 90000;
     renderer.render(scene, camera);
@@ -256,15 +309,20 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     window.removeEventListener("scroll", onScrollSync);
     document.removeEventListener("visibilitychange", onVis);
     cancelAnimationFrame(raf);
-    for (const a of anchors) {
-      scene.remove(a.mesh);
-      a.mesh.geometry.dispose();
+    if (ropeGroup) {
+      deskGroup.remove(ropeGroup);
+      ropeGroup.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.geometry) m.geometry.dispose();
+      });
     }
     for (const c of clipAnchors) {
       scene.remove(c.mesh);
       c.mesh.geometry.dispose();
-      (c.mesh.material as THREE.Material).dispose();
     }
+    CLIP_MAT.dispose();
+    NAIL_MAT.dispose();
+    NAIL_HEAD_MAT.dispose();
     dustGeo.dispose();
     catcher.geometry.dispose();
     ROPE_MAT.dispose();

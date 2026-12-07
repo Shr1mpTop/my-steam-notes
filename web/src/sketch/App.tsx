@@ -923,10 +923,18 @@ function BandRail({ live }: { live: string | null }) {
 
 /* ── desk characters: pencil-sketch residents scattered on the paper ── */
 const DESK_CHARS: { src: string; name: string; style: CSSProperties }[] = [
-  { src: "/chars/valkyrie.png", name: "Valkyrie", style: { top: "9%", right: "1.5%", rotate: "2.5deg", height: 230 } },
-  { src: "/chars/crypto.png", name: "Crypto", style: { top: "24%", left: "0.8%", rotate: "-2deg", height: 215 } },
-  { src: "/chars/henry.png", name: "Henry", style: { top: "52%", right: "1%", rotate: "1.5deg", height: 190 } },
-  { src: "/chars/chicken.png", name: "the chicken", style: { top: "74%", left: "1.2%", rotate: "-1deg", height: 130 } },
+  { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
+  { src: "/chars/valkyrie.png", name: "Valkyrie", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
+  { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "19%", left: "0.4%", rotate: "1.5deg", height: 190 } },
+  { src: "/chars/franklin.png", name: "Franklin", style: { top: "25%", right: "0.6%", rotate: "-1.5deg", height: 195 } },
+  { src: "/chars/crypto.png", name: "Crypto", style: { top: "36%", left: "0.8%", rotate: "-2deg", height: 185 } },
+  { src: "/chars/wraith.png", name: "Wraith", style: { top: "42%", right: "1.2%", rotate: "2deg", height: 205 } },
+  { src: "/chars/henry.png", name: "Henry", style: { top: "54%", left: "0.5%", rotate: "1.5deg", height: 205 } },
+  { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "0.8%", rotate: "-2.5deg", height: 215 } },
+  { src: "/chars/chicken.png", name: "the chicken", style: { top: "72%", left: "1%", rotate: "-1deg", height: 125 } },
+  { src: "/chars/geralt.png", name: "Geralt", style: { top: "78%", right: "1%", rotate: "1.5deg", height: 225 } },
+  { src: "/chars/theresa.png", name: "Theresa", style: { top: "88%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
+  { src: "/chars/arthur.png", name: "Arthur", style: { top: "92%", right: "0.8%", rotate: "2deg", height: 210 } },
 ];
 
 function DeskChars() {
