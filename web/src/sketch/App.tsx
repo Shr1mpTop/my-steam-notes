@@ -4,7 +4,7 @@ import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame } from "./frames";
-import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock } from "./sketchy";
+import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
@@ -233,7 +233,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
                   }); }}
                 >
-                  <span className="hn" style={{ color: isMe ? "var(--mint)" : f.total > 0 ? "var(--ink)" : "var(--ink-3)", fontWeight: isMe ? 700 : 400 }}>{f.name}</span>
+                  <span className="hn" style={{ color: isMe ? "var(--mint)" : f.total > 0 ? "var(--ink)" : "var(--ink-3)", fontWeight: isMe ? 700 : 400 }}>{dispName(f.name)}</span>
                   <span className="heat-cells">
                     {f.hours.map((v, h) => (
                       <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
@@ -343,7 +343,8 @@ function WireBand() {
             // information — fall back to a pure text ranking
             const allCapped = top.length > 1 && top.every((r) => Math.round((r.minutes / maxMin) * 100) >= 97);
             return top.map((r, i) => {
-              const lines = [r.name, `${hoursFmt(r.minutes)} online today · rank ${i + 1}`];
+              const nm = dispName(r.name);
+              const lines = [nm, `${hoursFmt(r.minutes)} online today · rank ${i + 1}`];
               return (
                 <div
                   key={r.name}
@@ -358,7 +359,7 @@ function WireBand() {
                   onPointerLeave={() => hideTip()}
                 >
                   <span className="rk">{i + 1}</span>
-                  <span className="nm">{r.name}</span>
+                  <span className="nm">{nm}</span>
                   {!allCapped && <span className="cbar"><i style={{ width: Math.round((r.minutes / maxMin) * 100) + "%" }} /></span>}
                   <span className="hrs">{Math.round((r.minutes / maxMin) * 100) >= 97 ? "≥ " : ""}{hoursFmt(r.minutes)}</span>
                 </div>
@@ -383,10 +384,11 @@ function LadderBand() {
         <Note seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
           {rows.map((r, i) => {
             const hrs = l.data?.leaderboard_2weeks ? r.two_week_hours : r.hours;
-            const lines = [`${r.name}`, `rank ${String(i + 1).padStart(2, "0")} · ${hoursFmt(hrs * 60)}`, l.data?.leaderboard_2weeks ? "2-week window" : "lifetime"];
+            const nm = dispName(r.name);
+            const lines = [`${nm}`, `rank ${String(i + 1).padStart(2, "0")} · ${hoursFmt(hrs * 60)}`, l.data?.leaderboard_2weeks ? "2-week window" : "lifetime"];
             return (
               <div
-                key={r.name}
+                key={r.name + i}
                 className={`ladder-row${r.is_self ? " me" : ""}`}
                 onPointerEnter={(e) => {
                   if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
@@ -398,7 +400,7 @@ function LadderBand() {
                 onPointerLeave={() => hideTip()}
               >
                 <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
-                <span className="nm">{r.name || "(未命名)"}</span>
+                <span className="nm">{nm}</span>
                 <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
                 <span className={`hrs${hrs < 60 ? " weak" : ""}`}>{hoursFmt(hrs * 60)}</span>
               </div>
@@ -989,7 +991,7 @@ const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: React
   { src: "/chars/bp/valkyrie.svg", name: "Valkyrie · 手绘", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
   { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
   { src: "/chars/bp/crypto.svg", name: "Crypto · 手绘", style: { top: "35.4%", left: "0.8%", rotate: "-2deg", height: 185 } },
-  { src: "/chars/wraith.png", name: "Wraith", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
+  { src: "/chars/bp/wraith.svg", name: "Wraith · 手绘", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
   { src: "/chars/henry.png", name: "Henry", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
   { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "2.2%", rotate: "-2.5deg", height: 215 } },
   { src: "/chars/chicken.png", name: "the chicken", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },

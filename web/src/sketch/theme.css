@@ -149,6 +149,27 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 @media (max-width: 1100px) { .desk-chars { display: none; } }
 @media (prefers-reduced-motion: reduce) { /* keep */ }
 
+/* ── txt toggle: a small paper tag, top-left ── */
+.txt-toggle {
+  position: fixed; top: 10px; left: 10px; z-index: 50;
+  font-family: var(--head); font-size: 13px; letter-spacing: 0.12em;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1.4px solid rgba(51, 50, 46, 0.55);
+  border-radius: 4px 6px 5px 7px / 6px 5px 7px 4px;
+  padding: 3px 8px 2px;
+  box-shadow: 0 2px 5px rgba(30, 28, 20, 0.22);
+  rotate: -2deg;
+}
+.txt-toggle:hover { color: var(--ink); }
+.txt-toggle.on { color: var(--mint); border-color: rgba(63, 255, 127, 0.5); }
+html.txt-mode .txt-toggle {
+  background: #000;
+  color: #8ceea8;
+  border-color: rgba(63, 255, 127, 0.45);
+  box-shadow: 0 0 8px rgba(63, 255, 127, 0.18);
+}
+
 /* ── bands: notes hanging from linen ropes ── */
 .band {
   position: relative; z-index: 2;
@@ -420,7 +441,9 @@ html.txt-mode .cbar i { background: var(--txt-2); }
 html.txt-mode .ladder-row .nm { color: var(--txt-2); }
 html.txt-mode .ladder-row .rk,
 html.txt-mode .ladder-row .hrs { color: var(--txt-2); }
-html.txt-mode .ladder-row .rk.top { color: var(--txt-hi); }
+/* weekday glyphs (日一二…) read as primary, not decoration */
+html.txt-mode .ladder-row .rk { color: var(--txt-hi); font-size: 13px; }
+html.txt-mode .ladder-row .rk.top { color: #eec871; }
 html.txt-mode .ladder-row.me .nm { color: var(--mint); }
 html.txt-mode .wire-row .who { color: var(--txt-2); }
 html.txt-mode .wire-row .who.me { color: var(--mint); }
@@ -689,6 +712,7 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 .ladder-row .nm.dim { color: var(--ink-3); font-style: italic; }
 .ladder-row .hrs.weak { color: var(--ink-3); }
 .ladder-row.me { background: rgba(255, 214, 90, 0.4); margin: 0 -8px; padding: 3px 8px; border-radius: 4px; }
+.ladder-row.me .hrs, .ladder-row.me .cbar + .hrs { background: var(--paper); padding: 0 5px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(51, 50, 46, 0.14); }
 .ladder-row.me .nm { color: var(--ink); font-weight: 700; }
 html.txt-mode .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
 
@@ -785,7 +809,7 @@ html.txt-mode .band-rail button.live { background: var(--mint); color: #000; bor
   .band-head { flex-wrap: wrap; font-size: 21px; }
   .note-title { flex-wrap: wrap; font-size: 24px; }
   .note-title small { flex-basis: 100%; }
-  .note-title .count { margin-left: 0; }
+  .note-title .count { display: none; }
   .hero .n { font-size: 46px; }
   .band-row.shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
   .cover-l { grid-column: span 3; }

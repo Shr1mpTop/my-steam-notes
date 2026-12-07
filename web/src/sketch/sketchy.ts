@@ -28,3 +28,11 @@ export function fmtClock(iso: string): string {
   if (isNaN(d.getTime())) return "—";
   return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" });
 }
+
+/** identity fallback: pure-digit names (raw steamids) collapse to #last4 */
+export function dispName(name: string | null | undefined): string {
+  const s = (name ?? "").trim();
+  if (!s) return "(unnamed)";
+  if (/^\d{6,}$/.test(s)) return "#" + s.slice(-4);
+  return s;
+}
