@@ -560,6 +560,16 @@ function VaultBand() {
 /* ── friend dossier: click a name anywhere → the dossier note ── */
 function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => void }) {
   const d = usePoll<FriendDetailResp>(`/api/friend/${pick.steamid}`, 60000, 7);
+  const sh = usePoll<SharedResp>("/api/shared?limit=200", 600000, 1);
+  // games this friend shares with me, most-played-by-them first
+  const shared = (sh.data?.shared_games ?? [])
+    .filter((s) => s.friends.some((f) => f.name === pick.name))
+    .sort((a, b) => {
+      const fa = b.friends.find((f) => f.name === pick.name)?.hours ?? 0;
+      const fb = a.friends.find((f) => f.name === pick.name)?.hours ?? 0;
+      return fb - fa;
+    })
+    .slice(0, 5);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -644,6 +654,30 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
             );
           })}
           {games.length === 0 && <div className="wire-row"><span className="gm">no games recorded on record</span></div>}
+          {shared.length > 0 && (
+            <>
+              <div className="dossier-sec">you two · shared shelf</div>
+              {shared.map((s) => {
+                const fh = s.friends.find((f) => f.name === pick.name)?.hours ?? 0;
+                const lines = [s.name, `them ${hoursFmt(fh * 60)} · me ${hoursFmt((s.my_hours || 0) * 60)}`];
+                return (
+                  <div
+                    key={s.appid}
+                    className="ladder-row"
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                      else flashTip(e.clientX, e.clientY, lines);
+                    }}
+                    onPointerLeave={() => hideTip()}
+                  >
+                    <span className="nm">{s.name}</span>
+                    <span className="cbar"><i style={{ width: Math.round((fh / Math.max(fh, s.my_hours || 0, 1)) * 100) + "%" }} /></span>
+                    <span className="hrs">{hoursFmt(fh * 60)}</span>
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
       </div>
     </div>
