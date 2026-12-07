@@ -1015,8 +1015,27 @@ const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: React
 ];
 
 function DeskChars() {
+  // each resident draws itself in when it scrolls into view
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) {
+            en.target.classList.add("drawn");
+            io.unobserve(en.target);
+          }
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    root.querySelectorAll(".dc").forEach((dc) => io.observe(dc));
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="desk-chars" aria-hidden="true">
+    <div className="desk-chars" aria-hidden="true" ref={ref}>
       {DESK_CHARS.map((c, i) => (
         <figure key={i} className="dc" style={c.style}>
           {c.bp ? c.bp : <img src={c.src} alt="" loading="lazy" />}

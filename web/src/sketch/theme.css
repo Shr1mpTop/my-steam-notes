@@ -146,8 +146,21 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
   font-family: var(--head); font-size: 16px; color: var(--ink-2);
   rotate: 0deg;
 }
+/* residents draw themselves into existence when scrolled into view */
+.desk-chars .bp-stroke {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+}
+.desk-chars .dc.drawn .bp-stroke {
+  animation: bp-draw 1.5s var(--ease) forwards;
+}
+.desk-chars .dc .bp-stroke:nth-of-type(2n) { animation-delay: 0.25s; }
+.desk-chars .dc .bp-stroke:nth-of-type(3n) { animation-delay: 0.45s; }
+@keyframes bp-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .desk-chars .bp-stroke { stroke-dashoffset: 0; animation: none !important; }
+}
 @media (max-width: 1100px) { .desk-chars { display: none; } }
-@media (prefers-reduced-motion: reduce) { /* keep */ }
 
 /* ── txt toggle: a small paper tag, top-left ── */
 .ink-confetti {

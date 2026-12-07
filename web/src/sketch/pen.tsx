@@ -25,7 +25,7 @@ function tremor(pts: [number, number][], amp = 0.7): string {
 }
 
 export function Stroke({ d, w = 1.6, o = 0.92 }: Stroke) {
-  return <path d={d} fill="none" stroke={PEN} strokeWidth={w} opacity={o} strokeLinecap="round" strokeLinejoin="round" />;
+  return <path className="bp-stroke" d={d} fill="none" stroke={PEN} strokeWidth={w} opacity={o} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
 /** 折线笔触：点列 → 手抖折线 */
