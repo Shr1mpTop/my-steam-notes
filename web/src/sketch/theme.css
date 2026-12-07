@@ -130,6 +130,22 @@ html.txt-mode .mast-meta .fresh-ok { color: var(--mint); }
 html.txt-mode .mast-meta .fresh-warm { color: #e0b34f; }
 html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
+/* ── desk characters: large pencil portraits blended into the paper
+   behind the cards (multiply; the white sketch bg melts away) ── */
+.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.desk-chars .dc {
+  position: absolute; margin: 0;
+  opacity: 0.5; mix-blend-mode: multiply;
+  filter: contrast(1.06) sepia(0.14);
+}
+.desk-chars .dc img { display: block; height: 100%; width: auto; }
+.desk-chars .dc figcaption {
+  margin-top: 2px;
+  font-family: var(--head); font-size: 17px; color: var(--ink-2);
+}
+@media (max-width: 1100px) { .desk-chars { display: none; } }
+html.txt-mode .desk-chars { display: none; }
+
 /* ── bands: notes hanging from linen ropes ── */
 .band {
   position: relative; z-index: 2;

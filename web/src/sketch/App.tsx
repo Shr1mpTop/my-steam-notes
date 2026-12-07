@@ -997,6 +997,37 @@ function BandRail({ live }: { live: string | null }) {
   );
 }
 
+/* ── desk characters: the real large pencil portraits, blended into the
+   paper behind the cards (multiply; big by design) ── */
+import gta5Art from "./chars/gta5.jpg";
+import henryArt from "./chars/henry.jpg";
+import mirageArt from "./chars/mirage.jpg";
+import valkyrieArt from "./chars/Valkyrie.jpg";
+import octaneArt from "./chars/动力小子.png";
+import steveArt from "./chars/steve.jpg";
+
+const DESK_CHARS: { src: string; name: string; style: CSSProperties }[] = [
+  { src: gta5Art, name: "GTA 三兄弟", style: { top: "13%", left: "-26px", rotate: "0.5deg", height: 520 } },
+  { src: henryArt, name: "Henry · 天国拯救", style: { top: "25%", right: "-18px", rotate: "-0.8deg", height: 500 } },
+  { src: mirageArt, name: "Mirage", style: { top: "40%", left: "-14px", rotate: "0.8deg", height: 560 } },
+  { src: valkyrieArt, name: "Valkyrie", style: { top: "52%", right: "-14px", rotate: "-1deg", height: 430 } },
+  { src: octaneArt, name: "动力小子", style: { top: "63%", left: "-20px", rotate: "1deg", height: 560 } },
+  { src: steveArt, name: "Steve · Minecraft", style: { top: "77%", right: "-8px", rotate: "-0.6deg", height: 400 } },
+];
+
+function DeskChars() {
+  return (
+    <div className="desk-chars" aria-hidden="true">
+      {DESK_CHARS.map((c) => (
+        <figure key={c.name} className="dc" style={c.style}>
+          <img src={c.src} alt="" loading="lazy" />
+          <figcaption>{c.name}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
   const [liveBand, setLiveBand] = useState<string | null>(null);
@@ -1096,6 +1127,7 @@ export function SketchApp() {
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
       <BandRail live={liveBand} />
+      <DeskChars />
 
       <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
