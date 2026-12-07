@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+dist-phone/
+dist-app/
+dist-crt-b/
+dist-mob-a/
+dist-shelf-c/
+dist-*/
+tmp-crt/
+tmp-mob/
+tmp-shelf/
