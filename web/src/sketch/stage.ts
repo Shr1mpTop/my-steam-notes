@@ -21,7 +21,7 @@ export function setStageTxtMode(on: boolean): void {
   stageTint?.(on);
 }
 
-const COL_ROPE = new THREE.Color("#8d7d54");
+const COL_ROPE = new THREE.Color("#6e5f3d");
 const COL_ROPE_TXT = new THREE.Color("#3fff7f");
 const COL_CLIP = new THREE.Color("#8f949c");
 const COL_CLIP_TXT = new THREE.Color("#94ffbb");
