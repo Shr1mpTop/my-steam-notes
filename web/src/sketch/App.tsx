@@ -78,8 +78,12 @@ function TipLayer() {
 }
 
 /* ── shared note frame ── */
-/* zero-width/invisible steam names render as blank rows — give them a label */
-const safeName = (n: string | null | undefined): string => (n && n.trim() ? n : "(unnamed)");
+/* zero-width/invisible steam names (tag/format chars) render as blank rows —
+   trim() won't drop them, so strip every invisible category before deciding */
+const safeName = (n: string | null | undefined): string => {
+  const visible = (n ?? "").replace(/[\p{C}\p{Z}]/gu, "").trim();
+  return visible ? n! : "(unnamed)";
+};
 function Note({ seed, w, dy, rot, title, hint, count, children }: {
   seed: number; w?: string; dy?: number; rot?: number;
   title: string; hint?: string; count?: string; children: ReactNode;
@@ -938,19 +942,18 @@ function BandRail({ live }: { live: string | null }) {
 
 /* ── desk characters: pencil-sketch residents scattered on the paper ── */
 const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: ReactNode }[] = [
-  { name: "Octane [VALKYRIE BP DRAW]", style: { top: "87%", left: "0.6%", rotate: "-2deg" }, bp: <PortraitValkyrie /> },
+  { name: "Octane [VALKYRIE BP DRAW]", style: { top: "66%", right: "0.8%", rotate: "-1deg" }, bp: <PortraitValkyrie /> },
   { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
   { src: "/chars/valkyrie.png", name: "Valkyrie", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
-  { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.6%", left: "0.4%", rotate: "1.5deg", height: 190 } },
+  { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
   { src: "/chars/franklin.png", name: "Franklin", style: { top: "15.2%", right: "1.2%", rotate: "-1.5deg", height: 195 } },
-  { src: "/chars/crypto.png", name: "Crypto", style: { top: "36%", left: "0.8%", rotate: "-2deg", height: 185 } },
+  { src: "/chars/crypto.png", name: "Crypto", style: { top: "35.4%", left: "0.8%", rotate: "-2deg", height: 185 } },
   { src: "/chars/wraith.png", name: "Wraith", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
   { src: "/chars/henry.png", name: "Henry", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
-  { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "0.8%", rotate: "-2.5deg", height: 215 } },
+  { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "2.2%", rotate: "-2.5deg", height: 215 } },
   { src: "/chars/chicken.png", name: "the chicken", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
   { src: "/chars/geralt.png", name: "Geralt", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 } },
   { src: "/chars/theresa.png", name: "Theresa", style: { top: "87.2%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
-  { src: "/chars/arthur.png", name: "Arthur", style: { top: "49%", left: "0.5%", rotate: "2deg", height: 210 } },
 ];
 
 function DeskChars() {
