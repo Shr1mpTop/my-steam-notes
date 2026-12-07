@@ -140,6 +140,7 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
   filter: contrast(1.04);
 }
 .desk-chars .dc img { display: block; height: 100%; }
+.desk-chars .dc svg { display: block; height: 100%; width: auto; }
 .desk-chars .dc figcaption {
   margin-top: 2px;
   font-family: var(--head); font-size: 16px; color: var(--ink-2);

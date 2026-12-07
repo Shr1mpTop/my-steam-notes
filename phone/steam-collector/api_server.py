@@ -180,7 +180,11 @@ def friend_detail(steamid):
     sweep = q("SELECT * FROM friend_sweeps WHERE steamid = ?", (steamid,))
     level = q("SELECT player_level, player_xp, badges_count FROM friend_levels WHERE steamid = ?", (steamid,))
     games = q("""
-        SELECT fg.appid, COALESCE(og.name, 'App ' || fg.appid) AS name,
+        SELECT fg.appid,
+               COALESCE(og.name,
+                        (SELECT gd.name FROM game_details gd WHERE gd.appid = fg.appid LIMIT 1),
+                        (SELECT gn.game_name FROM game_news_updates gn WHERE gn.appid = fg.appid LIMIT 1),
+                        'App ' || fg.appid) AS name,
                fg.playtime_forever, fg.playtime_2weeks, fg.rtime_last_played,
                og.playtime_forever AS my_minutes
         FROM friend_games fg

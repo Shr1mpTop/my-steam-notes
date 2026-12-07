@@ -647,7 +647,13 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
                 }}
                 onPointerLeave={() => hideTip()}
               >
-                <span className={`nm${/^App \d+$/.test(g.name ?? "") ? " dim" : ""}`}>{g.name}</span>
+                <span className={`nm${/^App \d+$/.test(g.name ?? "") ? " dim" : ""}`}>
+                  {/^App \d+$/.test(g.name ?? "") ? (
+                    <a href={`https://store.steampowered.com/app/${g.appid}/`} target="_blank" rel="noreferrer" style={{ color: "inherit" }} title="unresolved name — open the Steam store page by appid">{g.name}</a>
+                  ) : (
+                    g.name
+                  )}
+                </span>
                 <span className="cbar"><i style={{ width: Math.round((g.hours / maxH) * 100) + "%" }} /></span>
                 <span className="hrs">{hoursFmt(g.hours * 60)}</span>
               </div>
@@ -978,9 +984,8 @@ function BandRail({ live }: { live: string | null }) {
 const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: ReactNode }[] = [
   { name: "Octane [VALKYRIE BP DRAW]", style: { top: "66%", right: "0.8%", rotate: "-1deg" }, bp: <PortraitValkyrie /> },
   { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
-  { src: "/chars/valkyrie.png", name: "Valkyrie", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
+  { src: "/chars/bp/valkyrie.svg", name: "Valkyrie · 手绘", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
   { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
-  { src: "/chars/franklin.png", name: "Franklin", style: { top: "15.2%", right: "1.2%", rotate: "-1.5deg", height: 195 } },
   { src: "/chars/crypto.png", name: "Crypto", style: { top: "35.4%", left: "0.8%", rotate: "-2deg", height: 185 } },
   { src: "/chars/wraith.png", name: "Wraith", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
   { src: "/chars/henry.png", name: "Henry", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
