@@ -99,7 +99,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   key.position.set(-60, -80, 520); // nearly parallel to the camera axis →
   // shadows land ~14px below their ropes (hugging), not 800px down the board
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(2048, 2048);
   key.shadow.radius = 4;
   key.shadow.camera.left = -1600;
   key.shadow.camera.right = 1600;
@@ -115,105 +115,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   // the ONE rope + nails live in a group that scrolls with the page
   const deskGroup = new THREE.Group();
   scene.add(deskGroup);
-
-  /* ── BACK canvas: the 3D note cards + their board shadows.
-     Each DOM note is backed by a real paper-card mesh (castShadow →
-     the catcher paints its shadow on the board). The cards live in
-     doc-space; a group shifts them by scrollY, same as the rope. ── */
-  const backCv = document.createElement("canvas");
-  backCv.className = "stage-back";
-  document.body.appendChild(backCv);
-  const rendererB = new THREE.WebGLRenderer({ canvas: backCv, antialias: true, alpha: true });
-  rendererB.setPixelRatio(1);
-  rendererB.shadowMap.enabled = true;
-  rendererB.shadowMap.type = THREE.PCFSoftShadowMap;
-  const sceneB = new THREE.Scene();
-  const cameraB = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
-  cameraB.position.set(0, 0, 10);
-  cameraB.lookAt(0, 0, 0);
-  const catcherB = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShadowMaterial({ opacity: 0.14 }),
-  );
-  catcherB.position.z = -160;
-  catcherB.scale.set(120, 120, 1);
-  catcherB.receiveShadow = true;
-  sceneB.add(catcherB);
-  sceneB.add(new THREE.AmbientLight(0xfff8ec, 1.15));
-  const keyB = new THREE.DirectionalLight(0xfff2d8, 1.0);
-  keyB.position.set(-80, -110, 520);
-  keyB.castShadow = true;
-  keyB.shadow.mapSize.set(1024, 1024);
-  keyB.shadow.radius = 5;
-  keyB.shadow.camera.left = -1600;
-  keyB.shadow.camera.right = 1600;
-  keyB.shadow.camera.top = 1600;
-  keyB.shadow.camera.bottom = -1600;
-  keyB.shadow.camera.near = 1;
-  keyB.shadow.camera.far = 2400;
-  sceneB.add(keyB);
-  const deskGroupB = new THREE.Group();
-  sceneB.add(deskGroupB);
-  const CARD_MAT = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.92, metalness: 0 });
-  type CardA = { el: HTMLElement; mesh: THREE.Mesh };
-  const cardAnchors: CardA[] = [];
-  const cardEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
-  const syncCards = () => {
-    const els = cardEls();
-    for (const el of els) {
-      let cc = cardAnchors.find((x) => x.el === el);
-      const rect = el.getBoundingClientRect();
-      if (!cc) {
-        // rounded-corner paper: a slightly rounded rectangle shape
-        const shape = new THREE.Shape();
-        const r = 12, w = 100, h = 100;
-        shape.moveTo(-w / 2 + r, -h / 2);
-        shape.lineTo(w / 2 - r, -h / 2);
-        shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
-        shape.lineTo(w / 2, h / 2 - r);
-        shape.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
-        shape.lineTo(-w / 2 + r, h / 2);
-        shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
-        shape.lineTo(-w / 2, -h / 2 + r);
-        shape.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
-        const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 6), CARD_MAT);
-        mesh.castShadow = true;
-        mesh.rotation.z = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
-        deskGroupB.add(mesh);
-        cc = { el, mesh };
-        cardAnchors.push(cc);
-      }
-      cc.mesh.scale.set(rect.width + 20, rect.height + 20, 1);
-      cc.mesh.position.set(
-        rect.left + rect.width / 2 - window.innerWidth / 2,
-        window.innerHeight / 2 - (rect.top + window.scrollY) - rect.height / 2 + 6,
-        -30,
-      );
-    }
-    for (let i = cardAnchors.length - 1; i >= 0; i--) {
-      if (!els.includes(cardAnchors[i].el)) {
-        deskGroupB.remove(cardAnchors[i].mesh);
-        cardAnchors[i].mesh.geometry.dispose();
-        cardAnchors.splice(i, 1);
-      }
-    }
-  };
-  const resizeB = () => {
-    rendererB.setSize(window.innerWidth, window.innerHeight);
-    cameraB.left = -window.innerWidth / 2;
-    cameraB.right = window.innerWidth / 2;
-    cameraB.top = window.innerHeight / 2;
-    cameraB.bottom = -window.innerHeight / 2;
-    cameraB.updateProjectionMatrix();
-  };
-  resizeB();
-  window.addEventListener("resize", resizeB);
-  const onTxtB = () => {
-    const on = document.documentElement.classList.contains("txt-mode");
-    backCv.style.display = on ? "none" : "block";
-  };
-  window.addEventListener("sketch-txt", onTxtB);
-  onTxtB();
 
   const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.88 });
   const NAIL_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 });
@@ -317,7 +218,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       path.push([nailX, y]);
       nailPts.push([nailX, y]);
       const oppX = side === "L" ? xR : xL;
-      nailPts.push([oppX, y]); // BOTH run ends pinned — nails spread wide
       for (let s = 1; s <= 14; s++) {
         const t = s / 14;
         path.push([nailX + (oppX - nailX) * t, y]);
@@ -365,7 +265,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     }
     const rest = new Float32Array(n - 1);
     for (let i = 0; i < n - 1; i++) {
-      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * 1.045;
+      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * 1.0008;
     }
     phys = { px, py, ox: px.slice(), oy: py.slice(), rest, pins, n };
 
@@ -525,17 +425,14 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const syncDesk = () => {
     buildRope();
     syncClips();
-    syncCards();
     applyTxt(document.documentElement.classList.contains("txt-mode"));
     // the whole desk slides with scroll = camera travels top→bottom
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
-    deskGroupB.position.y = window.scrollY;
   };
 
   let raf = 0;
   let lastSync = 0;
   let lastT = 0;
-  let lastRender = 0;
   let scrollDirty = true;
   const onScrollSync = () => {
     scrollDirty = true;
@@ -572,22 +469,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       }
     }
     dust.rotation.z = t / 90000;
-    // settled skip: once the physics calms and nothing scrolled, stop
-    // repainting both scenes (battery + sustained fps on phones)
-    let maxMove = 0;
-    if (phys) {
-      for (let i = 0; i < phys.n; i++) {
-        const mx = Math.abs(phys.px[i] - phys.ox[i]);
-        const my = Math.abs(phys.py[i] - phys.oy[i]);
-        if (mx > maxMove) maxMove = mx;
-        if (my > maxMove) maxMove = my;
-      }
-    }
-    if (maxMove > 0.25 || scrollDirty || t - lastRender > 600) {
-      renderer.render(scene, camera);
-      rendererB.render(sceneB, cameraB);
-      lastRender = t;
-    }
+    renderer.render(scene, camera);
   };
   const onVis = () => {
     if (document.hidden) {
