@@ -187,7 +187,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
-      const y = docTop(r) + 6; // rope sits 6px above the note tops
+      const y = docTop(r) - 16; // rope rides the GAP above the notes —
+      // never crossing their content (the clips bridge rope→paper)
       if (y > pageH) break;    // row beyond the content — stop the walk
       const xL = r.left + 24;
       const xR = r.right - 24;
@@ -201,7 +202,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       for (let s = 1; s <= steps; s++) {
         const t = s / steps;
         const x = nailX + (oppX - nailX) * t;
-        const sag = Math.sin(Math.PI * t) * Math.min(16, (oppX - nailX) * 0.03);
+        const sag = Math.sin(Math.PI * t) * Math.min(10, (oppX - nailX) * 0.02);
         const yClamped = Math.min(y + sag, pageH);
         pts.push(new THREE.Vector3(x - vw / 2, -(yClamped), 0));
       }
@@ -251,7 +252,9 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       }
       c.mesh.position.set(
         rect.left + rect.width / 2 - window.innerWidth / 2,
-        window.innerHeight / 2 - rect.top + 4,
+        // the clip's hook wraps the rope (16px above the note top) and its
+        // legs run down across the paper — the rope→card bridge
+        window.innerHeight / 2 - rect.top - 12,
         6,
       );
     }

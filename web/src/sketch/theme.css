@@ -150,6 +150,10 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 @media (prefers-reduced-motion: reduce) { /* keep */ }
 
 /* ── txt toggle: a small paper tag, top-left ── */
+.ink-confetti {
+  position: fixed; inset: 0; z-index: 40;
+  pointer-events: none;
+}
 .txt-toggle {
   position: fixed; top: 10px; left: 10px; z-index: 50;
   font-family: var(--head); font-size: 13px; letter-spacing: 0.12em;
@@ -667,6 +671,15 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 .cover-l { grid-column: span 4; }
 .cover-m { grid-column: span 3; }
 .cover-s { grid-column: span 2; }
+/* weak-network fallback: hand-drawn empty polaroid instead of a broken icon */
+.cover-note.no-img::before {
+  content: "cover away";
+  display: grid; place-items: center;
+  aspect-ratio: 460 / 215;
+  font-family: var(--hand); font-size: 15px; color: var(--ink-3);
+  border: 1.2px dashed rgba(51, 50, 46, 0.35);
+  border-radius: 4px;
+}
 @media (max-width: 900px) {
   .band-row.shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
   .cover-l { grid-column: span 3; }

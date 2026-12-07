@@ -721,7 +721,7 @@ function WorldBand() {
           ))}
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
         </Note>
-        <Note seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock %" count={`${rare.data?.rare?.length ?? 0}`}>
+        <Note seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock % · bar = rarity" count={`${rare.data?.rare?.length ?? 0}`}>
           {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
             const lines = [r.label ?? r.apiname, `${r.game} · ${r.pct}% of all players unlocked it${typeof r.days_ago === "number" ? ` · ${r.days_ago}d ago` : ""}`];
             return (
@@ -865,7 +865,21 @@ function ShelfBand() {
             style={{ "--dy": `${dy}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}
           >
             <RoughFrame seed={20 + (i % 12)} />
-            {game.header_image && <img src={game.header_image} alt="" loading="lazy" referrerPolicy="no-referrer" className="cover-img" />}
+            {game.header_image && (
+              <img
+                src={game.header_image}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="cover-img"
+                onError={(e) => {
+                  // weak-network fallback: a hand-drawn empty polaroid, never a broken icon
+                  const el = e.currentTarget;
+                  el.style.visibility = "hidden";
+                  el.closest(".cover-note")?.classList.add("no-img");
+                }}
+              />
+            )}
             <div className="cover-meta">
               <span className="nm">{game.name}</span>
               <span className="hrs">{hoursFmt(game.hours * 60)}</span>
