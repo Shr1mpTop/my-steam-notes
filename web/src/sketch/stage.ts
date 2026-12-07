@@ -339,7 +339,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const attr = geo.getAttribute("position") as THREE.BufferAttribute;
     const arr = attr.array as Float32Array;
     const vw = window.innerWidth;
-    const scroll = window.scrollY;
     const ringPt = (ringI: number): [number, number] => {
       const f = (ringI / TUBE_SEG) * (n - 1);
       const i = Math.min(n - 2, Math.floor(f));
@@ -363,7 +362,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       nX /= len; nY /= len;
       const [cx, cy] = ringPt(i);
       const wx = cx - vw / 2;
-      const wy = window.innerHeight / 2 - cy + scroll;
+      const wy = window.innerHeight / 2 - cy;
       const bX = -tangY[i], bY = tangX[i]; // binormal in-plane
       for (let j = 0; j < TUBE_RAD; j++) {
         const th = (j / TUBE_RAD) * Math.PI * 2;
