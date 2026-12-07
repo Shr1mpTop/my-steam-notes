@@ -4,6 +4,7 @@ import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame } from "./frames";
+import { PortraitOctane, PortraitGeralt } from "./portraits";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
@@ -1000,7 +1001,7 @@ function BandRail({ live }: { live: string | null }) {
 
 /* ── desk characters: pencil-sketch residents scattered on the paper ── */
 const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: ReactNode }[] = [
-  { src: "/chars/bp/octane.svg", name: "Octane · 手绘", style: { top: "66%", right: "0.8%", rotate: "-1deg", height: 240 } },
+  { name: "Octane · 手绘", style: { top: "66%", right: "0.8%", rotate: "-1deg", height: 240 }, bp: <PortraitOctane /> },
   { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
   { src: "/chars/bp/valkyrie.svg", name: "Valkyrie · 手绘", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
   { src: "/chars/bp/lifeline.svg", name: "Lifeline · 手绘", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
@@ -1009,7 +1010,7 @@ const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: React
   { src: "/chars/bp/henry.svg", name: "Henry · 手绘", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
   { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "2.2%", rotate: "-2.5deg", height: 215 } },
   { src: "/chars/chicken.png", name: "the chicken", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
-  { src: "/chars/bp/geralt.svg", name: "Geralt · 手绘", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 } },
+  { name: "Geralt · 手绘", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 }, bp: <PortraitGeralt /> },
   { src: "/chars/bp/theresa.svg", name: "Theresa · 手绘", style: { top: "87.2%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
 ];
 
