@@ -9,7 +9,6 @@ import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
 import { attachStage, setStageTxtMode } from "./stage";
-import { PortraitValkyrie } from "./portraits";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
 
@@ -985,7 +984,7 @@ function BandRail({ live }: { live: string | null }) {
 
 /* ── desk characters: pencil-sketch residents scattered on the paper ── */
 const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: ReactNode }[] = [
-  { name: "Octane [VALKYRIE BP DRAW]", style: { top: "66%", right: "0.8%", rotate: "-1deg" }, bp: <PortraitValkyrie /> },
+  { src: "/chars/bp/octane.svg", name: "Octane · 手绘", style: { top: "66%", right: "0.8%", rotate: "-1deg", height: 240 } },
   { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
   { src: "/chars/bp/valkyrie.svg", name: "Valkyrie · 手绘", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
   { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
