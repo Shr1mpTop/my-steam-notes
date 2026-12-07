@@ -197,7 +197,9 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         const t = s / steps;
         const x = nailX + (oppX - nailX) * t;
         const sag = Math.sin(Math.PI * t) * Math.min(16, (oppX - nailX) * 0.03);
-        pts.push(new THREE.Vector3(x - vw / 2, -(y + sag), 0));
+      // clamp: never draw the rope below the actual page height
+      const yClamped = Math.min(y + sag, document.documentElement.scrollHeight - 30);
+      pts.push(new THREE.Vector3(x - vw / 2, -(yClamped), 0));
       }
       side = side === "L" ? "R" : "L";
     }
@@ -280,7 +282,13 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     if (scrollDirty || t - lastSync > 1200) {
       scrollDirty = false;
       lastSync = t;
-      syncDesk();
+      // never let a sync error kill the render loop — the last good frame
+      // would freeze on screen (stale ropes floating in blank space)
+      try {
+        syncDesk();
+      } catch {
+        scrollDirty = true;
+      }
     }
     // pendulum rock of the whole rope + clip shimmer (positions only)
     if (ropeGroup) ropeGroup.rotation.z = Math.sin(t / 2400) * 0.004;
@@ -303,6 +311,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   };
   document.addEventListener("visibilitychange", onVis);
   raf = requestAnimationFrame(tick);
+  // cover/image loads shift the layout after first paint — force rebuilds
+  // so the rope never lingers on a stale geometry
+  window.addEventListener("load", () => { scrollDirty = true; });
+  for (const ms of [1500, 4000, 8000]) {
+    setTimeout(() => { scrollDirty = true; }, ms);
+  }
 
   return () => {
     window.removeEventListener("resize", resize);
