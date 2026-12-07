@@ -68,11 +68,17 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 pre { margin: 0; }
 ::selection { background: rgba(61, 85, 204, 0.22); }
 
-/* ── the stage canvas: FOREGROUND furniture (ropes + 3D clips + shadows) ── */
+/* ── the stage canvases: BACK = 3D note cards + board shadows (z1),
+   FRONT = rope/nails/clips furniture (z30) ── */
+.stage-back {
+  position: fixed; inset: 0; z-index: 1;
+  pointer-events: none;
+}
 .stage-canvas {
   position: fixed; inset: 0; z-index: 30;
   pointer-events: none;
 }
+html.txt-mode .stage-back { display: none; }
 
 /* ── masthead: giant ascii brand + headline ── */
 .masthead {
@@ -800,8 +806,9 @@ html.txt-mode .hero::before {
 .hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
 .hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
 
-/* ── three.js stage canvas sits behind the notes ── */
+/* ── three.js canvases (front furniture z30; back cards z1 — both fixed) ── */
 .stage-canvas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.stage-back { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 .masthead, .band { position: relative; z-index: 2; }
 
 /* ── footer wire ── */

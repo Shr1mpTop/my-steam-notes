@@ -21,7 +21,7 @@ export function setStageTxtMode(on: boolean): void {
   stageTint?.(on);
 }
 
-const COL_ROPE = new THREE.Color("#54492f");
+const COL_ROPE = new THREE.Color("#6e5f3d");
 const COL_ROPE_TXT = new THREE.Color("#3fff7f");
 const COL_CLIP = new THREE.Color("#8f949c");
 const COL_CLIP_TXT = new THREE.Color("#94ffbb");
@@ -99,7 +99,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   key.position.set(-60, -80, 520); // nearly parallel to the camera axis →
   // shadows land ~14px below their ropes (hugging), not 800px down the board
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.radius = 4;
   key.shadow.camera.left = -1600;
   key.shadow.camera.right = 1600;
@@ -143,7 +143,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const keyB = new THREE.DirectionalLight(0xfff2d8, 1.0);
   keyB.position.set(-80, -110, 520);
   keyB.castShadow = true;
-  keyB.shadow.mapSize.set(2048, 2048);
+  keyB.shadow.mapSize.set(1024, 1024);
   keyB.shadow.radius = 5;
   keyB.shadow.camera.left = -1600;
   keyB.shadow.camera.right = 1600;
@@ -277,7 +277,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   let phys: Phys | null = null;
   const TUBE_SEG = 240;
   const TUBE_RAD = 6;
-  const SEG_R = 2.8;
+  const SEG_R = 2.0;
   const GRAV = 1500;
   const DAMP = 0.986;
   const ITER = 5;
@@ -535,6 +535,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   let raf = 0;
   let lastSync = 0;
   let lastT = 0;
+  let lastRender = 0;
   let scrollDirty = true;
   const onScrollSync = () => {
     scrollDirty = true;
@@ -571,7 +572,22 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       }
     }
     dust.rotation.z = t / 90000;
-    renderer.render(scene, camera);
+    // settled skip: once the physics calms and nothing scrolled, stop
+    // repainting both scenes (battery + sustained fps on phones)
+    let maxMove = 0;
+    if (phys) {
+      for (let i = 0; i < phys.n; i++) {
+        const mx = Math.abs(phys.px[i] - phys.ox[i]);
+        const my = Math.abs(phys.py[i] - phys.oy[i]);
+        if (mx > maxMove) maxMove = mx;
+        if (my > maxMove) maxMove = my;
+      }
+    }
+    if (maxMove > 0.25 || scrollDirty || t - lastRender > 600) {
+      renderer.render(scene, camera);
+      rendererB.render(sceneB, cameraB);
+      lastRender = t;
+    }
   };
   const onVis = () => {
     if (document.hidden) {
