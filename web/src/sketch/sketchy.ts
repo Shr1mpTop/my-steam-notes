@@ -29,9 +29,9 @@ export function fmtClock(iso: string): string {
   return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" });
 }
 
-/** identity fallback: pure-digit names (raw steamids) collapse to #last4 */
+/** identity fallback: strip invisible chars, collapse raw steamids to #last4 */
 export function dispName(name: string | null | undefined): string {
-  const s = (name ?? "").trim();
+  const s = (name ?? "").replace(/[\p{C}\p{Z}]/gu, "").trim();
   if (!s) return "(unnamed)";
   if (/^\d{6,}$/.test(s)) return "#" + s.slice(-4);
   return s;

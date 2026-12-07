@@ -196,7 +196,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       // turn point at this row's edge
       pts.push(new THREE.Vector3(nailX - vw / 2, -y, 0));
       nails.push({ mesh: null as unknown as THREE.Group, x: nailX, y });
-      // horizontal run to the opposite edge (slight sag baked in later)
+      // horizontal run to the opposite edge (slight sag baked in)
       const oppX = side === "L" ? xR : xL;
       const steps = 14;
       for (let s = 1; s <= steps; s++) {
@@ -205,6 +205,19 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         const sag = Math.sin(Math.PI * t) * Math.min(10, (oppX - nailX) * 0.02);
         const yClamped = Math.min(y + sag, pageH);
         pts.push(new THREE.Vector3(x - vw / 2, -(yClamped), 0));
+      }
+      // inter-row descent: drop VERTICALLY in the margin just OUTSIDE the
+      // note edge — never a diagonal across the next band's paper
+      if (i < rects.length - 1) {
+        const next = rects[i + 1];
+        const nextY = Math.min(docTop(next) - 16, pageH);
+        const edgeX = (side === "L" ? xR + 12 : xL - 12); // outside the notes
+        const vsteps = 10;
+        for (let s = 1; s <= vsteps; s++) {
+          const t = s / vsteps;
+          pts.push(new THREE.Vector3(edgeX - vw / 2, -(y + (nextY - y) * t), 0));
+        }
+        // the rope arrives at the same side — the next turn keeps it
       }
       side = side === "L" ? "R" : "L";
     }
