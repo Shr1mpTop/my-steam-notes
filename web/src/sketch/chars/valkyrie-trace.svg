@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="140 40 300 360">
   <!-- 瓦尔基里 · 圆珠笔临摹 v6 —— viewBox=参考图像素空间，实测坐标描线 -->
   <!-- 特征实测：发顶(198-283,62) 眼(249-301,221-232) 面罩(223-260,240-299) 领(164-408,~321) -->
-  <image href="refs/valkyrie.png" x="0" y="0" width="546" height="900" opacity="0.42"/>
   <image href="refs/valkyrie.png" x="0" y="0" width="546" height="900" opacity="0.45"/>
 
   <g fill="none" stroke="#24466b" stroke-linecap="round" stroke-linejoin="round">
