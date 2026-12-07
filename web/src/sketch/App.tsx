@@ -1003,7 +1003,7 @@ const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: React
   { src: "/chars/bp/octane.svg", name: "Octane · 手绘", style: { top: "66%", right: "0.8%", rotate: "-1deg", height: 240 } },
   { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
   { src: "/chars/bp/valkyrie.svg", name: "Valkyrie · 手绘", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
-  { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
+  { src: "/chars/bp/lifeline.svg", name: "Lifeline · 手绘", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
   { src: "/chars/bp/crypto.svg", name: "Crypto · 手绘", style: { top: "35.4%", left: "0.8%", rotate: "-2deg", height: 185 } },
   { src: "/chars/bp/wraith.svg", name: "Wraith · 手绘", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
   { src: "/chars/henry.png", name: "Henry", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
