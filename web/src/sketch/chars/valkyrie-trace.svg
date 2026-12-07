@@ -3,7 +3,7 @@
   <!-- 临摹垫底（最终版移除） -->
   <image href="refs/valkyrie.png" x="0" y="0" width="546" height="900" opacity="0.42"/>
 
-  <g fill="none" stroke="#24466b" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#24466b" stroke-linecap="round" stroke-linejoin="round" transform="translate(7.8, 79.6) scale(0.84)">
     <!-- ============ 头发（白色短发后扫，蓬松有层次） ============ -->
     <!-- 头顶轮廓：前额发际→头顶→后脑 -->
     <path d="M 258 128 C 268 106, 288 92, 312 86 C 340 80, 368 84, 390 96 C 408 106, 420 122, 424 140 C 427 152, 428 164, 426 176"
