@@ -9,7 +9,6 @@ import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName } from ".
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
-import { attachStage, setStageTxtMode } from "./stage";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
 
@@ -1052,7 +1051,7 @@ export function SketchApp() {
   const txt = useTxtMode();
   useEffect(() => {
     document.documentElement.classList.toggle("txt-mode", txt);
-    setStageTxtMode(txt);
+    window.dispatchEvent(new CustomEvent("sketch-txt", { detail: txt }));
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
@@ -1090,16 +1089,35 @@ export function SketchApp() {
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // the 3D stage (three.js = 536KB) loads on idle — first paint stays light,
+  // the furniture fades in a beat later
+  const stageCleanRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!canvasRef.current) return;
     attachInkConfetti();
-    const stageClean = attachStage(canvasRef.current);
+    let dead = false;
+    const kick = () => {
+      if (dead) return;
+      import("./stage")
+        .then((m) => {
+          if (dead || !canvasRef.current) return;
+          stageCleanRef.current = m.attachStage(canvasRef.current);
+          m.setStageTxtMode(document.documentElement.classList.contains("txt-mode"));
+        })
+        .catch(() => {});
+    };
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
+    if (ric) ric(kick);
+    else window.setTimeout(kick, 900);
     // scrollytelling reveal + live beacon, with a guaranteed-visible safety:
     // if IO never fires (headless, print, odd embeds) everything reveals
     const all = [...document.querySelectorAll<HTMLElement>(".band")];
     if (!("IntersectionObserver" in window)) {
       all.forEach((b) => b.classList.add("vis"));
-      return stageClean;
+      return () => {
+        dead = true;
+        stageCleanRef.current?.();
+      };
     }
     const io = new IntersectionObserver(
       (entries) => {
@@ -1117,7 +1135,8 @@ export function SketchApp() {
     return () => {
       io.disconnect();
       window.clearTimeout(safety);
-      stageClean();
+      dead = true;
+      stageCleanRef.current?.();
     };
   }, []);
   return (

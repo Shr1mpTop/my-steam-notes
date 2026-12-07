@@ -158,6 +158,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   };
   resize();
   window.addEventListener("resize", resize);
+  // CRT toggle broadcast (the App no longer imports this module directly —
+  // the stage chunk loads on idle and listens instead)
+  const onTxt = (e: Event) => applyTxt(Boolean((e as CustomEvent<boolean>).detail));
+  window.addEventListener("sketch-txt", onTxt);
+  applyTxt(document.documentElement.classList.contains("txt-mode"));
 
   /* ── rope path build: ONE Z-shaped rope down the whole desk ── */
   type Nail = { mesh: THREE.Group; x: number; y: number };
@@ -341,6 +346,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
 
   return () => {
     window.removeEventListener("resize", resize);
+    window.removeEventListener("sketch-txt", onTxt);
     window.removeEventListener("scroll", onScrollSync);
     document.removeEventListener("visibilitychange", onVis);
     cancelAnimationFrame(raf);
