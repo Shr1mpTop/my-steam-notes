@@ -134,6 +134,23 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
 /* ── desk characters: pencil residents on the paper ── */
 .desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+/* a faint coffee ring — every real desk has one */
+.desk-chars::before {
+  content: "";
+  position: absolute; top: 21%; right: 5.5%;
+  width: 128px; height: 128px; border-radius: 50%;
+  border: 10px solid rgba(139, 99, 48, 0.09);
+  filter: blur(1.5px);
+  rotate: 6deg;
+}
+.desk-chars::after {
+  content: "";
+  position: absolute; top: 63.5%; left: 4%;
+  width: 96px; height: 96px; border-radius: 50%;
+  border: 8px solid rgba(139, 99, 48, 0.07);
+  filter: blur(1.2px);
+  rotate: -7deg;
+}
 .desk-chars .dc {
   position: absolute; margin: 0;
   opacity: 0.6; mix-blend-mode: multiply;
