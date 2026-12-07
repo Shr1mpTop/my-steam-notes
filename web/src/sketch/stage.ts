@@ -183,12 +183,21 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const DAMP = 0.986;
   const ITER = 5;
 
+  let layoutKey = "";
   const buildRope = () => {
     const rows = [...document.querySelectorAll<HTMLElement>(".band .band-row")];
     if (rows.length === 0) return;
     const vw = window.innerWidth;
     const rects = rows.map((el) => el.getBoundingClientRect());
     const docTop = (r: DOMRect) => r.top + window.scrollY;
+    // rebuild gate: only a real layout change re-initializes the physics —
+    // a periodic rebuild would snap the settled rope every 1.2s
+    const key = vw + "x" + window.innerHeight + "|" + rows.map((el) => {
+      const r = el.getBoundingClientRect();
+      return Math.round(r.left) + "," + Math.round(r.top + window.scrollY) + "," + Math.round(r.width);
+    }).join("|");
+    if (key === layoutKey) return;
+    layoutKey = key;
     const margin = Math.min(90, vw * 0.06);
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
 
@@ -256,7 +265,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     }
     const rest = new Float32Array(n - 1);
     for (let i = 0; i < n - 1; i++) {
-      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * 1.045;
+      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * 1.0008;
     }
     phys = { px, py, ox: px.slice(), oy: py.slice(), rest, pins, n };
 
@@ -291,7 +300,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     ropeGroup.add(ropeMesh);
     for (const nm of nailMeta) {
       const nail = makeNailMesh(document.documentElement.classList.contains("txt-mode"));
-      nail.position.set(nm.x - vw / 2, -nm.y, -4);
+      nail.position.set(nm.x - vw / 2, window.innerHeight / 2 - nm.y, -4);
       ropeGroup.add(nail);
     }
     deskGroup.add(ropeGroup);
@@ -354,7 +363,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       nX /= len; nY /= len;
       const [cx, cy] = ringPt(i);
       const wx = cx - vw / 2;
-      const wy = -cy + scroll;
+      const wy = window.innerHeight / 2 - cy + scroll;
       const bX = -tangY[i], bY = tangX[i]; // binormal in-plane
       for (let j = 0; j < TUBE_RAD; j++) {
         const th = (j / TUBE_RAD) * Math.PI * 2;
