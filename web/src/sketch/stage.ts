@@ -85,7 +85,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   // the projected shadows of rope/nails/clips
   const catcher = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
-    new THREE.ShadowMaterial({ opacity: 0.17 }),
+    new THREE.ShadowMaterial({ opacity: 0.12 }),
   );
   catcher.position.z = -160;
   catcher.scale.set(120, 120, 1);
@@ -96,7 +96,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   // board behind, giving the flat page real depth
   scene.add(new THREE.AmbientLight(0xfff8ec, 1.05));
   const key = new THREE.DirectionalLight(0xfff2d8, 1.25);
-  key.position.set(-240, 380, 640); // behind the camera, high, slightly left
+  key.position.set(-60, -80, 520); // nearly parallel to the camera axis →
+  // shadows land ~14px below their ropes (hugging), not 800px down the board
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.radius = 4;
@@ -181,9 +182,13 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     pts.push(new THREE.Vector3(xStart - vw / 2, -(yStart), 0));
 
     let side: "L" | "R" = "L";
+    // true content height (scrollHeight includes the viewport minimum on
+    // oversized windows — it would let the rope wander into blank space)
+    const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
       const y = docTop(r) + 6; // rope sits 6px above the note tops
+      if (y > pageH) break;    // row beyond the content — stop the walk
       const xL = r.left + 24;
       const xR = r.right - 24;
       const nailX = side === "L" ? xL : xR;
@@ -197,9 +202,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         const t = s / steps;
         const x = nailX + (oppX - nailX) * t;
         const sag = Math.sin(Math.PI * t) * Math.min(16, (oppX - nailX) * 0.03);
-      // clamp: never draw the rope below the actual page height
-      const yClamped = Math.min(y + sag, document.documentElement.scrollHeight - 30);
-      pts.push(new THREE.Vector3(x - vw / 2, -(yClamped), 0));
+        const yClamped = Math.min(y + sag, pageH);
+        pts.push(new THREE.Vector3(x - vw / 2, -(yClamped), 0));
       }
       side = side === "L" ? "R" : "L";
     }
@@ -286,7 +290,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       // would freeze on screen (stale ropes floating in blank space)
       try {
         syncDesk();
-      } catch {
+      } catch (e) {
+        (window as unknown as { __stageErr?: string }).__stageErr = String(e);
         scrollDirty = true;
       }
     }
