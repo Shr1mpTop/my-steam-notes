@@ -365,7 +365,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     }
     const rest = new Float32Array(n - 1);
     for (let i = 0; i < n - 1; i++) {
-      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * 1.0;
+      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * 1.045;
     }
     phys = { px, py, ox: px.slice(), oy: py.slice(), rest, pins, n };
 
