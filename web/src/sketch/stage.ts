@@ -178,7 +178,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   let phys: Phys | null = null;
   const TUBE_SEG = 240;
   const TUBE_RAD = 6;
-  const SEG_R = 1.5;
+  const SEG_R = 2.2;
   const GRAV = 1500;
   const DAMP = 0.986;
   const ITER = 5;
@@ -369,8 +369,22 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     geo.computeVertexNormals();
   };
 
+  /** the rope's doc-space y at a given x (nearest particle, height-weighted) —
+      the paperclips hook onto the real sagged rope, not a guessed line */
+  const ropeYAt = (docX: number, nearDocY: number): number | null => {
+    if (!phys) return null;
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < phys.n; i++) {
+      const dx = phys.px[i] - docX;
+      const dy = phys.py[i] - nearDocY;
+      const d = dx * dx * 4 + dy * dy * 0.35;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi >= 0 ? phys.py[bi] : null;
+  };
+
   /* ── 3D paperclips: one per note / cover card ── */
-  type ClipA = { el: HTMLElement; mesh: THREE.Mesh };
+  type ClipA = { el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number };
   const clipAnchors: ClipA[] = [];
   const clipEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
   const syncClips = () => {
@@ -383,16 +397,13 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         mesh.rotation.z = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
         mesh.position.z = 6;
         scene.add(mesh);
-        c = { el, mesh };
+        c = { el, mesh, cx: 0, nearDocY: 0 };
         clipAnchors.push(c);
       }
-      c.mesh.position.set(
-        rect.left + rect.width / 2 - window.innerWidth / 2,
-        // the clip's hook wraps the rope (16px above the note top) and its
-        // legs run down across the paper — the rope→card bridge
-        window.innerHeight / 2 - rect.top - 12,
-        6,
-      );
+      // cache the anchor point; the y tracks the sagging rope per frame
+      c.cx = rect.left + rect.width / 2;
+      c.nearDocY = rect.top + window.scrollY - 40;
+      c.mesh.position.x = c.cx - window.innerWidth / 2;
     }
     for (let i = clipAnchors.length - 1; i >= 0; i--) {
       if (!els.includes(clipAnchors[i].el)) {
@@ -443,6 +454,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     for (let i = 0; i < clipAnchors.length; i++) {
       const c = clipAnchors[i];
       c.mesh.rotation.z += Math.sin(t / 1500 + i) * 0.0006;
+      // ride the sagging rope: sample the physics at this note's x
+      const ropeY = ropeYAt(c.cx, c.nearDocY);
+      if (ropeY != null) {
+        c.mesh.position.y = window.innerHeight / 2 - (ropeY - window.scrollY) - 4;
+      }
     }
     dust.rotation.z = t / 90000;
     renderer.render(scene, camera);
