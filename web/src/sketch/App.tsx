@@ -198,7 +198,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
             </div>
             {view === "today" && (
               <div className="heat-row ref" title="typical hour shape · whole-window Σ across friends">
-                <span className="hn">Σ7d</span>
+                <span className="hn">Σ7d 典型</span>
                 <span className="heat-cells">
                   {refVals.map((v, h) => (
                     <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, refT)) * 0.55 }} />
