@@ -24,7 +24,7 @@ export function setStageTxtMode(on: boolean): void {
 const COL_ROPE = new THREE.Color("#8d7d54");
 const COL_ROPE_TXT = new THREE.Color("#3fff7f");
 const COL_CLIP = new THREE.Color("#8f949c");
-const COL_CLIP_TXT = new THREE.Color("#7dff9e");
+const COL_CLIP_TXT = new THREE.Color("#94ffbb");
 const CLIP_MAT = new THREE.MeshStandardMaterial({ color: COL_CLIP.clone(), metalness: 0.85, roughness: 0.35 });
 const COL_NAIL = new THREE.Color("#4a4038");
 
@@ -138,10 +138,10 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   // TEXT MODE tint: rope/nails/clips/dust go phosphor
   const applyTxt = (on: boolean) => {
     ROPE_MAT.color.copy(on ? COL_ROPE_TXT : COL_ROPE);
-    NAIL_MAT.color.copy(on ? new THREE.Color("#2f9d63") : COL_NAIL);
-    NAIL_HEAD_MAT.color.copy(on ? new THREE.Color("#7dff9e") : COL_NAIL.clone().multiplyScalar(1.35));
+    NAIL_MAT.color.copy(on ? new THREE.Color("#38cd7e") : COL_NAIL);
+    NAIL_HEAD_MAT.color.copy(on ? new THREE.Color("#a4ffc4") : COL_NAIL.clone().multiplyScalar(1.35));
     CLIP_MAT.color.copy(on ? COL_CLIP_TXT : COL_CLIP);
-    DUST_MAT.color.set(on ? 0x49e88a : 0x8d8672);
+    DUST_MAT.color.set(on ? 0x5cf09e : 0x8d8672);
   };
   stageTint = applyTxt;
 

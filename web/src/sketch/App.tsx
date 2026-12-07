@@ -9,6 +9,7 @@ import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
 import { attachStage, setStageTxtMode } from "./stage";
+import { PortraitValkyrie } from "./portraits";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
 
@@ -77,6 +78,8 @@ function TipLayer() {
 }
 
 /* ── shared note frame ── */
+/* zero-width/invisible steam names render as blank rows — give them a label */
+const safeName = (n: string | null | undefined): string => (n && n.trim() ? n : "(unnamed)");
 function Note({ seed, w, dy, rot, title, hint, count, children }: {
   seed: number; w?: string; dy?: number; rot?: number;
   title: string; hint?: string; count?: string; children: ReactNode;
@@ -509,6 +512,7 @@ function VaultBand() {
       <div className="band-row">
         <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
+            <div className="ladder-row"><span className="nm">owned</span><span className="cbar"><i style={{ width: "100%" }} /></span><span className="hrs">{s?.owned ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">priced</span><span className="cbar"><i style={{ width: Math.round(((s?.priced ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.priced ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">dormant</span><span className="cbar"><i style={{ width: Math.round(((s?.dormant_n ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">$/hour</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
@@ -650,7 +654,7 @@ function WorldBand() {
   return (
     <Band n="06" v="THE WORLD">
       <div className="band-row">
-        <Note seed={8} w="40%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
+        <Note seed={8} w="35%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
           {(news.data?.news ?? []).slice(0, 6).map((n) => (
             <a
               key={`${n.appid}-${n.title}`}
@@ -669,7 +673,7 @@ function WorldBand() {
           ))}
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
         </Note>
-        <Note seed={9} w="30%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock %" count={`${rare.data?.rare?.length ?? 0}`}>
+        <Note seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock %" count={`${rare.data?.rare?.length ?? 0}`}>
           {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
             const lines = [r.label ?? r.apiname, `${r.game} · ${r.pct}% of all players unlocked it${typeof r.days_ago === "number" ? ` · ${r.days_ago}d ago` : ""}`];
             return (
@@ -693,14 +697,17 @@ function WorldBand() {
           })}
           {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">nothing rare yet</span></div>}
         </Note>
-        <Note seed={10} w="26%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
+        <Note seed={10} w="30%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
           {(bans.data?.flagged_friends ?? []).slice(0, 5).map((b) => (
             <div key={b.steamid} className="ladder-row">
-              <span className="nm">{b.name}</span>
+              <span className="nm">{safeName(b.name)}</span>
               <span className="cbar"><i style={{ width: Math.round((b.days_since_last_ban / 3650) * 100) + "%" }} /></span>
               <span className="hrs">{b.days_since_last_ban > 3650 ? "eons" : `${b.days_since_last_ban}d`}</span>
             </div>
           ))}
+          {bans.data && bans.data.checked > bans.data.flagged && (
+            <div className="ladder-row"><span className="nm dim">{bans.data.checked - bans.data.flagged} friends · clean record</span></div>
+          )}
           {(bans.data?.flagged_friends ?? []).length === 0 && <div className="wire-row"><span className="gm">clean record — nobody flagged</span></div>}
         </Note>
       </div>
@@ -766,6 +773,9 @@ function RhythmBand() {
               <span className="hrs" style={{ color: "var(--coral)" }}>−{hoursFmt(Math.abs(g.d_total) * 60)}</span>
             </div>
           ))}
+          {gainers.length + losers.length > 0 && gainers.length + losers.length < 4 && (
+            <div className="ladder-row"><span className="nm dim">the rest of the roster held steady</span></div>
+          )}
         </Note>
         <Note seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
           {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
@@ -785,14 +795,16 @@ function RhythmBand() {
 function ShelfBand() {
   const g = usePoll<{ games: { appid: number; name: string; header_image: string | null; hours: number }[] }>("/api/games?limit=48", 600000, 3);
   const covers = (g.data?.games ?? []).filter((x) => x.header_image).slice(0, 24).sort((a, b) => b.hours - a.hours);
-  const maxH = Math.max(...covers.map((x) => x.hours), 1);
-  // card size follows playtime: big hours → big card (dense mosaic packing)
-  const tierOf = (h: number): "l" | "m" | "s" => (h >= maxH * 0.35 ? "l" : h >= maxH * 0.12 ? "m" : "s");
+  // rank-based tiers (list is sorted by hours) → hole-free mosaic rows:
+  // 3 heroes span 4 (12) / 4 mid span 3 (12) / 17 smalls span 2 (six per row)
+  const tierOf = (i: number): "l" | "m" | "s" => (i < 3 ? "l" : i < 7 ? "m" : "s");
   return (
     <Band n="08" v="THE SHELF">
       <div className="band-row shelf-row">
         {covers.map((game, i) => {
-          const tier = tierOf(game.hours);
+          const tier = tierOf(i);
+          // hang offset scaled by size — big cards barely drop, smalls scatter
+          const dy = tier === "l" ? (i % 3) * 5 : tier === "m" ? (i % 4) * 6 + (i % 2) * 4 : (i % 4) * 8 + (i % 2) * 6;
           return (
           <a
             key={game.appid}
@@ -802,7 +814,7 @@ function ShelfBand() {
             target="_blank"
             rel="noreferrer"
             title={`${game.name} · ${hoursFmt(game.hours * 60)} · open the Steam store page`}
-            style={{ "--dy": `${(i % 4) * 8 + (i % 2) * 6}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}
+            style={{ "--dy": `${dy}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}
           >
             <RoughFrame seed={20 + (i % 12)} />
             {game.header_image && <img src={game.header_image} alt="" loading="lazy" referrerPolicy="no-referrer" className="cover-img" />}
@@ -825,8 +837,11 @@ function CommonBand() {
   const nowl = usePoll<NightOwlsResp>("/api/night-owls", 600000, 3);
   const shared = (sh.data?.shared_games ?? []).slice(0, 8);
   const maxSh = Math.max(...shared.map((s) => s.my_hours + s.friend_hours_total), 1);
-  const owls = (nowl.data?.night_owls ?? []).slice(0, 6);
+  const owls = (nowl.data?.night_owls ?? []).slice(0, 8);
   const maxN = Math.max(...owls.map((o) => o.night_hours), 1);
+  // when every owl sits at the poll cap the bars carry zero information —
+  // fall back to a pure text ranking (same rule as presence-today)
+  const owlsCapped = owls.length > 1 && owls.every((o) => o.night_hours / maxN >= 0.97);
   return (
     <Band n="09" v="COMMON GROUND">
       <div className="band-row">
@@ -871,8 +886,8 @@ function CommonBand() {
                 }}
                 onPointerLeave={() => hideTip()}
               >
-                <span className="nm">{o.name}</span>
-                <span className="cbar"><i style={{ width: Math.round((o.night_hours / maxN) * 100) + "%" }} /></span>
+                <span className="nm">{safeName(o.name)}</span>
+                {!owlsCapped && <span className="cbar"><i style={{ width: Math.round((o.night_hours / maxN) * 100) + "%" }} /></span>}
                 <span className="hrs">{hoursFmt(o.night_hours * 60)}</span>
               </div>
             );
@@ -922,27 +937,28 @@ function BandRail({ live }: { live: string | null }) {
 }
 
 /* ── desk characters: pencil-sketch residents scattered on the paper ── */
-const DESK_CHARS: { src: string; name: string; style: CSSProperties }[] = [
+const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: ReactNode }[] = [
+  { name: "Octane [VALKYRIE BP DRAW]", style: { top: "87%", left: "0.6%", rotate: "-2deg" }, bp: <PortraitValkyrie /> },
   { src: "/chars/octane.png", name: "Octane", style: { top: "4%", left: "0.6%", rotate: "-2deg", height: 200 } },
   { src: "/chars/valkyrie.png", name: "Valkyrie", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
-  { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "19%", left: "0.4%", rotate: "1.5deg", height: 190 } },
-  { src: "/chars/franklin.png", name: "Franklin", style: { top: "25%", right: "0.6%", rotate: "-1.5deg", height: 195 } },
+  { src: "/chars/lifeline.png", name: "Lifeline", style: { top: "18.6%", left: "0.4%", rotate: "1.5deg", height: 190 } },
+  { src: "/chars/franklin.png", name: "Franklin", style: { top: "15.2%", right: "1.2%", rotate: "-1.5deg", height: 195 } },
   { src: "/chars/crypto.png", name: "Crypto", style: { top: "36%", left: "0.8%", rotate: "-2deg", height: 185 } },
-  { src: "/chars/wraith.png", name: "Wraith", style: { top: "42%", right: "1.2%", rotate: "2deg", height: 205 } },
-  { src: "/chars/henry.png", name: "Henry", style: { top: "54%", left: "0.5%", rotate: "1.5deg", height: 205 } },
+  { src: "/chars/wraith.png", name: "Wraith", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
+  { src: "/chars/henry.png", name: "Henry", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
   { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "0.8%", rotate: "-2.5deg", height: 215 } },
-  { src: "/chars/chicken.png", name: "the chicken", style: { top: "72%", left: "1%", rotate: "-1deg", height: 125 } },
-  { src: "/chars/geralt.png", name: "Geralt", style: { top: "78%", right: "1%", rotate: "1.5deg", height: 225 } },
-  { src: "/chars/theresa.png", name: "Theresa", style: { top: "88%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
-  { src: "/chars/arthur.png", name: "Arthur", style: { top: "92%", right: "0.8%", rotate: "2deg", height: 210 } },
+  { src: "/chars/chicken.png", name: "the chicken", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
+  { src: "/chars/geralt.png", name: "Geralt", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 } },
+  { src: "/chars/theresa.png", name: "Theresa", style: { top: "87.2%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
+  { src: "/chars/arthur.png", name: "Arthur", style: { top: "49%", left: "0.5%", rotate: "2deg", height: 210 } },
 ];
 
 function DeskChars() {
   return (
     <div className="desk-chars" aria-hidden="true">
-      {DESK_CHARS.map((c) => (
-        <figure key={c.src} className="dc" style={c.style}>
-          <img src={c.src} alt="" loading="lazy" />
+      {DESK_CHARS.map((c, i) => (
+        <figure key={i} className="dc" style={c.style}>
+          {c.bp ? c.bp : <img src={c.src} alt="" loading="lazy" />}
           <figcaption>{c.name}</figcaption>
         </figure>
       ))}

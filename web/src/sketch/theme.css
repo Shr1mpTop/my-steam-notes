@@ -168,7 +168,6 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 }
 .band-head .bh-title { flex: 0 0 auto; min-width: 0; }
 .band-head .bh-rule { flex: 1 1 3em; min-width: 2em; height: 1px; background: rgba(51, 50, 46, 0.3); }
-html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
 @media (max-width: 700px) {
   .band-head { font-size: 20px; }
   .band-head .bh-rule { display: none; }
@@ -278,18 +277,42 @@ html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
 .heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
 .heat-legend span:not(.hc) { color: var(--ink-2); padding: 0 2px; }
 
-/* mobile ladder rows: grid with a locked value column — never clipped.
+/* mobile ladder rows: grid, but the template must match what the row
+   actually CONTAINS — rows come in 4 shapes and sequential auto-placement
+   shoves names into the 2ch rank track ("A…" truncation bug):
+     rk nm bar val (ladder) · rk nm val (capped board) · rk bar val (weekday)
+     nm bar val (genres/vault/world/…) · nm val (movers, $/hour)
+   :has() picks the right track list per shape; dossier rows join too.
    NOTE: .note prefix = specificity over the later base .ladder-row rule */
 @media (max-width: 480px) {
-  .note .ladder-row {
+  .note .ladder-row,
+  .dossier .ladder-row {
     display: grid;
-    grid-template-columns: 2ch minmax(0, 1fr) minmax(5em, 1.6fr) max-content;
+    grid-template-columns: 2.5ch minmax(0, 1fr) minmax(4em, 1.4fr) max-content;
     gap: 2px 8px;
     align-items: baseline;
   }
   .note .ladder-row .rk { width: auto; }
+  /* no rank → name takes track 1 */
+  .note .ladder-row:not(:has(> .rk)),
+  .dossier .ladder-row:not(:has(> .rk)) {
+    grid-template-columns: minmax(0, 1fr) minmax(4em, 1.4fr) max-content;
+  }
+  /* no bar → value hugs the right edge */
+  .note .ladder-row:not(:has(> .cbar)):has(> .rk) {
+    grid-template-columns: 2.5ch minmax(0, 1fr) max-content;
+  }
+  .note .ladder-row:not(:has(> .cbar)):not(:has(> .rk)) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  /* no name → weekday rhythm (rk bar val) */
+  .note .ladder-row:not(:has(> .nm)):has(> .rk) {
+    grid-template-columns: 3ch minmax(4em, 1fr) max-content;
+  }
   .note .ladder-row .nm { font-size: 13.5px; }
   .note .ladder-row .hrs { font-size: 11px; text-align: right; }
+  /* the self-highlight bar must not bleed past the slim note padding */
+  .note .ladder-row.me { margin: 0 -6px; padding: 3px 6px; }
 }
 
 /* css progress bar (replaces char ink bars) */
@@ -321,7 +344,14 @@ html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
   display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   gap: 10px 18px; margin: 0 0 12px;
 }
-@media (max-width: 480px) { .heat-stats { gap: 8px 14px; } .hero .l { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 480px) {
+  /* three-up on phones; labels wrap instead of clipping ("Σ playtime · to…") */
+  .heat-stats { grid-template-columns: repeat(3, 1fr); gap: 8px 10px; }
+  .heat-stats .hero .l {
+    max-width: none; overflow: visible; text-overflow: clip; white-space: normal;
+    font-size: 12px; line-height: 1.3;
+  }
+}
 
 /* today ⇄ 7-day segment toggle — two hand-inked pills */
 .seg { display: inline-flex; gap: 6px; margin-bottom: 10px; }
@@ -341,22 +371,34 @@ html.txt-mode .band-head { text-shadow: 0 0 5px currentColor; }
    sketch page to green-on-black; ropes/notes stay sketchy. ── */
 html.txt-mode {
   /* flip the TOKENS — every var(--ink*) consumer goes phosphor at once.
-     Hierarchy by BRIGHTNESS: hi = titles, ink = data, 3 = annotations */
+     Hierarchy by BRIGHTNESS: hi = titles, ink = data, 3 = annotations.
+     (raised one step vs the first pass: scanlines eat ~30% luminance,
+      so the dimmest tiers need more headroom to stay legible on #000) */
   --mint: #3fff7f;
-  --txt-hi: #eafff0;
-  --txt-2: #8dffae;
-  --txt-3: #5cd989;
+  --txt-hi: #f2fff6;
+  --txt-2: #9dffc0;
+  --txt-3: #70e99e;
   --ink: #7dff9e;
-  --ink-2: #5ce389;
-  --ink-3: #4cc579;
-  --ink-4: #3aa862;
+  --ink-2: #66ea94;
+  --ink-3: #57d989;
+  --ink-4: #47c077;
   --paper: #000;
   --ink-line: rgba(63, 255, 127, 0.5);
 }
 html.txt-mode body { background: #000; }
 html.txt-mode .desk-chars { display: none; }
-/* dim bitmaps (avatars, covers) so photos sink into the phosphor theme */
-html.txt-mode img { filter: grayscale(1) brightness(0.75) contrast(1.05); }
+/* dim bitmaps (avatars, covers) so photos sink into the phosphor theme.
+   NOTE: the .cover-note .cover-img arm must outrank the light-mode ink-wash
+   filter (0,2,0) — the old bare `img` selector silently lost that fight and
+   shelf covers stayed full-colour on black */
+html.txt-mode img,
+html.txt-mode .cover-note .cover-img {
+  filter: grayscale(1) brightness(0.78) contrast(1.12) sepia(1) hue-rotate(76deg) saturate(1.3);
+}
+/* hover: keep the monochrome but let it glow up instead of revealing colour */
+html.txt-mode .cover-note:hover .cover-img {
+  filter: grayscale(1) brightness(0.95) contrast(1.08) sepia(1) hue-rotate(76deg) saturate(1.4);
+}
 html.txt-mode .mast-title .h1 { color: var(--txt-hi); }
 html.txt-mode .mast-title .h2 { color: var(--txt-3); }
 html.txt-mode .mast-meta { color: var(--txt-3); }
@@ -388,12 +430,129 @@ html.txt-mode .hero .l { color: var(--txt-3); }
 html.txt-mode .note-title { color: var(--txt-hi); }
 html.txt-mode .note-title small,
 html.txt-mode .note-title .count { color: var(--txt-3); }
-/* CRT scanlines over everything */
+/* CRT scanlines over everything (bloom in after the tube warms up) */
 html.txt-mode::after {
   content: ""; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+  animation: txt-scanlines-in 0.5s ease-out 0.3s backwards;
 }
+@keyframes txt-scanlines-in { from { opacity: 0; } }
 html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
+
+/* ── MODE MORPH — CRT tube power on / off ─────────────────────
+   An infra overlay on html::before, transparent at rest. The class flip
+   itself never animates (colors snap underneath); the overlay's opaque
+   first frames HIDE that snap, then play the tube drama on top:
+     · sketch → CRT : crt-power-on  (black → bright line → floods → fade)
+     · CRT → sketch : crt-power-off (flood → collapse to line → dot → out)
+   Power-off is fired from txt.ts via the transient `txt-off` class. */
+html::before {
+  content: ""; position: fixed; inset: 0; z-index: 120; pointer-events: none;
+  opacity: 0;
+  background-image:
+    /* bright phosphor core line */
+    linear-gradient(180deg, transparent 0, transparent calc(50% - 2px), #f2fff6 calc(50% - 2px), #f2fff6 calc(50% + 2px), transparent calc(50% + 2px), transparent 100%),
+    /* soft green bloom around the core */
+    linear-gradient(180deg, transparent 0, transparent calc(50% - 34px), rgba(63, 255, 127, 0.16) calc(50% - 12px), rgba(150, 255, 180, 0.5) calc(50% - 2px), rgba(150, 255, 180, 0.5) calc(50% + 2px), rgba(63, 255, 127, 0.16) calc(50% + 12px), transparent calc(50% + 34px), transparent 100%),
+    /* dead tube black */
+    linear-gradient(180deg, #000, #000);
+  background-repeat: no-repeat;
+  background-position: 50% 50%, 50% 50%, 0 0;
+  background-size: 100% 0, 100% 0, 100% 100%;
+}
+html.txt-off::before {
+  animation: crt-power-off 0.78s cubic-bezier(0.3, 0.4, 0.2, 1) both;
+}
+/* keep this rule AFTER txt-off so a rapid off→on re-toggle resumes power-on */
+html.txt-mode::before {
+  animation: crt-power-on 0.92s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@keyframes crt-power-on {
+  0%   { opacity: 1; background-size: 100% 2px, 100% 6px, 100% 100%; }
+  16%  { opacity: 1; background-size: 100% 3px, 100% 30px, 100% 100%; }
+  40%  { opacity: 1; background-size: 100% 24%, 100% 55%, 100% 100%; }
+  58%  { opacity: 1; background-size: 100% 70%, 100% 135%, 100% 100%; }
+  68%  { opacity: 0.93; background-size: 100% 112%, 100% 195%, 100% 100%; }
+  74%  { opacity: 1; }
+  100% { opacity: 0; background-size: 100% 140%, 100% 230%, 100% 100%; }
+}
+@keyframes crt-power-off {
+  0%   { opacity: 1; background-size: 100% 130%, 100% 190%, 100% 100%; }
+  24%  { opacity: 1; background-size: 100% 42%, 100% 85%, 100% 100%; }
+  46%  { opacity: 1; background-size: 100% 3px, 100% 24px, 100% 100%; }
+  64%  { opacity: 1; background-size: 10px 3px, 70px 30px, 100% 100%; }
+  82%  { opacity: 0.85; background-size: 4px 2px, 36px 18px, 100% 100%; }
+  100% { opacity: 0; background-size: 2px 1px, 20px 10px, 100% 100%; }
+}
+/* reduced motion: skip the drama, keep the instant switch */
+@media (prefers-reduced-motion: reduce) {
+  html.txt-mode::before,
+  html.txt-off::before,
+  html.txt-mode::after { animation-duration: 1ms; animation-delay: 0s; }
+}
+
+/* ── txt-mode readability & texture fixes ──
+   everything below repaints light-mode INK decorations (rgba(51,50,46,*)
+   lines, tape, doodles) that go near-invisible on #000, lifts the dimmest
+   annotation tiers, and tunes the phosphor bloom on display type */
+
+/* black-background ink decorations → phosphor */
+html.txt-mode .mast-mark .mm-note {
+  border-color: rgba(63, 255, 127, 0.6);
+  box-shadow: 0 0 12px rgba(63, 255, 127, 0.2), 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+html.txt-mode .mast-mark .mm-note::after {
+  background: rgba(63, 255, 127, 0.5);
+  box-shadow: 0 10px 0 rgba(63, 255, 127, 0.3), 0 20px 0 rgba(63, 255, 127, 0.18);
+}
+html.txt-mode .mast-mark .mm-clip { border-color: rgba(63, 255, 127, 0.75); }
+html.txt-mode .mast-mark .mm-clip::after { border-color: rgba(63, 255, 127, 0.45); }
+html.txt-mode .band-head .bh-rule { background: rgba(63, 255, 127, 0.35); }
+html.txt-mode .wire-row { border-bottom-color: rgba(63, 255, 127, 0.18); }
+html.txt-mode .wire-footer .rule { background: rgba(63, 255, 127, 0.3); }
+html.txt-mode .note .tape {
+  background: rgba(63, 255, 127, 0.14);
+  border-left-color: rgba(63, 255, 127, 0.35);
+  border-right-color: rgba(63, 255, 127, 0.35);
+}
+/* seg pills: light-mode border is dark ink → unreadable on black */
+html.txt-mode .seg button { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
+html.txt-mode .seg button:hover { background: rgba(63, 255, 127, 0.14); }
+html.txt-mode .seg button.on { background: var(--mint); color: #000; border-color: var(--mint); }
+/* fold-out toggle + friends-not-playing hint */
+html.txt-mode .idle-toggle { color: var(--txt-3); border-bottom-color: rgba(63, 255, 127, 0.45); }
+html.txt-mode .idle-toggle:hover { color: var(--txt-hi); }
+/* wire-footer + heat legend/labels: the dimmest annotations on the page */
+html.txt-mode .wire-footer { color: var(--txt-3); }
+html.txt-mode .heat-legend { color: var(--txt-3); }
+html.txt-mode .heat-legend span:not(.hc) { color: var(--txt-2); }
+html.txt-mode .heat-cells .hl { color: var(--txt-2); }
+html.txt-mode .heat-row.ref { opacity: 0.68; }
+/* .band.live .band-head (0,3,0) beats plain txt-mode (0,2,1) → keep titles lit */
+html.txt-mode .band.live .band-head { color: var(--txt-hi); }
+/* ladder top ranks: --amber stays dark ochre in txt-mode → warm it up */
+html.txt-mode .ladder-row .rk.top { color: #eec871; }
+/* selection goes phosphor too */
+html.txt-mode ::selection { background: rgba(63, 255, 127, 0.28); }
+
+/* phosphor bloom on display type: white-hot core + green halo */
+html.txt-mode .mast-title .h1,
+html.txt-mode .note-title { text-shadow: 0 0 6px rgba(63, 255, 127, 0.4), 0 0 20px rgba(63, 255, 127, 0.2); }
+html.txt-mode .hero .n { text-shadow: 0 0 7px rgba(63, 255, 127, 0.4), 0 0 22px rgba(63, 255, 127, 0.22); }
+html.txt-mode .band-head { text-shadow: 0 0 6px currentColor, 0 0 18px rgba(63, 255, 127, 0.18); }
+
+/* friend dossier: white paper card → black phosphor card */
+html.txt-mode .mask { background: rgba(0, 0, 0, 0.62); }
+html.txt-mode .dossier {
+  background: #000;
+  border-color: rgba(63, 255, 127, 0.55);
+  box-shadow: 0 0 24px rgba(63, 255, 127, 0.14), 0 24px 48px rgba(0, 0, 0, 0.7);
+}
+html.txt-mode .dossier .nm,
+html.txt-mode .dossier-sec { color: var(--txt-hi); }
+html.txt-mode .dossier .st { color: var(--txt-3); }
+html.txt-mode .dossier .x { color: var(--txt-3); }
+html.txt-mode .dossier .x:hover { color: var(--txt-hi); }
 
 /* news rows: game name on its own line, title wraps to two lines —
    no more double truncation in a single row */
@@ -469,7 +628,7 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 /* ── the shelf: playtime-sized cards, dense mosaic packing ── */
 .band-row.shelf-row {
   display: grid; grid-template-columns: repeat(12, 1fr);
-  gap: 16px 14px; grid-auto-flow: dense; align-items: start;
+  gap: 18px 16px; grid-auto-flow: dense; align-items: start;
 }
 .cover-note {
   position: relative;
@@ -485,13 +644,19 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 .cover-m { grid-column: span 3; }
 .cover-s { grid-column: span 2; }
 @media (max-width: 900px) {
-  .band-row.shelf-row { grid-template-columns: repeat(6, 1fr); gap: 12px 10px; }
+  .band-row.shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
   .cover-l { grid-column: span 3; }
   .cover-m, .cover-s { grid-column: span 2; }
 }
 @media (max-width: 480px) {
-  .band-row.shelf-row { grid-template-columns: repeat(2, 1fr); }
-  .cover-l, .cover-m, .cover-s { grid-column: span 2; }
+  /* minmax(0,1fr): plain 1fr lets the covers' intrinsic 460px width blow
+     the tracks past the viewport — clamp the track minimum instead */
+  .band-row.shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* hero covers span the row, the rest sit two-up (span 2 everywhere = 1/row) */
+  .cover-l { grid-column: span 2; }
+  .cover-m, .cover-s { grid-column: span 1; }
+  .cover-note { min-width: 0; }
+  .cover-note .cover-img { min-width: 0; }
 }
 .cover-note:hover {
   translate: 0 -4px;
@@ -621,20 +786,24 @@ html.txt-mode .band-rail button.live { background: var(--mint); color: #000; bor
   .note-title small { flex-basis: 100%; }
   .note-title .count { margin-left: 0; }
   .hero .n { font-size: 46px; }
-  .band-row.shelf-row { grid-template-columns: repeat(6, 1fr); gap: 12px 10px; }
+  .band-row.shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
   .cover-l { grid-column: span 3; }
   .cover-m, .cover-s { grid-column: span 2; }
 }
 
 @media (max-width: 480px) {
+  .masthead { padding-left: 14px; padding-right: 14px; }
   .band { padding: 16px 10px 18px; }
   .note { padding: 10px 10px 12px; }
-  .heat-row .hn { width: 88px !important; font-size: 12.5px; }
+  /* scoped to notes so the dossier keeps its narrow 今/周 label track */
+  .note .heat-row .hn { width: 88px !important; font-size: 12.5px; }
   .heat-cells { gap: 1px; }
   .heat-cells .hc { height: 10px; border-radius: 1px; }
   .mast-title .h1 { font-size: 34px; }
   .hero .n { font-size: 40px; }
-  .band-row.shelf-row { grid-template-columns: repeat(2, 1fr); }
-  .cover-l, .cover-m, .cover-s { grid-column: span 2; }
+  .band-row.shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cover-l { grid-column: span 2; }
+  .cover-m, .cover-s { grid-column: span 1; }
   .dossier { width: 94vw; padding: 14px 14px 16px; }
+  .wire-footer { padding-left: 12px; padding-right: 12px; flex-wrap: wrap; }
 }
