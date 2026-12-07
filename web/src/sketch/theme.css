@@ -68,17 +68,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 pre { margin: 0; }
 ::selection { background: rgba(61, 85, 204, 0.22); }
 
-/* ── the stage canvases: BACK = 3D note cards + board shadows (z1),
-   FRONT = rope/nails/clips furniture (z30) ── */
-.stage-back {
-  position: fixed; inset: 0; z-index: 1;
-  pointer-events: none;
-}
+/* ── the stage canvas: FOREGROUND furniture (rope/nails/clips) ── */
 .stage-canvas {
   position: fixed; inset: 0; z-index: 30;
   pointer-events: none;
 }
-html.txt-mode .stage-back { display: none; }
 
 /* ── masthead: giant ascii brand + headline ── */
 .masthead {
@@ -135,80 +129,6 @@ html.txt-mode .stage-back { display: none; }
 html.txt-mode .mast-meta .fresh-ok { color: var(--mint); }
 html.txt-mode .mast-meta .fresh-warm { color: #e0b34f; }
 html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
-
-#root { position: relative; }
-
-/* ── desk characters: pencil residents on the paper ── */
-.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-/* a faint coffee ring — every real desk has one */
-.desk-chars::before {
-  content: "";
-  position: absolute; top: 21%; right: 5.5%;
-  width: 128px; height: 128px; border-radius: 50%;
-  border: 10px solid rgba(139, 99, 48, 0.09);
-  filter: blur(1.5px);
-  rotate: 6deg;
-}
-.desk-chars::after {
-  content: "";
-  position: absolute; top: 63.5%; left: 4%;
-  width: 96px; height: 96px; border-radius: 50%;
-  border: 8px solid rgba(139, 99, 48, 0.07);
-  filter: blur(1.2px);
-  rotate: -7deg;
-}
-.desk-chars .dc {
-  position: absolute; margin: 0;
-  opacity: 0.6; mix-blend-mode: multiply;
-  filter: contrast(1.04);
-}
-.desk-chars .dc img { display: block; height: 100%; }
-.desk-chars .dc svg { display: block; height: 100%; width: auto; }
-.desk-chars .dc figcaption {
-  margin-top: 2px;
-  font-family: var(--head); font-size: 16px; color: var(--ink-2);
-  rotate: 0deg;
-}
-/* residents draw themselves into existence when scrolled into view */
-.desk-chars .bp-stroke {
-  stroke-dasharray: 1400;
-  stroke-dashoffset: 1400;
-}
-.desk-chars .dc.drawn .bp-stroke {
-  animation: bp-draw 1.5s var(--ease) forwards;
-}
-.desk-chars .dc .bp-stroke:nth-of-type(2n) { animation-delay: 0.25s; }
-.desk-chars .dc .bp-stroke:nth-of-type(3n) { animation-delay: 0.45s; }
-@keyframes bp-draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .desk-chars .bp-stroke { stroke-dashoffset: 0; animation: none !important; }
-}
-@media (max-width: 1100px) { .desk-chars { display: none; } }
-
-/* ── txt toggle: a small paper tag, top-left ── */
-.ink-confetti {
-  position: fixed; inset: 0; z-index: 40;
-  pointer-events: none;
-}
-.txt-toggle {
-  position: fixed; top: 10px; left: 10px; z-index: 50;
-  font-family: var(--head); font-size: 13px; letter-spacing: 0.12em;
-  color: var(--ink-2);
-  background: var(--paper);
-  border: 1.4px solid rgba(51, 50, 46, 0.55);
-  border-radius: 4px 6px 5px 7px / 6px 5px 7px 4px;
-  padding: 3px 8px 2px;
-  box-shadow: 0 2px 5px rgba(30, 28, 20, 0.22);
-  rotate: -2deg;
-}
-.txt-toggle:hover { color: var(--ink); }
-.txt-toggle.on { color: var(--mint); border-color: rgba(63, 255, 127, 0.5); }
-html.txt-mode .txt-toggle {
-  background: #000;
-  color: #8ceea8;
-  border-color: rgba(63, 255, 127, 0.45);
-  box-shadow: 0 0 8px rgba(63, 255, 127, 0.18);
-}
 
 /* ── bands: notes hanging from linen ropes ── */
 .band {
@@ -448,7 +368,7 @@ html.txt-mode {
   --ink-line: rgba(63, 255, 127, 0.5);
 }
 html.txt-mode body { background: #000; }
-html.txt-mode .desk-chars { display: none; }
+
 /* dim bitmaps (avatars, covers) so photos sink into the phosphor theme.
    NOTE: the .cover-note .cover-img arm must outrank the light-mode ink-wash
    filter (0,2,0) — the old bare `img` selector silently lost that fight and
@@ -806,9 +726,8 @@ html.txt-mode .hero::before {
 .hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
 .hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
 
-/* ── three.js canvases (front furniture z30; back cards z1 — both fixed) ── */
+/* ── three.js stage canvas (front furniture z30) ── */
 .stage-canvas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
-.stage-back { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 .masthead, .band { position: relative; z-index: 2; }
 
 /* ── footer wire ── */

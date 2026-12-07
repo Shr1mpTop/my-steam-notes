@@ -4,7 +4,6 @@ import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame } from "./frames";
-import { PortraitOctane, PortraitGeralt } from "./portraits";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
@@ -998,53 +997,6 @@ function BandRail({ live }: { live: string | null }) {
   );
 }
 
-/* ── desk characters: pencil-sketch residents scattered on the paper ── */
-const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: ReactNode }[] = [
-  { name: "Octane · 手绘", style: { top: "66%", right: "0.8%", rotate: "-1deg", height: 240 }, bp: <PortraitOctane /> },
-  { src: "/chars/bp/valkyrie.svg", name: "Valkyrie · 手绘", style: { top: "10%", right: "1%", rotate: "2.5deg", height: 230 } },
-  { src: "/chars/bp/lifeline.svg", name: "Lifeline · 手绘", style: { top: "18.2%", left: "0.4%", rotate: "1.5deg", height: 190 } },
-  { src: "/chars/bp/crypto.svg", name: "Crypto · 手绘", style: { top: "35.4%", left: "0.8%", rotate: "-2deg", height: 185 } },
-  { src: "/chars/bp/wraith.svg", name: "Wraith · 手绘", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
-  { src: "/chars/bp/henry.svg", name: "Henry · 手绘", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
-  { src: "/chars/bp/dovahkiin.svg", name: "Dovahkiin · 手绘", style: { top: "60%", right: "2.2%", rotate: "-2.5deg", height: 215 } },
-  { src: "/chars/bp/chicken.svg", name: "the chicken · 手绘", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
-  { name: "Geralt · 手绘", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 }, bp: <PortraitGeralt /> },
-  { src: "/chars/bp/theresa.svg", name: "Theresa · 手绘", style: { top: "87.2%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
-  { src: "/chars/bp/arthur.svg", name: "Arthur · 手绘", style: { top: "93.5%", right: "0.8%", rotate: "2deg", height: 210 } },
-];
-
-function DeskChars() {
-  // each resident draws itself in when it scrolls into view
-  const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const root = ref.current;
-    if (!root) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const en of entries) {
-          if (en.isIntersecting) {
-            en.target.classList.add("drawn");
-            io.unobserve(en.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -12% 0px" },
-    );
-    root.querySelectorAll(".dc").forEach((dc) => io.observe(dc));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div className="desk-chars" aria-hidden="true" ref={ref}>
-      {DESK_CHARS.map((c, i) => (
-        <figure key={i} className="dc" style={c.style}>
-          {c.bp ? c.bp : <img src={c.src} alt="" loading="lazy" />}
-          <figcaption>{c.name}</figcaption>
-        </figure>
-      ))}
-    </div>
-  );
-}
-
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
   const [liveBand, setLiveBand] = useState<string | null>(null);
@@ -1144,7 +1096,7 @@ export function SketchApp() {
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
       <BandRail live={liveBand} />
-      <DeskChars />
+
       <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
       <TodayBand dash={dash} onPick={setPick} />
