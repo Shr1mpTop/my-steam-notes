@@ -224,7 +224,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       }
       if (i < rects.length - 1) {
         const nextY = docTop(rects[i + 1]) - 16;
-        const edgeX = side === "L" ? xR + 12 : xL - 12; // outside the notes
+        const edgeX = side === "L" ? xR + 42 : xL - 42; // fully outside the notes, in the page margin
         for (let s = 1; s <= 10; s++) {
           const t = s / 10;
           path.push([edgeX, y + (nextY - y) * t]);
