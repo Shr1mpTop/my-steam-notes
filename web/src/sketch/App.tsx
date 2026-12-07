@@ -1012,6 +1012,7 @@ const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: React
   { src: "/chars/bp/chicken.svg", name: "the chicken · 手绘", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
   { name: "Geralt · 手绘", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 }, bp: <PortraitGeralt /> },
   { src: "/chars/bp/theresa.svg", name: "Theresa · 手绘", style: { top: "87.2%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
+  { src: "/chars/bp/arthur.svg", name: "Arthur · 手绘", style: { top: "93.5%", right: "0.8%", rotate: "2deg", height: 210 } },
 ];
 
 function DeskChars() {
