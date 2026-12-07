@@ -1009,7 +1009,7 @@ const DESK_CHARS: { src?: string; name: string; style: CSSProperties; bp?: React
   { src: "/chars/bp/wraith.svg", name: "Wraith · 手绘", style: { top: "37.6%", right: "1%", rotate: "2deg", height: 205 } },
   { src: "/chars/bp/henry.svg", name: "Henry · 手绘", style: { top: "11.4%", left: "0.5%", rotate: "1.5deg", height: 205 } },
   { src: "/chars/dragonborn.png", name: "Dovahkiin", style: { top: "60%", right: "2.2%", rotate: "-2.5deg", height: 215 } },
-  { src: "/chars/chicken.png", name: "the chicken", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
+  { src: "/chars/bp/chicken.svg", name: "the chicken · 手绘", style: { top: "60.6%", left: "1%", rotate: "-1deg", height: 125 } },
   { name: "Geralt · 手绘", style: { top: "87%", right: "1.5%", rotate: "1.5deg", height: 225 }, bp: <PortraitGeralt /> },
   { src: "/chars/bp/theresa.svg", name: "Theresa · 手绘", style: { top: "87.2%", left: "0.6%", rotate: "-1.5deg", height: 175 } },
 ];
