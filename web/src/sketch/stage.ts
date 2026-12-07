@@ -21,7 +21,7 @@ export function setStageTxtMode(on: boolean): void {
   stageTint?.(on);
 }
 
-const COL_ROPE = new THREE.Color("#6e5f3d");
+const COL_ROPE = new THREE.Color("#54492f");
 const COL_ROPE_TXT = new THREE.Color("#3fff7f");
 const COL_CLIP = new THREE.Color("#8f949c");
 const COL_CLIP_TXT = new THREE.Color("#94ffbb");
@@ -178,7 +178,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   let phys: Phys | null = null;
   const TUBE_SEG = 240;
   const TUBE_RAD = 6;
-  const SEG_R = 2.2;
+  const SEG_R = 2.8;
   const GRAV = 1500;
   const DAMP = 0.986;
   const ITER = 5;
