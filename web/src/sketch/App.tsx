@@ -660,6 +660,9 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
             );
           })}
           {games.length === 0 && <div className="wire-row"><span className="gm">no games recorded on record</span></div>}
+          {(d.data?.games ?? []).length > 8 && (
+            <div className="wire-row"><span className="gm">+ {(d.data?.games ?? []).length - 8} more titles on their shelf</span></div>
+          )}
           {shared.length > 0 && (
             <>
               <div className="dossier-sec">you two · shared shelf</div>
