@@ -285,14 +285,18 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     layoutKey = key;
     const margin = Math.min(90, vw * 0.06);
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
+    const nailPts: [number, number][] = [];
+    const cornerPts: [number, number][] = []; // every waypoint gets pinned —
+    // without them the slack between far-apart nails collapses into one
+    // deep U that cuts straight through the cards
 
     // ideal serpentine route -- the nails pin it; gravity does the sag
     const path: [number, number][] = [];
     const first = rects[0];
     const xStart = Math.max(margin, first.left + 60);
     path.push([xStart, docTop(first) - 40]);
+    cornerPts.push([xStart, docTop(first) - 40]); // the top anchor
     let side: "L" | "R" = "L";
-    const nailPts: [number, number][] = [];
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
       const y = docTop(r) - 16; // the gap above the note tops
@@ -302,18 +306,22 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       const nailX = side === "L" ? xL : xR;
       path.push([nailX, y]);
       nailPts.push([nailX, y]);
+      cornerPts.push([nailX, y]);
       const oppX = side === "L" ? xR : xL;
       for (let s = 1; s <= 14; s++) {
         const t = s / 14;
         path.push([nailX + (oppX - nailX) * t, y]);
       }
+      cornerPts.push([oppX, y]); // the run's far end
       if (i < rects.length - 1) {
         const nextY = docTop(rects[i + 1]) - 16;
         const edgeX = side === "L" ? xR + 42 : xL - 42; // fully outside the notes, in the page margin
+        cornerPts.push([edgeX, y]); // the margin top corner
         for (let s = 1; s <= 10; s++) {
           const t = s / 10;
           path.push([edgeX, y + (nextY - y) * t]);
         }
+        cornerPts.push([edgeX, nextY]); // the margin bottom corner
       }
       side = side === "L" ? "R" : "L";
     }
@@ -339,13 +347,22 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     }
     const pins = new Set<number>();
     const nailMeta: { idx: number; x: number; y: number }[] = [];
-    for (const [nx, ny] of nailPts) {
+    // every corner + every nail pins its nearest particle — each sub-span
+    // sags independently (shallow dips), the deep-U collapse is impossible
+    for (const [nx, ny] of [...cornerPts, ...nailPts]) {
       let bi = 0, bd = Infinity;
       for (let i = 0; i < n; i++) {
         const d = (px[i] - nx) * (px[i] - nx) + (py[i] - ny) * (py[i] - ny);
         if (d < bd) { bd = d; bi = i; }
       }
       pins.add(bi);
+    }
+    for (const [nx, ny] of nailPts) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < n; i++) {
+        const d = (px[i] - nx) * (px[i] - nx) + (py[i] - ny) * (py[i] - ny);
+        if (d < bd) { bd = d; bi = i; }
+      }
       nailMeta.push({ idx: bi, x: px[bi], y: py[bi] });
     }
     const rest = new Float32Array(n - 1);
