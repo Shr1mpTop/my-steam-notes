@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { inkBurst } from "./confetti";
 
 /* ────────────────────────────────────────────────────────────
  * FOREGROUND 3D BOARD — a real 3D world in front of the notes:
@@ -206,6 +207,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     n: number;
   };
   let phys: Phys | null = null;
+  // rope grab: the nearest particle follows the pointer while held
+  let grabIdx = -1;
+  let grabX = 0;
+  let grabY = 0;
+  let grabT0 = 0;
   const TUBE_SEG = 240;
   const TUBE_RAD = 6;
   const SEG_R = 2.0;
@@ -393,6 +399,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const { px, py, ox, oy, rest, pins, n } = phys;
     const dt2 = Math.min(dt, 1 / 30) * Math.min(dt, 1 / 30);
     for (let i = 0; i < n; i++) {
+      if (i === grabIdx) { // the grabbed particle rides the pointer
+        px[i] = grabX; py[i] = grabY;
+        ox[i] = grabX; oy[i] = grabY;
+        continue;
+      }
       if (pins.has(i)) continue;
       const nx = px[i] + (px[i] - ox[i]) * DAMP;
       const ny = py[i] + (py[i] - oy[i]) * DAMP + GRAV * dt2;
@@ -623,6 +634,37 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     }
     renderer.render(scene, camera);
   };
+  /* rope grab: pointer down near the rope pins the nearest particle to the
+     cursor; release springs it back (a held flick throws an ink burst) */
+  const INTERACTIVE = "a, button, input, textarea, .dossier, .band-rail";
+  const onGrabDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest(INTERACTIVE)) return;
+    if (!phys) return;
+    const docX = e.clientX;
+    const docY = e.clientY + window.scrollY;
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < phys.n; i++) {
+      const dx = phys.px[i] - docX;
+      const dy = phys.py[i] - docY;
+      const d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi >= 0 && bd < 110 * 110) {
+      grabIdx = bi; grabX = docX; grabY = docY; grabT0 = performance.now();
+    }
+  };
+  const onGrabMove = (e: PointerEvent) => {
+    if (grabIdx < 0) return;
+    grabX = e.clientX; grabY = e.clientY + window.scrollY;
+  };
+  const onGrabUp = (e: PointerEvent) => {
+    if (grabIdx < 0) return;
+    if (performance.now() - grabT0 > 140) inkBurst(e.clientX, e.clientY, 12);
+    grabIdx = -1;
+  };
+  window.addEventListener("pointerdown", onGrabDown);
+  window.addEventListener("pointermove", onGrabMove);
+  window.addEventListener("pointerup", onGrabUp);
   const onVis = () => {
     if (document.hidden) {
       cancelAnimationFrame(raf);
@@ -649,6 +691,10 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     window.removeEventListener("sketch-activity", onActivity);
     pulseT0 = -1;
     window.removeEventListener("scroll", onScrollSync);
+    window.removeEventListener("pointerdown", onGrabDown);
+    window.removeEventListener("pointermove", onGrabMove);
+    window.removeEventListener("pointerup", onGrabUp);
+    grabIdx = -1;
     document.removeEventListener("visibilitychange", onVis);
     cancelAnimationFrame(raf);
     if (ropeGroup) {
