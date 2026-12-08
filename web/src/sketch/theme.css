@@ -297,6 +297,28 @@ html.txt-mode .desk-chars .dc-active img {
 html.txt-mode .desk-chars .dc-active figcaption { color: var(--txt-3); opacity: 0.75; }
 html.txt-mode .desk-chars .dc-wake img { animation: none; } /* CRT: static silhouette — the paper-tuned breath would snap */
 
+/* ── ink range: the 60-day play curve as a hand-drawn mountain range
+   fixed behind the whole desk (data as landscape). z0 = behind residents
+   (z1) and cards (z2); hachure/zigzag strokes keep the grid paper visible
+   between lines. CRT: phosphor tokens + screen blend, dimmed. ── */
+.ink-range {
+  position: fixed; inset: 0; z-index: 0;
+  /* SVG is a replaced element: without explicit CSS width/height the box
+     falls back to the width/height ATTRIBUTES (0 until measured) → the
+     draw effect never passes its w<8 guard → an invisible empty layer */
+  width: 100vw; height: 100vh;
+  pointer-events: none;
+  color: var(--ink-3);
+}
+.ink-range text {
+  font-family: var(--hand); font-size: 13px; fill: currentColor;
+}
+html.txt-mode .ink-range {
+  color: var(--txt-3);
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+
 /* ── bands: notes hanging from linen ropes ── */
 .band {
   position: relative; z-index: 2;

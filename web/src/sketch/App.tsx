@@ -4,6 +4,8 @@ import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame } from "./frames";
+import rough from "roughjs";
+import type { RoughSVG } from "roughjs/bin/svg";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
@@ -1152,6 +1154,132 @@ const GAME_RESIDENTS: [RegExp, string[]][] = [
   [/minecraft/i, ["steve"]],
 ];
 
+/* ── ink range: the 60-day play curve rebuilt as a hand-drawn mountain
+   range behind the whole desk — data as landscape. Three ridges (far/mid/
+   near) are generated from play-daily hours (sqrt tames spikes), drawn by
+   rough.js as hachure polygons; a sun/moon sweeps the sky by local hour;
+   ridges drift at different rates while scrolling (parallax depth).
+   Same poll path as MyTimeBand → shared entry, zero extra requests.
+   Reduced motion: no parallax, the range stays still. ── */
+function InkRange() {
+  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
+  const ref = useRef<SVGSVGElement>(null);
+  const skyRef = useRef<SVGGElement>(null);
+  const farRef = useRef<SVGGElement>(null);
+  const midRef = useRef<SVGGElement>(null);
+  const nearRef = useRef<SVGGElement>(null);
+  const [size, setSize] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () =>
+      setSize((p) => (p[0] === el.clientWidth && p[1] === el.clientHeight ? p : [el.clientWidth, el.clientHeight]));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // parallax depth: ridges drift at different rates while scrolling
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        if (farRef.current) farRef.current.style.transform = `translateY(${y * 0.03}px)`;
+        if (midRef.current) midRef.current.style.transform = `translateY(${y * 0.06}px)`;
+        if (nearRef.current) nearRef.current.style.transform = `translateY(${y * 0.09}px)`;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  const daily = d.data?.daily ?? [];
+  useEffect(() => {
+    const svg = ref.current;
+    const [w, h] = size;
+    if (!svg || w < 8 || h < 8) return;
+    // per-group wipe — svg.innerHTML="" would detach the parallax <g> refs
+    const wipe = (g: SVGGElement | null) => { if (g) g.innerHTML = ""; };
+    wipe(skyRef.current); wipe(farRef.current); wipe(midRef.current); wipe(nearRef.current);
+    const rc = rough.svg(svg) as RoughSVG;
+    // sun by day, moon + stars by night — the orb sweeps with local hour
+    const hr = new Date().getHours() + new Date().getMinutes() / 60;
+    const dayArc = hr >= 6 && hr < 18;
+    const frac = dayArc ? (hr - 6) / 12 : hr >= 18 ? (hr - 18) / 12 : (hr + 6) / 12;
+    const orbX = (0.08 + frac * 0.84) * w;
+    const orbY = h * 0.3 - Math.sin(frac * Math.PI) * h * 0.14;
+    const sky = skyRef.current;
+    if (sky) {
+      sky.appendChild(
+        rc.circle(orbX, orbY, dayArc ? 56 : 34, {
+          stroke: "currentColor", strokeWidth: 1.4, roughness: 1.1,
+          fill: "currentColor", fillStyle: "hachure", hachureGap: 9, fillWeight: 0.7, seed: 5,
+        }),
+      );
+      if (!dayArc) {
+        for (let s = 0; s < 3; s++) {
+          const sx = w * (0.16 + 0.3 * s);
+          const sy = h * (0.16 + 0.09 * ((s * 7) % 3));
+          sky.appendChild(rc.line(sx - 5, sy, sx + 5, sy, { stroke: "currentColor", strokeWidth: 1.1, roughness: 0.9, seed: 11 + s }));
+          sky.appendChild(rc.line(sx, sy - 5, sx, sy + 5, { stroke: "currentColor", strokeWidth: 1.1, roughness: 0.9, seed: 17 + s }));
+        }
+      }
+    }
+    // three ridges from the 60-day curve
+    const vals = daily.map((x) => Math.sqrt(Math.max(0, x.hours)));
+    const maxV = Math.max(...vals, 1);
+    const smooth = (arr: number[], win: number) =>
+      arr.map((_, i) => {
+        let s = 0, c = 0;
+        for (let j = i - win; j <= i + win; j++) {
+          const k = Math.min(arr.length - 1, Math.max(0, j));
+          s += arr[k]; c++;
+        }
+        return s / c;
+      });
+    const ridge = (g: SVGGElement | null, yBase: number, heightFrac: number, win: number, seed: number, style: "hachure" | "zigzag", gap: number) => {
+      if (!g || vals.length < 2) return;
+      const pts: [number, number][] = [[0, yBase]];
+      smooth(vals, win).forEach((v, i) => pts.push([(i / (vals.length - 1)) * w, yBase - (v / maxV) * h * heightFrac]));
+      pts.push([w, yBase]);
+      g.appendChild(
+        rc.polygon(pts, {
+          stroke: "currentColor", strokeWidth: 1.3, roughness: 1.6, bowing: 1.4,
+          fill: "currentColor", fillStyle: style, hachureGap: gap, fillWeight: 0.75, seed,
+        }),
+      );
+    };
+    ridge(farRef.current, h * 0.8, 0.13, 7, 21, "hachure", 16);
+    ridge(midRef.current, h * 0.9, 0.2, 4, 33, "hachure", 11);
+    ridge(nearRef.current, h * 0.99, 0.3, 2, 47, "zigzag", 11);
+    // today flag rides the near ridge's rightmost point
+    const today = daily[daily.length - 1];
+    if (today && vals.length >= 2 && nearRef.current) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", String(w - 12));
+      t.setAttribute("y", String(h * 0.99 - (vals[vals.length - 1] / maxV) * h * 0.3 - 12));
+      t.setAttribute("text-anchor", "end");
+      t.textContent = `今日 ${today.hours.toFixed(0)}h ▾`;
+      nearRef.current.appendChild(t);
+    }
+  }, [size, daily]);
+  return (
+    <svg ref={ref} className="ink-range" width={size[0]} height={size[1]} aria-hidden="true">
+      <g ref={skyRef} />
+      <g ref={farRef} />
+      <g ref={midRef} />
+      <g ref={nearRef} />
+    </svg>
+  );
+}
+
 // active ink weight per kind, plus how fast it grows with playing friends:
 // 1 player = the plain active weight, +0.025 per EXTRA player, hard-capped
 // at +0.10 (paper tops out at 0.52, canvas 0.44, cut 0.48) — a data
@@ -1198,7 +1326,11 @@ function DeskChars({ counts }: { counts: Map<string, number> }) {
           : c.style;
         return (
           <figure key={c.name} className={`dc dc-${c.kind} dc-${c.side}${active ? " dc-active" : ""}`} data-resident={c.id} style={style}>
-            <img src={c.src} alt="" loading="lazy" />
+            {/* NO loading="lazy" here: the figure's width comes from the image
+                itself (height-only layout), so an unloaded image collapses the
+                box to a ~4px sliver and Chromium never fires the lazy
+                intersection — the posters then vanish/clump at the margins */}
+            <img src={c.src} alt="" />
             <figcaption>{c.name}</figcaption>
           </figure>
         );
@@ -1362,6 +1494,7 @@ export function SketchApp() {
   }, []);
   return (
     <>
+      <InkRange />
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
       <BandRail live={liveBand} />
