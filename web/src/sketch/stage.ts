@@ -116,13 +116,14 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const deskGroup = new THREE.Group();
   scene.add(deskGroup);
 
-  const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.88 });
+  const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.88, vertexColors: true });
   const NAIL_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 });
   const NAIL_HEAD_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone().multiplyScalar(1.35), metalness: 0.6, roughness: 0.45 });
 
   // clip material shared by every 3D paperclip
 
   // drift dust (foreground motes)
+  const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dustN = 90;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustN * 3);
@@ -132,9 +133,32 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     dustPos[i * 3 + 2] = -30 + Math.random() * 20;
   }
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const DUST_MAT = new THREE.PointsMaterial({ color: 0x8d8672, size: 4, transparent: true, opacity: 0.35, sizeAttenuation: false });
+  // neutral = activity 0 look (3px, faint); the tick eases both with the
+  // smoothed activity level — calm paper motes, never a starfield
+  const DUST_MAT = new THREE.PointsMaterial({ color: 0x8d8672, size: 3, transparent: true, opacity: 0.12, sizeAttenuation: false });
   const dust = new THREE.Points(dustGeo, DUST_MAT);
   scene.add(dust);
+
+  /* ── ambient activity: /api/friends playing count → desk-dust breeze ──
+     sketch-activity events carry the raw integer; the loop maps it to a
+     0..1 target and follows it smoothly. Drift is a dt-INTEGRATED angular
+     rate, so rate changes never jump the rotation; opacity eases with the
+     same level. Reduced-motion: fixed dust, fixed opacity — applyTxt
+     still flips the theme colour. */
+  let activity = 0;
+  let activityTarget = 0;
+  let dustRot = 0;
+  const onActivity = (e: Event) => {
+    const n = (e as CustomEvent<number>).detail;
+    if (typeof n !== "number" || !Number.isFinite(n)) return;
+    activityTarget = Math.min(1, Math.max(0, n / 6)); // 6 playing ≈ fully alive
+  };
+  window.addEventListener("sketch-activity", onActivity);
+
+  /* ── wire-pulse tint targets: paper = deep-ink core + light spread,
+     CRT = white-hot phosphor core + glow. Declared before applyTxt
+     (which updates them) — plain object, no TDZ. ── */
+  const pulseTint = { cr: 0.06, cg: 0.055, cb: 0.07, hr: 0.45, hg: 0.43, hb: 0.5 };
 
   // TEXT MODE tint: rope/nails/clips/dust go phosphor
   const applyTxt = (on: boolean) => {
@@ -143,6 +167,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     NAIL_HEAD_MAT.color.copy(on ? new THREE.Color("#a4ffc4") : COL_NAIL.clone().multiplyScalar(1.35));
     CLIP_MAT.color.copy(on ? COL_CLIP_TXT : COL_CLIP);
     DUST_MAT.color.set(on ? 0x5cf09e : 0x8d8672);
+    pulseTint.cr = on ? 3.2 : 0.06;
+    pulseTint.cg = on ? 3.2 : 0.055;
+    pulseTint.cb = on ? 3.2 : 0.07;
+    pulseTint.hr = on ? 1.8 : 0.45;
+    pulseTint.hg = on ? 1.8 : 0.43;
+    pulseTint.hb = on ? 1.8 : 0.5;
   };
   stageTint = applyTxt;
 
@@ -182,6 +212,55 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const GRAV = 1500;
   const DAMP = 0.986;
   const ITER = 5;
+
+  /* ── wire pulse: a one-shot ink signal NEAR the event's rope segment ──
+     sketch-wire-pulse (WireBand lastTs dedup) → stage locates band 02's
+     rope gap (nearest particle to the Telegraph row top), then lights
+     ~PULSE_SPAN_PX of chain arc with a deep core + light halo and fades
+     over PULSE_DUR. Rides the EXISTING tube vertex colours — no extra
+     meshes, no per-frame allocation (ring arrays reused, reset at end). */
+  const PULSE_DUR = 1500;
+  const PULSE_SPAN_PX = 700; // lit arc length target (range 500–900)
+  const ringCore = new Float32Array(TUBE_SEG + 1);
+  const ringHalo = new Float32Array(TUBE_SEG + 1);
+  let pulseT0 = -1;      // <0 = idle
+  let pulseI0 = 0.2;     // anchor fraction along the particle chain
+  let pulseSpanF = 0.12; // lit arc as a fraction of the chain
+  let pulseK1 = 4000;    // core gaussian curvature (recomputed per pulse)
+  let pulseK2 = 1000;    // halo gaussian curvature (recomputed per pulse)
+
+  /* trigger — WireBand dispatches on genuinely new events only (same
+     window-CustomEvent decoupling as sketch-txt). Reduced-motion: never
+     start one; no rope yet: skip silently. Doc-space anchor → the pulse
+     stays pinned to the event area while the page scrolls. */
+  const onWirePulse = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!phys) return;
+    const row = document.querySelector<HTMLElement>('[data-band="02"] .band-row');
+    if (!row) return;
+    const r = row.getBoundingClientRect();
+    const ax = r.left + Math.min(r.width * 0.32, 420);
+    const ay = r.top + window.scrollY - 24; // the run sits 24px above the row
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < phys.n; i++) {
+      const dx = phys.px[i] - ax;
+      const dy = phys.py[i] - ay;
+      const d = dx * dx + dy * dy * 0.5;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    // lit arc ≈ PULSE_SPAN_PX of real arc length (rest ≈ step lengths)
+    let arc = 0;
+    for (let i = 0; i < phys.n - 1; i++) arc += phys.rest[i];
+    pulseI0 = bi / (phys.n - 1);
+    pulseSpanF = Math.min(0.5, Math.max(0.05, PULSE_SPAN_PX / arc));
+    // steeper core / softer halo → a readable dark heart with a fading rim
+    const sigC = pulseSpanF / 5;
+    const sigH = pulseSpanF / 2.2;
+    pulseK1 = 1 / (2 * sigC * sigC);
+    pulseK2 = 1 / (2 * sigH * sigH);
+    pulseT0 = performance.now();
+  };
+  window.addEventListener("sketch-wire-pulse", onWirePulse);
 
   let layoutKey = "";
   const buildRope = () => {
@@ -273,6 +352,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const vcount = (TUBE_SEG + 1) * TUBE_RAD;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(vcount * 3), 3));
+    // per-vertex colour starts neutral (×1) — the wire pulse rewrites it
+    geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(vcount * 3).fill(1), 3));
     const idx = new Uint32Array(TUBE_SEG * TUBE_RAD * 6);
     let k = 0;
     for (let i = 0; i < TUBE_SEG; i++) {
@@ -307,7 +388,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   };
 
   /** verlet step + distance constraints + rewrite the tube vertices */
-  const stepRope = (dt: number) => {
+  const stepRope = (dt: number, now: number) => {
     if (!phys || !ropeMesh) return;
     const { px, py, ox, oy, rest, pins, n } = phys;
     const dt2 = Math.min(dt, 1 / 30) * Math.min(dt, 1 / 30);
@@ -338,6 +419,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const geo = ropeMesh.geometry as THREE.BufferGeometry;
     const attr = geo.getAttribute("position") as THREE.BufferAttribute;
     const arr = attr.array as Float32Array;
+    const colAttr = geo.getAttribute("color") as THREE.BufferAttribute;
+    const colArr = colAttr.array as Float32Array;
     const vw = window.innerWidth;
     const ringPt = (ringI: number): [number, number] => {
       const f = (ringI / TUBE_SEG) * (n - 1);
@@ -355,6 +438,30 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       tangX[i] = dx / len; tangY[i] = dy / len;
     }
     let nX = 0, nY = 1;
+    /* pulse envelope (idle cost when off: one comparison per frame) */
+    let pulseOn = false;
+    let pulseReset = false;
+    if (pulseT0 >= 0) {
+      const age = now - pulseT0;
+      if (age >= PULSE_DUR) {
+        pulseT0 = -1;
+        pulseReset = true;
+      } else {
+        const k = age / PULSE_DUR;
+        const env = k < 0.15 ? k / 0.15 : k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1;
+        const center = pulseI0 + (k * k * (3 - 2 * k)) * pulseSpanF;
+        for (let i = 0; i <= TUBE_SEG; i++) {
+          const d = i / TUBE_SEG - center;
+          ringCore[i] = env * Math.exp(-d * d * pulseK1);
+          ringHalo[i] = env * Math.exp(-d * d * pulseK2);
+        }
+        pulseOn = true;
+      }
+    }
+    if (pulseReset) {
+      colArr.fill(1);
+      colAttr.needsUpdate = true;
+    }
     for (let i = 0; i <= TUBE_SEG; i++) {
       const dot = nX * tangX[i] + nY * tangY[i];
       nX -= dot * tangX[i]; nY -= dot * tangY[i];
@@ -364,35 +471,56 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       const wx = cx - vw / 2;
       const wy = window.innerHeight / 2 - cy;
       const bX = -tangY[i], bY = tangX[i]; // binormal in-plane
+      const bC = pulseOn ? ringCore[i] : 0;
+      const bH = pulseOn ? ringHalo[i] : 0;
+      const rr = SEG_R * (1 + 2.2 * bC + 0.7 * bH);
       for (let j = 0; j < TUBE_RAD; j++) {
         const th = (j / TUBE_RAD) * Math.PI * 2;
         const co = Math.cos(th), si = Math.sin(th);
         const o = (i * TUBE_RAD + j) * 3;
-        arr[o] = wx + (nX * co + bX * si) * SEG_R;
-        arr[o + 1] = wy + (nY * co + bY * si) * SEG_R;
-        arr[o + 2] = si * SEG_R * 0.9;
+        arr[o] = wx + (nX * co + bX * si) * rr;
+        arr[o + 1] = wy + (nY * co + bY * si) * rr;
+        arr[o + 2] = si * rr * 0.9;
+        if (pulseOn) {
+          colArr[o] = 1 + bC * (pulseTint.cr - 1) + bH * (pulseTint.hr - 1);
+          colArr[o + 1] = 1 + bC * (pulseTint.cg - 1) + bH * (pulseTint.hg - 1);
+          colArr[o + 2] = 1 + bC * (pulseTint.cb - 1) + bH * (pulseTint.hb - 1);
+        }
       }
     }
     attr.needsUpdate = true;
+    if (pulseOn) colAttr.needsUpdate = true;
     geo.computeVertexNormals();
   };
 
-  /** the rope's doc-space y at a given x (nearest particle, height-weighted) —
-      the paperclips hook onto the real sagged rope, not a guessed line */
-  const ropeYAt = (docX: number, nearDocY: number): number | null => {
-    if (!phys) return null;
-    let bi = -1, bd = Infinity;
+  /** nearest rope particle index for a doc point (same weighting the
+      pulse rings use) — shared by clip hooking and clip shaking */
+  const ropeIndexAt = (docX: number, nearDocY: number): number => {
+    if (!phys) return 0;
+    let bi = 0, bd = Infinity;
     for (let i = 0; i < phys.n; i++) {
       const dx = phys.px[i] - docX;
       const dy = phys.py[i] - nearDocY;
       const d = dx * dx * 4 + dy * dy * 0.35;
       if (d < bd) { bd = d; bi = i; }
     }
-    return bi >= 0 ? phys.py[bi] : null;
+    return bi;
+  };
+  /** the rope's doc-space y at a given x — the paperclips hook onto the
+      real sagged rope, not a guessed line */
+  const ropeYAt = (docX: number, nearDocY: number): number | null => {
+    if (!phys) return null;
+    return phys.py[ropeIndexAt(docX, nearDocY)];
   };
 
   /* ── 3D paperclips: one per note / cover card ── */
-  type ClipA = { el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number };
+  type ClipA = {
+    el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number;
+    pi: number;      // rope particle this clip hangs from
+    baseZ: number;   // fixed base tilt (data-rot) — the shake never feeds into it
+    swayZ: number;   // integrated idle micro-sway (existing style, kept)
+    shakeZ: number;  // wire-pulse shake — a pure function of the bump, self-erasing
+  };
   const clipAnchors: ClipA[] = [];
   const clipEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
   const syncClips = () => {
@@ -400,18 +528,20 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     for (const el of els) {
       let c = clipAnchors.find((x) => x.el === el);
       const rect = el.getBoundingClientRect();
-      if (!c) {
-        const mesh = makeClipMesh(1, CLIP_MAT);
-        mesh.rotation.z = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
-        mesh.position.z = 6;
-        scene.add(mesh);
-        c = { el, mesh, cx: 0, nearDocY: 0 };
-        clipAnchors.push(c);
-      }
-      // cache the anchor point; the y tracks the sagging rope per frame
-      c.cx = rect.left + rect.width / 2;
-      c.nearDocY = rect.top + window.scrollY - 40;
-      c.mesh.position.x = c.cx - window.innerWidth / 2;
+    if (!c) {
+      const mesh = makeClipMesh(1, CLIP_MAT);
+      const baseZ = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
+      mesh.rotation.z = baseZ;
+      mesh.position.z = 6;
+      scene.add(mesh);
+      c = { el, mesh, cx: 0, nearDocY: 0, pi: 0, baseZ, swayZ: 0, shakeZ: 0 };
+      clipAnchors.push(c);
+    }
+    // cache the anchor point; the y tracks the sagging rope per frame
+    c.cx = rect.left + rect.width / 2;
+    c.nearDocY = rect.top + window.scrollY - 40;
+    c.pi = ropeIndexAt(c.cx, c.nearDocY);
+    c.mesh.position.x = c.cx - window.innerWidth / 2;
     }
     for (let i = clipAnchors.length - 1; i >= 0; i--) {
       if (!els.includes(clipAnchors[i].el)) {
@@ -457,18 +587,40 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     // REAL gravity: verlet step + tube rewrite every frame
     const dt = lastT ? Math.min((t - lastT) / 1000, 1 / 30) : 1 / 60;
     lastT = t;
-    stepRope(dt);
+    stepRope(dt, t);
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
     for (let i = 0; i < clipAnchors.length; i++) {
       const c = clipAnchors[i];
-      c.mesh.rotation.z += Math.sin(t / 1500 + i) * 0.0006;
+      // idle micro-sway, now integrated explicitly so the wire-pulse shake
+      // can coexist without ever accumulating rotation error
+      c.swayZ += Math.sin(t / 1500 + i) * 0.0006;
+      // wire pulse shakes clips near its path: sample the SAME core bump
+      // the rope tube renders (ring i ↔ chain fraction), gate the tails
+      let bump = 0;
+      if (pulseT0 >= 0 && phys && phys.n > 1) {
+        const ringF = (c.pi / (phys.n - 1)) * TUBE_SEG;
+        const ri = Math.max(0, Math.min(TUBE_SEG, Math.round(ringF)));
+        const raw = ringCore[ri];
+        bump = raw > 0.12 ? raw : 0;
+      }
+      c.shakeZ = bump * 0.087 * Math.sin(t / 45 + i * 1.7); // ±5° wobble, self-erasing
+      c.mesh.rotation.z = c.baseZ + c.swayZ + c.shakeZ;
       // ride the sagging rope: sample the physics at this note's x
       const ropeY = ropeYAt(c.cx, c.nearDocY);
       if (ropeY != null) {
-        c.mesh.position.y = window.innerHeight / 2 - (ropeY - window.scrollY) - 4;
+        c.mesh.position.y = window.innerHeight / 2 - (ropeY - window.scrollY) - 4 - bump * 2;
       }
     }
-    dust.rotation.z = t / 90000;
+    // desk dust: dt-integrated drift, size and opacity all ease with the
+    // smoothed activity level (scalar math only — no allocation, no reset
+    // on stable counts; every value is bounded by its formula)
+    activity += (activityTarget - activity) * Math.min(1, dt * 2.5);
+    DUST_MAT.size = 3 + 2.8 * activity; // 3px calm → 5.8px alive
+    DUST_MAT.opacity = REDUCED_MOTION ? 0.14 : 0.12 + 0.38 * activity; // 0.12 → 0.5
+    if (!REDUCED_MOTION) {
+      dustRot += (0.006 + activity * 0.05) * dt; // rad/s: near-still → lazy breeze
+      dust.rotation.z = dustRot;
+    }
     renderer.render(scene, camera);
   };
   const onVis = () => {
@@ -493,6 +645,9 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   return () => {
     window.removeEventListener("resize", resize);
     window.removeEventListener("sketch-txt", onTxt);
+    window.removeEventListener("sketch-wire-pulse", onWirePulse);
+    window.removeEventListener("sketch-activity", onActivity);
+    pulseT0 = -1;
     window.removeEventListener("scroll", onScrollSync);
     document.removeEventListener("visibilitychange", onVis);
     cancelAnimationFrame(raf);

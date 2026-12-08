@@ -31,7 +31,23 @@ function useAge(updatedAt: number): { label: string; cls: string } {
 /* ── masthead: ascii brand + title + live meta ── */
 function Masthead({ friends, playing, updatedAt }: { friends: FriendRow[] | null; playing: number; updatedAt: number }) {
   const online = (friends ?? []).filter((f) => !f.gameextrainfo && f.personastate > 0).length;
-  const nowGame = (friends ?? []).find((f) => f.gameextrainfo)?.gameextrainfo;
+  // per-game play summary for the headline stat: group friends by the
+  // normalised title (normGame — trim/lowercase/whitespace/trademarks),
+  // keep the FIRST raw display name per group, ignore empties; sorted by
+  // friend count desc, ties broken by display name (stable across polls)
+  const playingGames = useMemo(() => {
+    const groups = new Map<string, { name: string; count: number }>();
+    for (const f of friends ?? []) {
+      const raw = f.gameextrainfo?.trim();
+      if (!raw) continue;
+      const k = normGame(raw);
+      const g = groups.get(k);
+      if (g) g.count += 1;
+      else groups.set(k, { name: raw, count: 1 });
+    }
+    return [...groups.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [friends]);
+  const gameSummary = playingGames.map((g) => `${g.name} ×${g.count}`).join(" · ");
   const age = useAge(updatedAt);
   return (
     <div className="masthead">
@@ -45,9 +61,15 @@ function Masthead({ friends, playing, updatedAt }: { friends: FriendRow[] | null
       </div>
       <span className="mast-spacer" />
       <div className="mast-meta">
-        <span><b>{playing}</b> playing now{nowGame ? ` · ${nowGame}` : ""}</span>
+        <span
+          className="mast-now"
+          title={gameSummary || undefined}
+          aria-label={gameSummary ? `${playing} playing now · ${gameSummary}` : undefined}
+        ><b className="mast-playing">{playing}</b> playing now{playingGames.length > 0 ? ` · ${playingGames.length} games` : ""}</span>
         <span><b>{online}</b> online · <b>{friends?.length ?? "—"}</b> friends</span>
         {age.label && <span className={`fresh ${age.cls}`}>◈ {age.label}</span>}
+        {/* theme toggle lives in the status column, below the freshness stamp */}
+        <TxtToggle />
       </div>
     </div>
   );
@@ -82,14 +104,15 @@ const safeName = (n: string | null | undefined): string => {
   const visible = (n ?? "").replace(/[\p{C}\p{Z}]/gu, "").trim();
   return visible ? n! : "(unnamed)";
 };
-function Note({ seed, w, dy, rot, title, hint, count, children }: {
+function Note({ seed, w, dy, rot, title, hint, count, mark, children }: {
   seed: number; w?: string; dy?: number; rot?: number;
-  title: string; hint?: string; count?: string; children: ReactNode;
+  title: string; hint?: string; count?: string; mark?: string; children: ReactNode;
 }) {
   return (
     <article
       className="note sway"
       data-rot={rot ?? 0}
+      data-mark={mark}
       style={{ width: w, "--dy": `${dy ?? 0}px`, "--rot": `${rot ?? 0}deg` } as CSSProperties}
     >
       <RoughFrame seed={seed} />
@@ -135,7 +158,9 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
   return (
     <Note seed={0} w="31%" dy={6} rot={0.35} title="Self Desk" hint="me · status" count={st}>
       {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" />}
-      <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap" }}>
+      {/* overflow:hidden = BFC beside the floated .self-ava: the hero stats
+        narrow and wrap in the remaining width instead of overlapping it */}
+      <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap", overflow: "hidden" }}>
         <div className="hero"><div className="n">{me.data ? hoursFmt(me.data.total_hours * 60) : "—"}</div><div className="l">total hours</div></div>
         <div className="hero"><div className="n">{me.data ? hoursFmt(me.data.two_week_hours * 60) : "—"}</div><div className="l">2 weeks</div></div>
         <div className="hero"><div className="n">{me.data?.library_games ?? "—"}</div><div className="l">library</div></div>
@@ -291,6 +316,12 @@ function WireBand() {
   const maxMin = Math.max(...top.map((r) => r.minutes), 1);
   // fresh transmissions → ink confetti from the wire note (case #046)
   const lastTs = useRef<string | null>(null);
+  // one-shot "new transmission" breath on the Telegraph frame (.note-hot) —
+  // driven as a plain DOM class (imperative one-shot visual, no re-render)
+  const hotTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (hotTimer.current !== null) window.clearTimeout(hotTimer.current);
+  }, []);
   useEffect(() => {
     const first = events[0];
     if (!first) return;
@@ -300,10 +331,27 @@ function WireBand() {
     }
     if (first.ts > lastTs.current) {
       lastTs.current = first.ts;
+      // one ink pulse near band 02's rope segment — stage.ts listens on
+      // window (same decoupling as sketch-txt; the lazy chunk may not be
+      // loaded yet and simply misses it, the next real event will pulse)
+      window.dispatchEvent(new CustomEvent("sketch-wire-pulse"));
       const band = document.querySelector<HTMLElement>('[data-band="02"]');
       if (band) {
         const r = band.getBoundingClientRect();
         inkBurst(r.left + 70, Math.max(80, Math.min(r.top + 50, window.innerHeight - 140)), 16);
+      }
+      // Telegraph frame breath — same lastTs dedup guarantees; fully
+      // skipped under prefers-reduced-motion (no class, no timer at all)
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const tel = document.querySelector<HTMLElement>('.note[data-mark="telegraph"]');
+        if (tel) {
+          if (!tel.classList.contains("note-hot")) tel.classList.add("note-hot");
+          if (hotTimer.current !== null) window.clearTimeout(hotTimer.current);
+          hotTimer.current = window.setTimeout(() => {
+            tel.classList.remove("note-hot");
+            hotTimer.current = null;
+          }, 1250);
+        }
       }
     }
   }, [events]);
@@ -311,7 +359,7 @@ function WireBand() {
   return (
     <Band n="02" v="THE WIRE">
       <div className="band-row">
-        <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs">
+        <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs" mark="telegraph">
           {events.map((e, i) => {
             const count = e.count > 1 ? ` ×${e.count}` : "";
             const lines = [`${e.who} ▸ ${e.game}${count}`, `${fmtClock(e.tsEnd)} – ${fmtClock(e.ts)}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
@@ -839,12 +887,44 @@ function RhythmBand() {
 }
 
 /* ── band 08: the shelf — covers as pencil-sketch cards ── */
-function ShelfBand() {
+function ShelfBand({ live }: { live: Map<string, number> }) {
   const g = usePoll<{ games: { appid: number; name: string; header_image: string | null; hours: number }[] }>("/api/games?limit=48", 600000, 3);
   const covers = (g.data?.games ?? []).filter((x) => x.header_image).slice(0, 24).sort((a, b) => b.hours - a.hours);
   // rank-based tiers (list is sorted by hours) → hole-free mosaic rows:
   // 3 heroes span 4 (12) / 4 mid span 3 (12) / 17 smalls span 2 (six per row)
   const tierOf = (i: number): "l" | "m" | "s" => (i < 3 ? "l" : i < 7 ? "m" : "s");
+  // the LIVE stamp-in replays only when the playing MAP actually changes —
+  // the signature carries title+count, so a 1→3 count change updates the
+  // number WITHOUT replaying the stamp (already-live covers are skipped by
+  // the prev-set diff); only newly lit covers (0 → positive) get the 0.5s
+  // ink reveal, and a drop to 0 just removes the tag. Identical polls
+  // (same titles AND counts) never touch the animation.
+  // Reduced motion: static tag, no stamp class at all.
+  const sig = [...live.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, n]) => `${k}:${n}`).join("|");
+  const prevSig = useRef<string | null>(null);
+  const stampTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (prevSig.current === null) {
+      prevSig.current = sig; // baseline: first data renders static tags only
+      return;
+    }
+    if (sig === prevSig.current) return;
+    const prev = new Set((prevSig.current ?? "").split("|").filter(Boolean));
+    prevSig.current = sig;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelectorAll<HTMLElement>(".cover-note.live-cover").forEach((el) => {
+      if (prev.has(el.dataset.norm ?? "")) return;
+      el.classList.add("live-wake");
+    });
+    if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
+    stampTimer.current = window.setTimeout(() => {
+      document.querySelectorAll<HTMLElement>(".cover-note.live-wake").forEach((el) => el.classList.remove("live-wake"));
+      stampTimer.current = null;
+    }, 600);
+  }, [sig]);
+  useEffect(() => () => {
+    if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
+  }, []);
   return (
     <Band n="08" v="THE SHELF">
       <div className="band-row shelf-row">
@@ -852,18 +932,32 @@ function ShelfBand() {
           const tier = tierOf(i);
           // hang offset scaled by size — big cards barely drop, smalls scatter
           const dy = tier === "l" ? (i % 3) * 5 : tier === "m" ? (i % 4) * 6 + (i % 2) * 4 : (i % 4) * 8 + (i % 2) * 6;
+          const liveCount = live.get(normGame(game.name)) ?? 0;
           return (
           <a
             key={game.appid}
-            className={`cover-note cover-${tier}`}
+            className={`cover-note cover-${tier}${live.has(normGame(game.name)) ? " live-cover" : ""}`}
+            data-norm={normGame(game.name)}
             data-rot={i % 2 ? 0.5 : -0.45}
             href={`https://store.steampowered.com/app/${game.appid}/`}
             target="_blank"
             rel="noreferrer"
-            title={`${game.name} · ${hoursFmt(game.hours * 60)} · open the Steam store page`}
+            // live covers get the friend count in BOTH the tooltip and the
+            // accessible name (aria-label overrides content naming); quiet
+            // covers keep the original name — no aria-live anywhere (the
+            // 45s poll would chatter), no focus stealing on data changes
+            title={liveCount > 0
+              ? `${game.name} · ${hoursFmt(game.hours * 60)} · ${liveCount} friend${liveCount > 1 ? "s" : ""} playing now · open the Steam store page`
+              : `${game.name} · ${hoursFmt(game.hours * 60)} · open the Steam store page`}
+            aria-label={liveCount > 0
+              ? `${game.name}, ${hoursFmt(game.hours * 60)}, ${liveCount} friend${liveCount > 1 ? "s" : ""} playing now, opens the Steam store page`
+              : undefined}
             style={{ "--dy": `${dy}px`, rotate: `${i % 2 ? 0.5 : -0.45}deg` } as CSSProperties}
           >
             <RoughFrame seed={20 + (i % 12)} />
+            {liveCount > 0 && (
+              <span className="cover-live" aria-hidden="true"><i />LIVE{liveCount > 1 ? ` · ${liveCount}` : ""}</span>
+            )}
             {game.header_image && (
               <img
                 src={game.header_image}
@@ -968,8 +1062,14 @@ function useTxtMode(): boolean {
 function TxtToggle() {
   const txt = useTxtMode();
   return (
-    <button className={`txt-toggle${txt ? " on" : ""}`} onClick={toggleTextMode} title="text mode (T)" aria-pressed={txt}>
-      TXT
+    <button
+      className={`txt-toggle${txt ? " on" : ""}`}
+      onClick={toggleTextMode}
+      title="text mode (T)"
+      aria-pressed={txt}
+      aria-label={`theme: ${txt ? "CRT" : "paper"} — press T`}
+    >
+      {txt ? "CRT" : "纸面"}
     </button>
   );
 }
@@ -987,8 +1087,13 @@ function BandRail({ live }: { live: string | null }) {
         <button
           key={n}
           className={live === n ? "live" : ""}
-          onClick={() => document.querySelector(`[data-band="${n}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          onClick={() => {
+            // honour the system reduced-motion preference for the jump
+            const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            document.querySelector(`[data-band="${n}"]`)?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+          }}
           title={label}
+          aria-label={`${label} (${n})`}
         >
           {n}
         </button>
@@ -997,8 +1102,16 @@ function BandRail({ live }: { live: string | null }) {
   );
 }
 
-/* ── desk characters: the real large pencil portraits, blended into the
-   paper behind the cards (multiply; big by design) ── */
+/* ── desk characters: large pencil portraits melted into the paper as
+   faint watermarks. `kind` picks the per-material CSS treatment
+   (paper = white-bg graphite · canvas = textured wide poster ·
+   cut = transparent png); `side` pins the caption to the inner edge.
+   Anchored to the document via body{position:relative} → top is a %
+   of the whole page: residents scatter down the margins with big
+   paper gaps. Heights alternate per edge (no uniform strip); bleeds
+   differ per poster — full-frame portraits bleed little, posters with
+   empty margins bleed deep into that margin (mirage/valkyrie) — see
+   the .dc-* rules in theme.css ── */
 import gta5Art from "./chars/gta5.jpg";
 import henryArt from "./chars/henry.jpg";
 import mirageArt from "./chars/mirage.jpg";
@@ -1006,24 +1119,90 @@ import valkyrieArt from "./chars/Valkyrie.jpg";
 import octaneArt from "./chars/动力小子.png";
 import steveArt from "./chars/steve.jpg";
 
-const DESK_CHARS: { src: string; name: string; style: CSSProperties }[] = [
-  { src: gta5Art, name: "GTA 三兄弟", style: { top: "13%", left: "-26px", rotate: "0.5deg", height: 520 } },
-  { src: henryArt, name: "Henry · 天国拯救", style: { top: "25%", right: "-18px", rotate: "-0.8deg", height: 500 } },
-  { src: mirageArt, name: "Mirage", style: { top: "40%", left: "-14px", rotate: "0.8deg", height: 560 } },
-  { src: valkyrieArt, name: "Valkyrie", style: { top: "52%", right: "-14px", rotate: "-1deg", height: 430 } },
-  { src: octaneArt, name: "动力小子", style: { top: "63%", left: "-20px", rotate: "1deg", height: 560 } },
-  { src: steveArt, name: "Steve · Minecraft", style: { top: "77%", right: "-8px", rotate: "-0.6deg", height: 400 } },
+const DESK_CHARS: { src: string; id: string; name: string; kind: "paper" | "canvas" | "cut"; side: "l" | "r"; style: CSSProperties }[] = [
+  { src: gta5Art, id: "gta", kind: "paper", side: "l", name: "GTA 三兄弟", style: { top: "6%", left: "-24px", rotate: "0.5deg", height: 430 } },
+  { src: henryArt, id: "henry", kind: "paper", side: "r", name: "Henry · 天国拯救", style: { top: "17%", right: "-20px", rotate: "-0.8deg", height: 440 } },
+  { src: mirageArt, id: "mirage", kind: "paper", side: "l", name: "Mirage", style: { top: "30%", left: "-72px", rotate: "0.8deg", height: 460 } },
+  { src: valkyrieArt, id: "valkyrie", kind: "canvas", side: "r", name: "Valkyrie", style: { top: "44%", right: "-60px", rotate: "-1deg", height: 360 } },
+  { src: octaneArt, id: "octane", kind: "cut", side: "l", name: "动力小子", style: { top: "58%", left: "-18px", rotate: "1deg", height: 490 } },
+  { src: steveArt, id: "steve", kind: "paper", side: "r", name: "Steve · Minecraft", style: { top: "73%", right: "-24px", rotate: "-0.6deg", height: 380 } },
 ];
 
-function DeskChars() {
+/* normalise a Steam title for the shelf LIVE match: trim, lowercase,
+   collapse whitespace, drop trademark/copyright ornaments — nothing else,
+   so the shelf match stays EXACT (equality, never fuzzy contains) */
+const normGame = (s: string): string =>
+  s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[®™©]/g, "").trim();
+
+/* current-game → resident wake table: ONLY explicit title matches light a
+   resident. Match boundaries (trimmed, case-insensitive, Steam-loose
+   titles are fine):
+     GTA   whole tokens only — "GTA V" / "GTA 5" / "GTA: San Andreas" /
+           "Grand Theft Auto V" match; any stray *gta* substring does NOT.
+     Apex  the full "Apex Legends" title only ("Apex Legends™" / "-Mobile"
+           match); bare "Apex", bare "Legends" and "League of Legends" do
+           NOT — they would false-wake the whole Apex trio.
+     KCD / Minecraft — substring, unchanged behaviour.
+   Anything unmatched stays at rest (no guessing); several games playing
+   at once wake several residents independently. */
+const GAME_RESIDENTS: [RegExp, string[]][] = [
+  [/\b(?:gta|grand theft auto)\b/i, ["gta"]],
+  [/kingdom come|天国拯救/i, ["henry"]],
+  [/\bapex legends\b/i, ["mirage", "valkyrie", "octane"]],
+  [/minecraft/i, ["steve"]],
+];
+
+// active ink weight per kind, plus how fast it grows with playing friends:
+// 1 player = the plain active weight, +0.025 per EXTRA player, hard-capped
+// at +0.10 (paper tops out at 0.52, canvas 0.44, cut 0.48) — a data
+// texture, never a hero visual
+const ACTIVE_OPACITY: Record<string, number> = { paper: 0.42, canvas: 0.34, cut: 0.38 };
+
+function DeskChars({ counts }: { counts: Map<string, number> }) {
+  // the wake breath replays ONLY when the lit SET actually changes (the
+  // count map's KEYS) — a 1→3 count change just eases the ink weight via
+  // the --dc-a custom property; an identical poll recomputes the same
+  // signature and never touches the animation. Reduced motion: static
+  // per-count weight, no breath class.
+  const sig = [...counts.keys()].sort().join("|");
+  const prevSig = useRef<string | null>(null);
+  const wakeTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (prevSig.current === null) {
+      prevSig.current = sig; // baseline: never celebrate initial history
+      return;
+    }
+    if (sig === prevSig.current) return;
+    prevSig.current = sig;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelectorAll<HTMLElement>(".desk-chars .dc-active").forEach((el) => el.classList.add("dc-wake"));
+    if (wakeTimer.current !== null) window.clearTimeout(wakeTimer.current);
+    wakeTimer.current = window.setTimeout(() => {
+      document.querySelectorAll<HTMLElement>(".desk-chars .dc-wake").forEach((el) => el.classList.remove("dc-wake"));
+      wakeTimer.current = null;
+    }, 650);
+  }, [sig]);
+  useEffect(() => () => {
+    if (wakeTimer.current !== null) window.clearTimeout(wakeTimer.current);
+  }, []);
   return (
     <div className="desk-chars" aria-hidden="true">
-      {DESK_CHARS.map((c) => (
-        <figure key={c.name} className="dc" style={c.style}>
-          <img src={c.src} alt="" loading="lazy" />
-          <figcaption>{c.name}</figcaption>
-        </figure>
-      ))}
+      {DESK_CHARS.map((c) => {
+        const n = counts.get(c.id) ?? 0;
+        const active = n > 0;
+        // --dc-a = the static active ink weight for THIS resident; CSS
+        // keyframes breathe from the same variable (no endpoint snap).
+        // CRT overrides opacity wholesale at a fixed low 0.55.
+        const style = active
+          ? ({ ...c.style, "--dc-a": (ACTIVE_OPACITY[c.kind] + Math.min(n - 1, 4) * 0.025).toFixed(3) } as CSSProperties)
+          : c.style;
+        return (
+          <figure key={c.name} className={`dc dc-${c.kind} dc-${c.side}${active ? " dc-active" : ""}`} data-resident={c.id} style={style}>
+            <img src={c.src} alt="" loading="lazy" />
+            <figcaption>{c.name}</figcaption>
+          </figure>
+        );
+      })}
     </div>
   );
 }
@@ -1071,6 +1250,57 @@ export function SketchApp() {
   const dash = usePoll<DashboardData>(dashboardPath(), 60000).data;
   const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
   const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
+  // ambient activity → stage desk dust (sketch-activity, integer only).
+  // Dispatch only when the count ACTUALLY changes: idle polls never touch
+  // the animation, and the stage never resets its drift mid-session.
+  const lastActivity = useRef<number | null>(null);
+  // one-shot ink stamp on the masthead "N playing now" stat — the SAME
+  // value-change dedup gates it (identical polls never fire); reduced
+  // motion skips the class entirely, the new value just appears
+  const stampTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
+  }, []);
+  useEffect(() => {
+    if (lastActivity.current === playing) return;
+    lastActivity.current = playing;
+    window.dispatchEvent(new CustomEvent("sketch-activity", { detail: playing }));
+    const stat = document.querySelector<HTMLElement>(".mast-playing");
+    if (stat && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!stat.classList.contains("mast-playing-stamp")) stat.classList.add("mast-playing-stamp");
+      if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
+      stampTimer.current = window.setTimeout(() => {
+        stat.classList.remove("mast-playing-stamp");
+        stampTimer.current = null;
+      }, 420);
+    }
+  }, [playing]);
+  // games friends are playing RIGHT NOW with per-title friend counts,
+  // normalised for the shelf's exact LIVE match (see normGame) —
+  // trimmed/lowercased/whitespace-collapsed, trademark ornaments stripped
+  const playingCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const f of friends.data?.friends ?? []) {
+      const g = f.gameextrainfo?.trim();
+      if (!g) continue;
+      const k = normGame(g);
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    return counts;
+  }, [friends.data]);
+  // currently-played games → marginal residents (GAME_RESIDENTS table),
+  // with per-resident friend counts driving a graduated ink weight
+  const residentCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const f of friends.data?.friends ?? []) {
+      const g = (f.gameextrainfo ?? "").trim();
+      if (!g) continue;
+      for (const [re, keys] of GAME_RESIDENTS) {
+        if (re.test(g)) keys.forEach((k) => counts.set(k, (counts.get(k) ?? 0) + 1));
+      }
+    }
+    return counts;
+  }, [friends.data]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // the 3D stage (three.js = 536KB) loads on idle — first paint stays light,
   // the furniture fades in a beat later
@@ -1086,6 +1316,14 @@ export function SketchApp() {
           if (dead || !canvasRef.current) return;
           stageCleanRef.current = m.attachStage(canvasRef.current);
           m.setStageTxtMode(document.documentElement.classList.contains("txt-mode"));
+          // launch race: the stage loads long after the first /api/friends
+          // poll may have dispatched — replay the LATEST playing count so
+          // the dust starts at the real level without waiting for a change.
+          // Duplicate values are safe: the stage target assignment is
+          // idempotent and never resets the drift or replays an animation.
+          if (lastActivity.current !== null) {
+            window.dispatchEvent(new CustomEvent("sketch-activity", { detail: lastActivity.current }));
+          }
         })
         .catch(() => {});
     };
@@ -1127,9 +1365,8 @@ export function SketchApp() {
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
       <BandRail live={liveBand} />
-      <DeskChars />
+      <DeskChars counts={residentCounts} />
 
-      <TxtToggle />
       <Masthead friends={friends.data?.friends ?? null} playing={playing} updatedAt={friends.updatedAt} />
       <TodayBand dash={dash} onPick={setPick} />
       <WireBand />
@@ -1138,7 +1375,7 @@ export function SketchApp() {
       <VaultBand />
       <WorldBand />
       <RhythmBand />
-      <ShelfBand />
+      <ShelfBand live={playingCounts} />
       <CommonBand />
       {pick && <FriendDossier pick={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">

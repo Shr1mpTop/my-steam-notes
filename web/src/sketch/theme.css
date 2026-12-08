@@ -50,6 +50,10 @@ html, body { margin: 0; overflow-x: clip; }
 /* the desk: CSS grid paper (the three.js stage now renders the FOREGROUND
    furniture — ropes, 3D clips, projected shadows — above the notes) */
 body {
+  /* anchor the .desk-chars residents to the DOCUMENT: without a positioned
+     ancestor their containing block is the viewport-sized initial containing
+     block, which crams all six posters into the first screen as a collage */
+  position: relative;
   min-height: 100dvh;
   background:
     repeating-linear-gradient(0deg, transparent 0 27px, rgba(51, 50, 46, 0.05) 27px 28px),
@@ -121,6 +125,8 @@ pre { margin: 0; }
   font-family: var(--hand); font-size: 13px; color: var(--ink-3);
 }
 .mast-meta b { color: var(--ink); font-weight: 400; font-size: 16px; }
+/* the "N playing now · G games" summary: tooltip carries the full list */
+.mast-meta .mast-now { cursor: help; }
 /* data-age ink stamp: green when fresh, amber warming, rust stale */
 .mast-meta .fresh { justify-self: end; font-weight: 700; }
 .mast-meta .fresh-ok { color: var(--mint); }
@@ -130,21 +136,166 @@ html.txt-mode .mast-meta .fresh-ok { color: var(--mint); }
 html.txt-mode .mast-meta .fresh-warm { color: #e0b34f; }
 html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
 
-/* ── desk characters: large pencil portraits blended into the paper
-   behind the cards (multiply; the white sketch bg melts away) ── */
-.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.desk-chars .dc {
-  position: absolute; margin: 0;
-  opacity: 0.5; mix-blend-mode: multiply;
-  filter: contrast(1.06) sepia(0.14);
+/* ── theme toggle: compact two-state chip at the end of the mast-meta
+   column (below the freshness stamp). Paper state = warm paper chip +
+   ink line; pressed CRT state = black chip + phosphor outline/glow.
+   Stable min-width/height so the masthead never jumps when the label
+   swaps 纸面 ⇄ CRT; keyboard T key and aria-pressed preserved. ── */
+.txt-toggle {
+  justify-self: end;
+  margin-top: 4px;
+  min-width: 66px; height: 26px;
+  padding: 2px 10px 3px;
+  text-align: center;
+  font-family: var(--hand); font-size: 12.5px; line-height: 1.2; letter-spacing: 0.05em;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1.3px solid rgba(51, 50, 46, 0.55);
+  border-radius: 7px 10px 8px 11px / 10px 8px 11px 9px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
-.desk-chars .dc img { display: block; height: 100%; width: auto; }
+.txt-toggle:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+  border-color: rgba(51, 50, 46, 0.85);
+}
+.txt-toggle:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.txt-toggle.on {
+  color: var(--mint);
+  background: #000;
+  border-color: rgba(63, 255, 127, 0.55);
+  box-shadow: 0 0 9px rgba(63, 255, 127, 0.18), inset 0 0 6px rgba(63, 255, 127, 0.08);
+}
+.txt-toggle.on:hover {
+  color: var(--txt-hi);
+  border-color: rgba(63, 255, 127, 0.85);
+}
+
+/* ── playing-stat stamp: ONE 380ms ink-stamp on the masthead stat when the
+   playing count CHANGES (the dispatching effect already dedups by value —
+   identical polls never fire). Mint ink that settles back into var(--ink)
+   on paper, phosphor in CRT (both via the tokens); a 1.16 scale blip is
+   the only transform. Reduced-motion: JS never adds the class — the new
+   value simply appears. ── */
+.mast-meta .mast-playing {
+  display: inline-block;
+  transform-origin: left center;
+}
+.mast-playing-stamp {
+  animation: playing-stamp 0.38s var(--ease) 1;
+}
+@keyframes playing-stamp {
+  0% { color: var(--mint); transform: scale(1.16); text-shadow: 0 0 6px var(--mint); }
+  55% { color: var(--mint); transform: scale(1.05); text-shadow: 0 0 3px var(--mint); }
+  100% { color: var(--ink); transform: scale(1); text-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mast-playing-stamp { animation: none !important; }
+}
+
+/* ── desk characters: large pencil portraits melted into the paper as
+   faint watermarks — never picture frames. Per-material treatment (the
+   sources differ; no one-size chain):
+     .dc-paper  white-bg graphite jpgs (gta5/henry/mirage/steve)
+     .dc-canvas wide textured-paper poster (Valkyrie, grey-beige bg)
+     .dc-cut    transparent-bg png (动力小子) — alpha IS the silhouette:
+                tone only, no mask (a mask would eat the spread pose)
+   FILTER ORDER matters: contrast BEFORE brightness. contrast pivots at
+   0.5, so applied last it would drag clamped whites back down to ~0.9
+   and the whole sheet reads as a grey rectangle under multiply; with
+   brightness last, lifted whites clamp at 1.0 → multiply(1 × paper) =
+   paper → true invisible. MASK GEOMETRY: the ellipse must sit INSIDE
+   the frame, not around it — edges land at d≈0.76–0.94 of the radius,
+   inside the fade ramp (the previous 115%/120% ellipses exceeded the
+   box, put every edge at d≈0.43–0.61 = solid, and faded nothing).
+   Weight stays under headings/notes; captions keep own opacity. */
+.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.desk-chars .dc { position: absolute; margin: 0; }
+.desk-chars .dc img {
+  display: block; height: 100%; width: auto;
+  mix-blend-mode: multiply;
+}
+/* white-bg graphite: whites clamp to paper-white, mids lift to faded
+   pencil, crop lines melt (bottom edge d≈0.94 → α≈0.12, corners → 0,
+   faces at d≈0.45 stay ≈0.95) */
+.desk-chars .dc-paper img {
+  opacity: 0.3;
+  filter: grayscale(1) sepia(0.25) contrast(0.82) brightness(1.22);
+  -webkit-mask-image: radial-gradient(66% 62% at 50% 42%, #000 40%, rgba(0, 0, 0, 0.5) 72%, transparent 100%);
+  mask-image: radial-gradient(66% 62% at 50% 42%, #000 40%, rgba(0, 0, 0, 0.5) 72%, transparent 100%);
+}
+/* textured wide poster: harder curve so the fibre texture clamps away
+   (bg 0.79 → 1.0), deep edge fade over the empty left half and the
+   bottom leg crop; ellipse pinned to the figure side (66% 45%) */
+.desk-chars .dc-canvas img {
+  opacity: 0.24;
+  filter: grayscale(1) sepia(0.22) contrast(0.75) brightness(1.4);
+  -webkit-mask-image: radial-gradient(52% 66% at 66% 45%, #000 40%, rgba(0, 0, 0, 0.55) 68%, transparent 96%);
+  mask-image: radial-gradient(52% 66% at 66% 45%, #000 40%, rgba(0, 0, 0, 0.55) 68%, transparent 96%);
+}
+/* transparent png: full silhouette kept — no mask; slightly bolder than
+   the paper class since there is no sheet tone to fade */
+.desk-chars .dc-cut img {
+  opacity: 0.3;
+  filter: grayscale(1) sepia(0.28) contrast(0.85) brightness(1.15);
+}
 .desk-chars .dc figcaption {
-  margin-top: 2px;
+  position: absolute; top: calc(100% + 2px);
+  margin: 0; opacity: 0.6;
   font-family: var(--head); font-size: 17px; color: var(--ink-2);
 }
-@media (max-width: 1100px) { .desk-chars { display: none; } }
-html.txt-mode .desk-chars { display: none; }
+/* pin the name to the poster's INNER (reading-side) edge — the page-side
+   may bleed off-viewport, the caption must never be clipped by it */
+.desk-chars .dc-l figcaption { right: 4px; }
+.desk-chars .dc-r figcaption { left: 4px; }
+/* ── resident wake-up: a currently-played game lifts its marginal ──
+   resident (GAME_RESIDENTS in App.tsx): a graduated ink bump while active
+   (base per kind + 0.025 per EXTRA friend playing the matched game — the
+   figure passes the final value as --dc-a; JS clamps the extra at +0.10,
+   so paper tops out at 0.52, canvas 0.44, cut 0.48), plus ONE 0.6s
+   opacity breath on a lit/unlit CHANGE (dc-wake, added imperatively when
+   the count map's key set changes; identical polls and pure count changes
+   never replay it). Wake keyframes breathe from the SAME variable —
+   boosted residents never snap — and the breath is opacity-only so each
+   kind's tonal filter chain survives. Reduced-motion: JS never adds
+   dc-wake; the graduated static weight remains. CRT ignores --dc-a and
+   pins its own fixed low-phosphor 0.55. */
+.desk-chars .dc img { transition: opacity 0.45s var(--ease); }
+.desk-chars .dc-active img { opacity: var(--dc-a, 0.42); }
+.desk-chars .dc-wake img { animation: dc-wake 0.6s var(--ease) 1; }
+@keyframes dc-wake { 0%, 100% { opacity: var(--dc-a, 0.42); } 35% { opacity: calc(var(--dc-a, 0.42) + 0.16); } }
+/* ≤1100px keeps the whole layer hidden in BOTH themes — !important so the
+   CRT active-resident rule below can never resurface it on phones */
+@media (max-width: 1100px) { .desk-chars { display: none !important; } }
+/* ── CRT: residents stay on the desk as phosphor line-art ──
+   (the game→resident wake link stays readable across themes). The per-kind
+   paper filter chain is replaced wholesale: grayscale → contrast+lift
+   (slams the white / textured backgrounds to pure white) → invert (pencil
+   strokes become light, backgrounds drop to black) → sepia + hue-rotate
+   phosphor green → brightness trim → SCREEN blend over the black page, so
+   any near-black residue stays invisible. The per-kind radial masks still
+   dissolve the crop edges.
+   AMENDED (was "unmatched fully hidden"): every resident now sits as an
+   ultra-faint 0.10 ghost so the CRT desk never looks empty when no game
+   matches (cleared test data made the layer vanish entirely); game-matched
+   residents surface at the 0.26 active weight, captions in the --txt-3
+   tier. Weight stays far below titles either way. ── */
+html.txt-mode .desk-chars { display: block; }
+html.txt-mode .desk-chars .dc img {
+  mix-blend-mode: screen;
+  opacity: 0.1;
+  filter: grayscale(1) contrast(1.7) brightness(1.2) invert(1) sepia(1) hue-rotate(76deg) saturate(1.3) brightness(0.8);
+}
+html.txt-mode .desk-chars .dc figcaption { opacity: 0.25; }
+html.txt-mode .desk-chars .dc-active img {
+  opacity: 0.26;
+}
+html.txt-mode .desk-chars .dc-active figcaption { color: var(--txt-3); opacity: 0.75; }
+html.txt-mode .desk-chars .dc-wake img { animation: none; } /* CRT: static silhouette — the paper-tuned breath would snap */
 
 /* ── bands: notes hanging from linen ropes ── */
 .band {
@@ -237,6 +388,26 @@ html.txt-mode .desk-chars { display: none; }
 
 /* paper notes stay readable while the CRT toggle is off by default */
 .note pre { overflow: hidden; }
+
+/* ── self-ava: the Steam avatar as a small paper identity stamp ──
+   the source is a bright 184×184 bitmap; uncapped it floods the Self
+   Desk note. Cap it to a 64px passport photo: stable square crop,
+   hand-drawn ink frame (same radius/ink family as .mm-note/.note),
+   ink-wash tone from the .cover-img treatment so the yellow bg sits
+   INTO the paper. Floats left; the hero stats row is a BFC and wraps
+   in the remaining width, so total hours / 2 weeks / library stay
+   clear on every viewport. In txt-mode the global phosphor img filter
+   (0,1,2) outranks this rule (0,1,0) — same cascade as .cover-img. */
+.self-ava {
+  float: left;
+  width: 64px; height: 64px;
+  object-fit: cover;
+  margin: 2px 14px 4px 2px;
+  border: 1.6px solid rgba(51, 50, 46, 0.72);
+  border-radius: 10px 12px 9px 13px / 12px 9px 13px 10px;
+  box-shadow: 0 2px 6px rgba(30, 28, 20, 0.22);
+  filter: sepia(0.18) saturate(0.82) contrast(0.97) brightness(1.02);
+}
 
 /* ── presence heat grid: 24 cells per row, ink opacity = playtime ── */
 .heat { display: grid; gap: 3px; }
@@ -564,6 +735,35 @@ html.txt-mode .dossier .x:hover { color: var(--txt-hi); }
   overflow: hidden; white-space: normal; line-height: 1.35;
 }
 
+/* ── wire-hot: one-shot breath on the Telegraph hand-drawn frame when a
+   genuinely new session event lands (WireBand holds the class for 1.2s;
+   the lastTs dedup means first-history and repeated heartbeats never
+   fire it). Ink halo in paper mode, phosphor halo in CRT — a border
+   signal that hugs the sketchy strokes, never a card-wide flash.
+   Reduced-motion: JS never sets the class, and the animation is
+   force-disabled here as belt-and-braces. */
+.note-hot .rough-frame {
+  animation: wire-hot-ink 1.2s var(--ease) 1;
+}
+@keyframes wire-hot-ink {
+  0%   { filter: drop-shadow(0 0 0 rgba(33, 32, 28, 0)); }
+  22%  { filter: drop-shadow(0 0 6px rgba(33, 32, 28, 0.6)) drop-shadow(0 0 14px rgba(33, 32, 28, 0.22)); }
+  55%  { filter: drop-shadow(0 0 4px rgba(33, 32, 28, 0.38)); }
+  100% { filter: drop-shadow(0 0 0 rgba(33, 32, 28, 0)); }
+}
+html.txt-mode .note-hot .rough-frame {
+  animation-name: wire-hot-phosphor;
+}
+@keyframes wire-hot-phosphor {
+  0%   { filter: drop-shadow(0 0 0 rgba(63, 255, 127, 0)); }
+  22%  { filter: drop-shadow(0 0 7px rgba(63, 255, 127, 0.65)) drop-shadow(0 0 16px rgba(63, 255, 127, 0.25)); }
+  55%  { filter: drop-shadow(0 0 4px rgba(63, 255, 127, 0.38)); }
+  100% { filter: drop-shadow(0 0 0 rgba(63, 255, 127, 0)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-hot .rough-frame { animation: none !important; }
+}
+
 /* ── ink tooltip layer ── */
 .ink-tip {
   position: fixed; z-index: 95; pointer-events: none;
@@ -666,6 +866,51 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
   .cover-m, .cover-s { grid-column: span 1; }
   .cover-note { min-width: 0; }
   .cover-note .cover-img { min-width: 0; }
+}
+/* ── LIVE stamp: a friend is playing this game right now ──
+   small hand-inked tag in the cover's top-right (title/hours live in the
+   bottom meta and the stamp never covers them), mint on paper / phosphor
+   in CRT via var(--mint); the cover itself lifts 2px with a crisper ink
+   border (the later :hover rule still lifts further). .live-wake = one
+   0.5s stamp-in applied ONLY to newly lit covers on a signature change —
+   identical polls never replay it. Reduced-motion: static tag, no
+   keyframe. Positioned inside the cover box → mosaic never overflows. */
+.cover-note .cover-live {
+  position: absolute; top: 5px; right: 5px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 5px 1px 4px;
+  background: var(--paper);
+  border: 1.2px solid rgba(51, 50, 46, 0.55);
+  border-radius: 7px 9px 6px 8px / 8px 6px 9px 7px;
+  font-family: var(--hand); font-size: 9.5px; letter-spacing: 0.06em; line-height: 1.3;
+  white-space: nowrap; /* LIVE · N grows leftward from the right anchor */
+  color: var(--mint);
+  box-shadow: 0 1px 3px rgba(30, 28, 20, 0.25);
+  pointer-events: none;
+}
+.cover-note .cover-live i {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 1px rgba(51, 50, 46, 0.25);
+}
+.cover-note.live-cover {
+  translate: 0 -2px;
+  border-color: rgba(51, 50, 46, 0.9);
+  box-shadow: 0 12px 20px rgba(30, 28, 20, 0.32), 0 2px 4px rgba(30, 28, 20, 0.28);
+}
+html.txt-mode .cover-note .cover-live {
+  border-color: rgba(63, 255, 127, 0.45);
+  box-shadow: 0 0 8px rgba(63, 255, 127, 0.12);
+}
+html.txt-mode .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127, 0.5); }
+.cover-note.live-wake .cover-live { animation: live-stamp 0.5s var(--ease) 1; }
+@keyframes live-stamp {
+  0% { opacity: 0; scale: 1.6; }
+  55% { opacity: 1; scale: 0.94; }
+  100% { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-note.live-wake .cover-live { animation: none !important; }
 }
 .cover-note:hover {
   translate: 0 -4px;
@@ -772,7 +1017,43 @@ html.txt-mode .hero::before {
 .band-rail button.live { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 html.txt-mode .band-rail button { background: rgba(0, 0, 0, 0.72); color: var(--txt-3); border-color: rgba(63, 255, 127, 0.4); }
 html.txt-mode .band-rail button.live { background: var(--mint); color: #000; border-color: var(--mint); }
-@media (max-width: 1100px) { .band-rail { display: none; } }
+/* ── mobile chapter dock (≤1100px): the desktop side rail reflows into a
+   bottom horizontal number dock — same 9 buttons, same live state, no
+   second nav. ≥32×32 tap targets; 9×32 + gaps + padding fits a 320px
+   viewport exactly. body reserves the dock's height so it never covers
+   the wire-footer; safe-area inset lifts it on notched phones. ── */
+@media (max-width: 1100px) {
+  .band-rail {
+    position: fixed;
+    top: auto; right: 4px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 4px;
+    translate: none;
+    display: flex; gap: 2px; justify-content: space-between;
+    padding: 4px;
+    background: rgba(255, 253, 246, 0.93);
+    border: 1.3px solid rgba(51, 50, 46, 0.5);
+    border-radius: 11px 14px 10px 13px / 13px 10px 14px 11px;
+    box-shadow: 0 3px 10px rgba(30, 28, 20, 0.22);
+  }
+  .band-rail button {
+    flex: 1 1 32px; min-width: 32px; height: 32px;
+    display: grid; place-items: center;
+    padding: 0; font-size: 11px;
+    border-radius: 7px 9px 6px 10px / 9px 6px 10px 7px;
+  }
+  /* active chapter reads in the existing mint — the html.txt-mode chip
+     rule (higher specificity) is out-ranked for .live explicitly */
+  .band-rail button.live,
+  html.txt-mode .band-rail button.live {
+    background: var(--mint); border-color: var(--mint); color: #000;
+  }
+  html.txt-mode .band-rail {
+    background: rgba(0, 0, 0, 0.82);
+    border-color: rgba(63, 255, 127, 0.4);
+    box-shadow: 0 0 10px rgba(63, 255, 127, 0.1);
+  }
+  /* reserve the dock's height so it never covers the wire-footer */
+  body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+}
 
 /* ── reduced motion: kill the party, keep the data ── */
 @media (prefers-reduced-motion: reduce) {
