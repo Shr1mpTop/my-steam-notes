@@ -116,7 +116,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const GRAV = 1500;
   const DAMP = 0.988;
   const ITER = 6;
-  const SLACK = 1.22; // 22% extra length — gravity decides how it hangs
+  const SLACK = 1.12; // 22% extra length — gravity decides how it hangs
 
   /* ── wire pulse: a one-shot ink signal along the chain. WireBand
      dispatches sketch-wire-pulse on genuinely new events. ── */
@@ -240,8 +240,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       if (y > pageH) break;
       const xL = Math.max(60, r.left + vw * 0.05);
       const xR = Math.min(vw - 60, r.right - vw * 0.05);
-      const xC = (xL + xR) / 2 + (i % 2 ? 30 : -30);
-      anchors.push([xL, y + 2], [xC, y - 14], [xR, y + 2]);
+      anchors.push([xL, y], [xR, y]);
     }
 
     // chain: straight polylines between consecutive anchors, resampled
@@ -276,7 +275,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       px[i] = path[segI][0] + (path[segI + 1][0] - path[segI][0]) * t;
       py[i] = path[segI][1] + (path[segI + 1][1] - path[segI][1]) * t;
     }
-    // pins: the particle nearest each anchor (the nails hold these)
+    // pins: the particle nearest each anchor, SNAPPED onto the nail so the
+    // rope's kink lands exactly on it (a real wrap, not a near-miss)
     const pins = new Set<number>();
     const nailMeta: { idx: number; x: number; y: number }[] = [];
     for (const [ax, ay] of anchors) {
@@ -286,9 +286,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         if (d < bd) { bd = d; bi = i; }
       }
       pins.add(bi);
+      px[bi] = ax; py[bi] = ay; // snap: the kink sits ON the nail
       nailMeta.push({ idx: bi, x: ax, y: ay });
     }
-    // rest: the straight spacing × SLACK — gravity turns the extra into hang
+    // rest: recomputed AFTER the snap — the spans between nails carry the
+    // slack, gravity turns it into hang
     const rest = new Float32Array(n - 1);
     for (let i = 0; i < n - 1; i++) {
       rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * SLACK;
