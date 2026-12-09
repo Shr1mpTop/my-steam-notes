@@ -179,7 +179,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const first = rects[0];
     const xStart = Math.max(margin, first.left + 60);
     const yStart = docTop(first) - 40;
-    pts.push(new THREE.Vector3(xStart - vw / 2, -(yStart), 0));
+    pts.push(new THREE.Vector3(xStart - vw / 2, window.innerHeight / 2 - yStart, 0));
 
     let side: "L" | "R" = "L";
     // true content height (scrollHeight includes the viewport minimum on
@@ -187,14 +187,15 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
-      const y = docTop(r) - 16; // rope rides the GAP above the notes —
-      // never crossing their content (the clips bridge rope→paper)
+      // THE ROPE CROSSES THE CARDS: the run rides 6px inside each note's
+      // top edge — visibly crossing the card tops, never the data rows
+      const y = docTop(r) + 6;
       if (y > pageH) break;    // row beyond the content — stop the walk
       const xL = r.left + 24;
       const xR = r.right - 24;
       const nailX = side === "L" ? xL : xR;
       // turn point at this row's edge
-      pts.push(new THREE.Vector3(nailX - vw / 2, -y, 0));
+      pts.push(new THREE.Vector3(nailX - vw / 2, window.innerHeight / 2 - y, 0));
       nails.push({ mesh: null as unknown as THREE.Group, x: nailX, y });
       // horizontal run to the opposite edge (slight sag baked in)
       const oppX = side === "L" ? xR : xL;
@@ -204,7 +205,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         const x = nailX + (oppX - nailX) * t;
         const sag = Math.sin(Math.PI * t) * Math.min(10, (oppX - nailX) * 0.02);
         const yClamped = Math.min(y + sag, pageH);
-        pts.push(new THREE.Vector3(x - vw / 2, -(yClamped), 0));
+        pts.push(new THREE.Vector3(x - vw / 2, window.innerHeight / 2 - yClamped, 0));
       }
       // inter-row descent: drop VERTICALLY in the margin just OUTSIDE the
       // note edge — never a diagonal across the next band's paper
@@ -215,7 +216,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         const vsteps = 10;
         for (let s = 1; s <= vsteps; s++) {
           const t = s / vsteps;
-          pts.push(new THREE.Vector3(edgeX - vw / 2, -(y + (nextY - y) * t), 0));
+          pts.push(new THREE.Vector3(edgeX - vw / 2, window.innerHeight / 2 - (y + (nextY - y) * t), 0));
         }
         // the rope arrives at the same side — the next turn keeps it
       }
@@ -240,7 +241,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     // nails at the turn points
     for (const n of nails) {
       const nail = makeNailMesh(document.documentElement.classList.contains("txt-mode"));
-      nail.position.set(n.x - vw / 2, -n.y, -4);
+      nail.position.set(n.x - vw / 2, window.innerHeight / 2 - n.y, -4);
       ropeGroup.add(nail);
     }
     deskGroup.add(ropeGroup);
@@ -265,9 +266,9 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       }
       c.mesh.position.set(
         rect.left + rect.width / 2 - window.innerWidth / 2,
-        // the clip's hook wraps the rope (16px above the note top) and its
-        // legs run down across the paper — the rope→card bridge
-        window.innerHeight / 2 - rect.top - 12,
+        // the hook rides the rope (which crosses 6px inside the note top);
+        // the legs run down across the card — the rope→card bridge
+        window.innerHeight / 2 - rect.top - 2,
         6,
       );
     }
