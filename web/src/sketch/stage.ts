@@ -1,16 +1,15 @@
 import * as THREE from "three";
+import { inkBurst } from "./confetti";
 
 /* ────────────────────────────────────────────────────────────
- * FOREGROUND 3D BOARD — a real 3D world in front of the notes:
- *   • ONE rope, Z-zigzagging from the top of the desk to the
- *     bottom, turning around NAILS pinned into the board at
- *     each band edge (gravity catenary in every horizontal run)
- *   • 3D paperclip meshes hooked over the rope at each note top,
- *     legs piercing down across the paper
- *   • key light from BEHIND THE CAMERA → rope/nail/clip shadows
- *     project onto the board behind (ShadowMaterial catcher)
- *   • scrolling slides the whole board down = the camera travels
- *     from the top band to the bottom
+ * FOREGROUND 3D BOARD — the rope is PURE PHYSICS:
+ *   • ONE chain of verlet particles anchored by a handful of
+ *     nails (one per band, alternating edges). NO prescribed
+ *     path — gravity + distance constraints decide the shape.
+ *   • 3D paperclips ride the sagging rope at each note top.
+ *   • key light from behind the camera → shadows project onto
+ *     the board behind (ShadowMaterial catcher).
+ *   • a wire-pulse wave lights the chain when new events land.
  * World units = CSS px; the ortho camera maps 1:1 to the viewport.
  * ──────────────────────────────────────────────────────────── */
 
@@ -52,7 +51,7 @@ function makeNailMesh(crt: boolean): THREE.Group {
     new THREE.CylinderGeometry(2.2, 2.6, 14, 10),
     new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 }),
   );
-  shaft.rotation.x = Math.PI / 2; // axis → +z
+  shaft.rotation.x = Math.PI / 2;
   shaft.position.z = -6;
   shaft.castShadow = true;
   const head = new THREE.Mesh(
@@ -63,7 +62,6 @@ function makeNailMesh(crt: boolean): THREE.Group {
   head.position.z = -1;
   head.castShadow = true;
   g.add(shaft, head);
-  // tint the nail head in CRT so it reads
   (shaft.material as THREE.MeshStandardMaterial).color.set(crt ? "#2f9d63" : "#4a4038");
   (head.material as THREE.MeshStandardMaterial).color.set(crt ? "#7dff9e" : "#645a4e");
   return g;
@@ -76,13 +74,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  // ortho camera, 1 world unit = 1 CSS px, centred on the viewport
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -600, 600);
   camera.position.set(0, 0, 10);
   camera.lookAt(0, 0, 0);
 
-  // shadow catcher: transparent plane behind everything that only renders
-  // the projected shadows of rope/nails/clips
+  // shadow catcher behind everything — only the projected shadows render
   const catcher = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShadowMaterial({ opacity: 0.12 }),
@@ -92,14 +88,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   catcher.receiveShadow = true;
   scene.add(catcher);
 
-  // LIGHT FROM BEHIND THE CAMERA (front-light) → shadows fall onto the
-  // board behind, giving the flat page real depth
   scene.add(new THREE.AmbientLight(0xfff8ec, 1.05));
   const key = new THREE.DirectionalLight(0xfff2d8, 1.25);
-  key.position.set(-60, -80, 520); // nearly parallel to the camera axis →
-  // shadows land ~14px below their ropes (hugging), not 800px down the board
+  key.position.set(-60, -80, 520); // near the camera axis → hugging shadows
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.radius = 4;
   key.shadow.camera.left = -1600;
   key.shadow.camera.right = 1600;
@@ -112,15 +105,63 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   fill.position.set(300, -200, 400);
   scene.add(fill);
 
-  // the ONE rope + nails live in a group that scrolls with the page
+  // the rope + nails live in a group that shifts with scroll
   const deskGroup = new THREE.Group();
   scene.add(deskGroup);
+
+  const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TUBE_SEG = 240;
+  const TUBE_RAD = 6;
+  const SEG_R = 2.0;
+  const GRAV = 1500;
+  const DAMP = 0.988;
+  const ITER = 6;
+  const SLACK = 1.22; // 22% extra length — gravity decides how it hangs
+
+  /* ── wire pulse: a one-shot ink signal along the chain. WireBand
+     dispatches sketch-wire-pulse on genuinely new events. ── */
+  const PULSE_DUR = 1500;
+  const PULSE_SPAN_PX = 700;
+  const ringCore = new Float32Array(TUBE_SEG + 1);
+  const ringHalo = new Float32Array(TUBE_SEG + 1);
+  let pulseT0 = -1;
+  let pulseI0 = 0.2;
+  let pulseSpanF = 0.12;
+  let pulseK1 = 4000;
+  let pulseK2 = 1000;
+
+  const onWirePulse = () => {
+    if (REDUCED_MOTION) return;
+    if (!phys) return;
+    const row = document.querySelector<HTMLElement>('[data-band="02"] .band-row');
+    if (!row) return;
+    const r = row.getBoundingClientRect();
+    const ax = r.left + Math.min(r.width * 0.32, 420);
+    const ay = r.top + window.scrollY - 24;
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < phys.n; i++) {
+      const dx = phys.px[i] - ax;
+      const dy = phys.py[i] - ay;
+      const d = dx * dx + dy * dy * 0.5;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    let arc = 0;
+    for (let i = 0; i < phys.n - 1; i++) arc += phys.rest[i];
+    pulseI0 = bi / (phys.n - 1);
+    pulseSpanF = Math.min(0.5, Math.max(0.05, PULSE_SPAN_PX / arc));
+    const sigC = pulseSpanF / 5;
+    const sigH = pulseSpanF / 2.2;
+    pulseK1 = 1 / (2 * sigC * sigC);
+    pulseK2 = 1 / (2 * sigH * sigH);
+    pulseT0 = performance.now();
+  };
+  window.addEventListener("sketch-wire-pulse", onWirePulse);
+  const onTxt = (e: Event) => applyTxt(Boolean((e as CustomEvent<boolean>).detail));
+  window.addEventListener("sketch-txt", onTxt);
 
   const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.88 });
   const NAIL_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 });
   const NAIL_HEAD_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone().multiplyScalar(1.35), metalness: 0.6, roughness: 0.45 });
-
-  // clip material shared by every 3D paperclip
 
   // drift dust (foreground motes)
   const dustN = 90;
@@ -136,7 +177,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const dust = new THREE.Points(dustGeo, DUST_MAT);
   scene.add(dust);
 
-  // TEXT MODE tint: rope/nails/clips/dust go phosphor
+  // TEXT MODE tint
   const applyTxt = (on: boolean) => {
     ROPE_MAT.color.copy(on ? COL_ROPE_TXT : COL_ROPE);
     NAIL_MAT.color.copy(on ? new THREE.Color("#38cd7e") : COL_NAIL);
@@ -159,9 +200,19 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   resize();
   window.addEventListener("resize", resize);
 
-  /* ── rope path build: ONE Z-shaped rope down the whole desk ── */
-  type Nail = { mesh: THREE.Group; x: number; y: number };
+  /* ── the ONE rope, PURE PHYSICS: no prescribed path. Nails (one per
+     band, alternating edges) anchor the chain; verlet particles +
+     gravity + distance constraints decide everything else. ── */
   let ropeGroup: THREE.Group | null = null;
+  let ropeMesh: THREE.Mesh | null = null;
+  type Phys = {
+    px: Float32Array; py: Float32Array;
+    ox: Float32Array; oy: Float32Array;
+    rest: Float32Array;
+    pins: Set<number>;
+    n: number;
+  };
+  let phys: Phys | null = null;
 
   const buildRope = () => {
     const rows = [...document.querySelectorAll<HTMLElement>(".band .band-row")];
@@ -169,63 +220,88 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     const vw = window.innerWidth;
     const rects = rows.map((el) => el.getBoundingClientRect());
     const docTop = (r: DOMRect) => r.top + window.scrollY;
-
-    // X turns alternate: row edges ± a margin so the rope reads as pinned
-    const margin = Math.min(90, vw * 0.06);
-    const pts: THREE.Vector3[] = [];
-    const nails: Nail[] = [];
-
-    // anchor tail: from the very top of the page down to the first row
-    const first = rects[0];
-    const xStart = Math.max(margin, first.left + 60);
-    const yStart = docTop(first) - 40;
-    pts.push(new THREE.Vector3(xStart - vw / 2, window.innerHeight / 2 - yStart, 0));
-
-    let side: "L" | "R" = "L";
-    // true content height (scrollHeight includes the viewport minimum on
-    // oversized windows — it would let the rope wander into blank space)
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
+
+    // nails: one per band, ALTERNATING edges — the only prescribed points
+    const anchors: [number, number][] = [];
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
-      // THE ROPE CROSSES THE CARDS: the run rides 6px inside each note's
-      // top edge — visibly crossing the card tops, never the data rows
-      const y = docTop(r) + 6;
-      if (y > pageH) break;    // row beyond the content — stop the walk
-      const xL = r.left + 24;
-      const xR = r.right - 24;
-      const nailX = side === "L" ? xL : xR;
-      // turn point at this row's edge
-      pts.push(new THREE.Vector3(nailX - vw / 2, window.innerHeight / 2 - y, 0));
-      nails.push({ mesh: null as unknown as THREE.Group, x: nailX, y });
-      // horizontal run to the opposite edge (slight sag baked in)
-      const oppX = side === "L" ? xR : xL;
-      const steps = 14;
-      for (let s = 1; s <= steps; s++) {
-        const t = s / steps;
-        const x = nailX + (oppX - nailX) * t;
-        const sag = Math.sin(Math.PI * t) * Math.min(10, (oppX - nailX) * 0.02);
-        const yClamped = Math.min(y + sag, pageH);
-        pts.push(new THREE.Vector3(x - vw / 2, window.innerHeight / 2 - yClamped, 0));
-      }
-      // inter-row descent: drop VERTICALLY in the margin just OUTSIDE the
-      // note edge — never a diagonal across the next band's paper
-      if (i < rects.length - 1) {
-        const next = rects[i + 1];
-        const nextY = Math.min(docTop(next) - 16, pageH);
-        const edgeX = (side === "L" ? xR + 12 : xL - 12); // outside the notes
-        const vsteps = 10;
-        for (let s = 1; s <= vsteps; s++) {
-          const t = s / vsteps;
-          pts.push(new THREE.Vector3(edgeX - vw / 2, window.innerHeight / 2 - (y + (nextY - y) * t), 0));
-        }
-        // the rope arrives at the same side — the next turn keeps it
-      }
-      side = side === "L" ? "R" : "L";
+      const y = docTop(r) - 10;
+      if (y > pageH) break;
+      const x = i % 2 === 0
+        ? Math.max(70, Math.min(vw * 0.24, r.left + vw * 0.1))
+        : Math.max(vw * 0.76, Math.min(vw - 70, r.right - vw * 0.1));
+      anchors.push([x, y]);
     }
 
-    // build one tube through the whole path
-    const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.2);
-    const geo = new THREE.TubeGeometry(curve, Math.min(900, pts.length * 3), 1.4, 6, false);
+    // chain: straight polylines between consecutive anchors, resampled
+    const path: [number, number][] = [];
+    for (let i = 0; i < anchors.length; i++) {
+      if (i > 0) {
+        const [ax, ay] = anchors[i - 1];
+        const [bx, by] = anchors[i];
+        for (let s = 1; s <= 8; s++) {
+          const t = s / 8;
+          path.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
+        }
+      } else {
+        path.push(anchors[0]);
+      }
+    }
+    const segLens: number[] = [];
+    let total = 0;
+    for (let i = 1; i < path.length; i++) {
+      const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+      segLens.push(d); total += d;
+    }
+    const n = Math.max(80, Math.min(360, Math.round(total / 40)));
+    const stepLen = total / (n - 1);
+    const px = new Float32Array(n);
+    const py = new Float32Array(n);
+    let segI = 0, segAcc = 0;
+    for (let i = 0; i < n; i++) {
+      const target = i * stepLen;
+      while (segI < segLens.length - 1 && segAcc + segLens[segI] < target) { segAcc += segLens[segI]; segI++; }
+      const t = segLens[segI] > 0 ? (target - segAcc) / segLens[segI] : 0;
+      px[i] = path[segI][0] + (path[segI + 1][0] - path[segI][0]) * t;
+      py[i] = path[segI][1] + (path[segI + 1][1] - path[segI][1]) * t;
+    }
+    // pins: the particle nearest each anchor (the nails hold these)
+    const pins = new Set<number>();
+    const nailMeta: { idx: number; x: number; y: number }[] = [];
+    for (const [ax, ay] of anchors) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < n; i++) {
+        const d = (px[i] - ax) * (px[i] - ax) + (py[i] - ay) * (py[i] - ay);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      pins.add(bi);
+      nailMeta.push({ idx: bi, x: ax, y: ay });
+    }
+    // rest: the straight spacing × SLACK — gravity turns the extra into hang
+    const rest = new Float32Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      rest[i] = Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) * SLACK;
+    }
+    phys = { px, py, ox: px.slice(), oy: py.slice(), rest, pins, n };
+
+    // tube topology once — the position attribute is rewritten per frame
+    const vcount = (TUBE_SEG + 1) * TUBE_RAD;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(vcount * 3), 3));
+    const idx = new Uint32Array(TUBE_SEG * TUBE_RAD * 6);
+    let k = 0;
+    for (let i = 0; i < TUBE_SEG; i++) {
+      for (let j = 0; j < TUBE_RAD; j++) {
+        const a = i * TUBE_RAD + j;
+        const b = i * TUBE_RAD + ((j + 1) % TUBE_RAD);
+        const cc = (i + 1) * TUBE_RAD + j;
+        const dd = (i + 1) * TUBE_RAD + ((j + 1) % TUBE_RAD);
+        idx[k++] = a; idx[k++] = cc; idx[k++] = b;
+        idx[k++] = b; idx[k++] = cc; idx[k++] = dd;
+      }
+    }
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
 
     if (ropeGroup) {
       deskGroup.remove(ropeGroup);
@@ -235,20 +311,146 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       });
     }
     ropeGroup = new THREE.Group();
-    const ropeMesh = new THREE.Mesh(geo, ROPE_MAT);
+    ropeMesh = new THREE.Mesh(geo, ROPE_MAT);
     ropeMesh.castShadow = true;
     ropeGroup.add(ropeMesh);
-    // nails at the turn points
-    for (const n of nails) {
+    for (const nm of nailMeta) {
       const nail = makeNailMesh(document.documentElement.classList.contains("txt-mode"));
-      nail.position.set(n.x - vw / 2, window.innerHeight / 2 - n.y, -4);
+      nail.position.set(nm.x - vw / 2, window.innerHeight / 2 - nm.y, -4);
       ropeGroup.add(nail);
     }
     deskGroup.add(ropeGroup);
   };
 
+  /** verlet step + distance constraints + rewrite the tube vertices */
+  const stepRope = (dt: number, t: number) => {
+    if (!phys || !ropeMesh) return;
+    const { px, py, ox, oy, rest, pins, n } = phys;
+    const dt2 = Math.min(dt, 1 / 30) * Math.min(dt, 1 / 30);
+    for (let i = 0; i < n; i++) {
+      if (i === grabIdx) { // the grabbed particle rides the pointer
+        px[i] = grabX; py[i] = grabY;
+        ox[i] = grabX; oy[i] = grabY;
+        continue;
+      }
+      if (pins.has(i)) continue;
+      const nx = px[i] + (px[i] - ox[i]) * DAMP;
+      const ny = py[i] + (py[i] - oy[i]) * DAMP + GRAV * dt2;
+      ox[i] = px[i]; oy[i] = py[i];
+      px[i] = nx; py[i] = ny;
+    }
+    for (let it = 0; it < ITER; it++) {
+      for (let i = 0; i < n - 1; i++) {
+        const dx = px[i + 1] - px[i];
+        const dy = py[i + 1] - py[i];
+        const d = Math.hypot(dx, dy) || 1e-6;
+        const diff = (d - rest[i]) / d;
+        const w0 = pins.has(i) || i === grabIdx ? 0 : 1;
+        const w1 = pins.has(i + 1) ? 0 : 1;
+        const sw = w0 + w1;
+        if (sw === 0) continue;
+        px[i] += dx * diff * (w0 / sw);
+        py[i] += dy * diff * (w0 / sw);
+        px[i + 1] -= dx * diff * (w1 / sw);
+        py[i + 1] -= dy * diff * (w1 / sw);
+      }
+    }
+    // rewrite the tube vertices along the hanging chain
+    const geo = ropeMesh.geometry as THREE.BufferGeometry;
+    const attr = geo.getAttribute("position") as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    const colAttr = geo.getAttribute("color") as THREE.BufferAttribute | undefined;
+    const colArr = colAttr ? (colAttr.array as Float32Array) : null;
+    const vw = window.innerWidth;
+    const ringPt = (ringI: number): [number, number] => {
+      const f = (ringI / TUBE_SEG) * (n - 1);
+      const i = Math.min(n - 2, Math.floor(f));
+      const t = f - i;
+      return [px[i] + (px[i + 1] - px[i]) * t, py[i] + (py[i + 1] - py[i]) * t];
+    };
+    const tangX = new Float32Array(TUBE_SEG + 1);
+    const tangY = new Float32Array(TUBE_SEG + 1);
+    for (let i = 0; i <= TUBE_SEG; i++) {
+      const [ax, ay] = ringPt(Math.max(0, i - 1));
+      const [bx, by] = ringPt(Math.min(TUBE_SEG, i + 1));
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1;
+      tangX[i] = dx / len; tangY[i] = dy / len;
+    }
+    // the wire pulse: a lit arc fades over PULSE_DUR from its anchor
+    let pulseOn = false;
+    let pulseReset = false;
+    if (pulseT0 >= 0) {
+      const age = t - pulseT0;
+      if (age > PULSE_DUR) {
+        pulseT0 = -1;
+        pulseReset = true;
+      } else {
+        const k = age / PULSE_DUR;
+        const env = k < 0.15 ? k / 0.15 : k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1;
+        const center = pulseI0 + (k * k * (3 - 2 * k)) * pulseSpanF;
+        for (let i = 0; i <= TUBE_SEG; i++) {
+          const d = i / TUBE_SEG - center;
+          ringCore[i] = env * Math.exp(-d * d * pulseK1);
+          ringHalo[i] = env * Math.exp(-d * d * pulseK2);
+        }
+        pulseOn = true;
+      }
+    }
+    if (pulseReset && colArr) {
+      colArr.fill(1);
+      if (colAttr) colAttr.needsUpdate = true;
+    }
+    let nX = 0, nY = 1;
+    for (let i = 0; i <= TUBE_SEG; i++) {
+      const dot = nX * tangX[i] + nY * tangY[i];
+      nX -= dot * tangX[i]; nY -= dot * tangY[i];
+      const len = Math.hypot(nX, nY) || 1;
+      nX /= len; nY /= len;
+      const [cx, cy] = ringPt(i);
+      const wx = cx - vw / 2;
+      const wy = window.innerHeight / 2 - cy;
+      const bX = -tangY[i], bY = tangX[i];
+      const bC = pulseOn ? ringCore[i] : 0;
+      const bH = pulseOn ? ringHalo[i] : 0;
+      const rr = SEG_R * (1 + 2.2 * bC + 0.7 * bH);
+      for (let j = 0; j < TUBE_RAD; j++) {
+        const th = (j / TUBE_RAD) * Math.PI * 2;
+        const co = Math.cos(th), si = Math.sin(th);
+        const o = (i * TUBE_RAD + j) * 3;
+        arr[o] = wx + (nX * co + bX * si) * rr;
+        arr[o + 1] = wy + (nY * co + bY * si) * rr;
+        arr[o + 2] = si * rr * 0.9;
+        if (colArr && pulseOn) {
+          const g = Math.min(1, 0.55 + bC * 1.6 + bH * 0.5);
+          const ho = i * TUBE_RAD + j;
+          colArr[ho * 4] = 0.16 + g * 0.5;
+          colArr[ho * 4 + 1] = g;
+          colArr[ho * 4 + 2] = g * 0.62;
+        }
+      }
+    }
+    attr.needsUpdate = true;
+    if (colAttr && pulseOn) colAttr.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
+
+  /** the rope's doc-space y at a given x (nearest particle) —
+      the paperclips hook onto the real sagged rope */
+  const ropeYAt = (docX: number, nearDocY: number): number | null => {
+    if (!phys) return null;
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < phys.n; i++) {
+      const dx = phys.px[i] - docX;
+      const dy = phys.py[i] - nearDocY;
+      const d = dx * dx * 4 + dy * dy * 0.35;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi >= 0 ? phys.py[bi] : null;
+  };
+
   /* ── 3D paperclips: one per note / cover card ── */
-  type ClipA = { el: HTMLElement; mesh: THREE.Mesh };
+  type ClipA = { el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number; pi: number; baseZ: number; swayZ: number; shakeZ: number };
   const clipAnchors: ClipA[] = [];
   const clipEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
   const syncClips = () => {
@@ -258,19 +460,27 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       const rect = el.getBoundingClientRect();
       if (!c) {
         const mesh = makeClipMesh(1, CLIP_MAT);
-        mesh.rotation.z = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
+        const baseZ = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
+        mesh.rotation.z = baseZ;
         mesh.position.z = 6;
         scene.add(mesh);
-        c = { el, mesh };
+        c = { el, mesh, cx: 0, nearDocY: 0, pi: 0, baseZ, swayZ: 0, shakeZ: 0 };
         clipAnchors.push(c);
       }
-      c.mesh.position.set(
-        rect.left + rect.width / 2 - window.innerWidth / 2,
-        // the hook rides the rope (which crosses 6px inside the note top);
-        // the legs run down across the card — the rope→card bridge
-        window.innerHeight / 2 - rect.top - 2,
-        6,
-      );
+      c.cx = rect.left + rect.width / 2;
+      c.nearDocY = rect.top + window.scrollY - 10;
+      c.mesh.position.x = c.cx - window.innerWidth / 2;
+      // chain fraction for the wire-pulse shake
+      if (phys) {
+        let bi = 0, bd = Infinity;
+        for (let i = 0; i < phys.n; i++) {
+          const dx = phys.px[i] - c.cx;
+          const dy = phys.py[i] - c.nearDocY;
+          const d = dx * dx * 4 + dy * dy * 0.35;
+          if (d < bd) { bd = d; bi = i; }
+        }
+        c.pi = bi;
+      }
     }
     for (let i = clipAnchors.length - 1; i >= 0; i--) {
       if (!els.includes(clipAnchors[i].el)) {
@@ -285,16 +495,59 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     buildRope();
     syncClips();
     applyTxt(document.documentElement.classList.contains("txt-mode"));
-    // the whole desk slides with scroll = camera travels top→bottom
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
   };
 
+  /* rope grab: pointer down near the rope pins the nearest particle to the
+     cursor; release springs it back (a held flick throws an ink burst) */
+  let grabIdx = -1;
+  let grabX = 0;
+  let grabY = 0;
+  let grabT0 = 0;
+  const INTERACTIVE = "a, button, input, textarea, .dossier, .band-rail";
+  const onGrabDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest(INTERACTIVE)) return;
+    if (!phys) return;
+    const docX = e.clientX;
+    const docY = e.clientY + window.scrollY;
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < phys.n; i++) {
+      const dx = phys.px[i] - docX;
+      const dy = phys.py[i] - docY;
+      const d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi >= 0 && bd < 110 * 110) {
+      grabIdx = bi; grabX = docX; grabY = docY; grabT0 = performance.now();
+    }
+  };
+  const onGrabMove = (e: PointerEvent) => {
+    if (grabIdx < 0) return;
+    grabX = e.clientX; grabY = e.clientY + window.scrollY;
+  };
+  const onGrabUp = (e: PointerEvent) => {
+    if (grabIdx < 0) return;
+    if (performance.now() - grabT0 > 140) inkBurst(e.clientX, e.clientY, 12);
+    grabIdx = -1;
+  };
+  window.addEventListener("pointerdown", onGrabDown);
+  window.addEventListener("pointermove", onGrabMove);
+  window.addEventListener("pointerup", onGrabUp);
+
   let raf = 0;
   let lastSync = 0;
+  let lastT = 0;
   let scrollDirty = true;
+  let activity = 0;
+  let activityTarget = 0;
+  let dustRot = 0;
+  const onActivity = (e: Event) => {
+    activityTarget = Math.max(0, Math.min(1, Number((e as CustomEvent<number>).detail) || 0));
+  };
+  window.addEventListener("sketch-activity", onActivity);
   const onScrollSync = () => {
     scrollDirty = true;
-    if (ropeGroup) ropeGroup.position.y = window.scrollY; // cheap: rope tracks scroll every frame
+    if (ropeGroup) ropeGroup.position.y = window.scrollY;
   };
   window.addEventListener("scroll", onScrollSync, { passive: true });
 
@@ -303,8 +556,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     if (scrollDirty || t - lastSync > 1200) {
       scrollDirty = false;
       lastSync = t;
-      // never let a sync error kill the render loop — the last good frame
-      // would freeze on screen (stale ropes floating in blank space)
       try {
         syncDesk();
       } catch (e) {
@@ -312,13 +563,40 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         scrollDirty = true;
       }
     }
-    // pendulum rock of the whole rope + clip shimmer (positions only)
-    if (ropeGroup) ropeGroup.rotation.z = Math.sin(t / 2400) * 0.004;
+    // REAL gravity: verlet step + tube rewrite every frame
+    const dt = lastT ? Math.min((t - lastT) / 1000, 1 / 30) : 1 / 60;
+    lastT = t;
+    stepRope(dt, t);
+    if (ropeGroup) ropeGroup.position.y = window.scrollY;
     for (let i = 0; i < clipAnchors.length; i++) {
       const c = clipAnchors[i];
-      c.mesh.rotation.z += Math.sin(t / 1500 + i) * 0.0006;
+      // idle micro-sway integrated explicitly so the wire-pulse shake
+      // coexists without accumulating rotation error
+      c.swayZ += Math.sin(t / 1500 + i) * 0.0006;
+      // wire pulse shakes clips near its path
+      let bump = 0;
+      if (pulseT0 >= 0 && phys && phys.n > 1) {
+        const ringF = (c.pi / (phys.n - 1)) * TUBE_SEG;
+        const ri = Math.max(0, Math.min(TUBE_SEG, Math.round(ringF)));
+        const raw = ringCore[ri];
+        bump = raw > 0.12 ? raw : 0;
+      }
+      c.shakeZ = bump * 0.087 * Math.sin(t / 45 + i * 1.7);
+      c.mesh.rotation.z = c.baseZ + c.swayZ + c.shakeZ;
+      // ride the sagging rope
+      const ropeY = ropeYAt(c.cx, c.nearDocY);
+      if (ropeY != null) {
+        c.mesh.position.y = window.innerHeight / 2 - (ropeY - window.scrollY) - 4 - bump * 2;
+      }
     }
-    dust.rotation.z = t / 90000;
+    // desk dust eases with the activity level
+    activity += (activityTarget - activity) * Math.min(1, dt * 2.5);
+    DUST_MAT.size = 3 + 2.8 * activity;
+    DUST_MAT.opacity = REDUCED_MOTION ? 0.14 : 0.12 + 0.38 * activity;
+    if (!REDUCED_MOTION) {
+      dustRot += (0.006 + activity * 0.05) * dt;
+      dust.rotation.z = dustRot;
+    }
     renderer.render(scene, camera);
   };
   const onVis = () => {
@@ -333,8 +611,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   };
   document.addEventListener("visibilitychange", onVis);
   raf = requestAnimationFrame(tick);
-  // cover/image loads shift the layout after first paint — force rebuilds
-  // so the rope never lingers on a stale geometry
   window.addEventListener("load", () => { scrollDirty = true; });
   for (const ms of [1500, 4000, 8000]) {
     setTimeout(() => { scrollDirty = true; }, ms);
@@ -342,8 +618,15 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
 
   return () => {
     window.removeEventListener("resize", resize);
+    window.removeEventListener("sketch-txt", onTxt);
+    window.removeEventListener("sketch-wire-pulse", onWirePulse);
+    window.removeEventListener("sketch-activity", onActivity);
+    window.removeEventListener("pointerdown", onGrabDown);
+    window.removeEventListener("pointermove", onGrabMove);
+    window.removeEventListener("pointerup", onGrabUp);
     window.removeEventListener("scroll", onScrollSync);
     document.removeEventListener("visibilitychange", onVis);
+    grabIdx = -1;
     cancelAnimationFrame(raf);
     if (ropeGroup) {
       deskGroup.remove(ropeGroup);
