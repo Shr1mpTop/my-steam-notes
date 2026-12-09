@@ -214,24 +214,34 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   };
   let phys: Phys | null = null;
 
+  let layoutKey = "";
   const buildRope = () => {
     const rows = [...document.querySelectorAll<HTMLElement>(".band .band-row")];
     if (rows.length === 0) return;
     const vw = window.innerWidth;
     const rects = rows.map((el) => el.getBoundingClientRect());
     const docTop = (r: DOMRect) => r.top + window.scrollY;
+    // rebuild gate: only real layout changes re-initialize the physics —
+    // bucketed doc tops + count only (width/innerHeight jitter with the
+    // scrollbar and would snap the settled rope every sync)
+    const key = rows.length + "|" + rows.map((el) => {
+      const r = el.getBoundingClientRect();
+      return Math.round((r.top + window.scrollY) / 14);
+    }).join(",");
+    if (key === layoutKey) return;
+    layoutKey = key;
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
 
-    // nails: one per band, ALTERNATING edges — the only prescribed points
+    // nails: THREE per band (left, centre-high, right) — spread and rich
     const anchors: [number, number][] = [];
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
       const y = docTop(r) - 10;
       if (y > pageH) break;
-      const x = i % 2 === 0
-        ? Math.max(70, Math.min(vw * 0.24, r.left + vw * 0.1))
-        : Math.max(vw * 0.76, Math.min(vw - 70, r.right - vw * 0.1));
-      anchors.push([x, y]);
+      const xL = Math.max(60, r.left + vw * 0.05);
+      const xR = Math.min(vw - 60, r.right - vw * 0.05);
+      const xC = (xL + xR) / 2 + (i % 2 ? 30 : -30);
+      anchors.push([xL, y + 2], [xC, y - 14], [xR, y + 2]);
     }
 
     // chain: straight polylines between consecutive anchors, resampled
