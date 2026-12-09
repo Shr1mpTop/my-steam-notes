@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-10T04:25:27.752267+08:00",
+  "updated_at": "2026-12-10T04:55:36.450720+08:00",
   "player": {
-    "personaname": "她饮茅台多了",
-    "online": true,
+    "personaname": "俊林叔叔阳具店",
+    "online": false,
     "currently_playing": "",
     "level": 30,
-    "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg"
+    "avatarfull": ""
   },
   "milestone": {
     "total_hours": 6160.3,
@@ -6410,15 +6410,15 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-12-03T04:25:27.874940+08:00",
-    "window_end": "2026-12-10T04:25:27.874940+08:00",
+    "window_start": "2026-12-03T04:55:36.748290+08:00",
+    "window_end": "2026-12-10T04:55:36.748290+08:00",
     "members": [
       {
         "id": "self",
         "steamid": "76561198367786896",
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
-        "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
+        "profileurl": "",
         "is_self": true,
         "last_seen_at": "2026-12-10T04:25:25.404483+08:00",
         "current": {
@@ -7100,7 +7100,7 @@
           },
           {
             "start": "2026-12-10T04:25:25.409407+08:00",
-            "end": "2026-12-10T04:25:27.874940+08:00",
+            "end": "2026-12-10T04:40:25.409407+08:00",
             "status": "playing",
             "game": "Dead by Daylight",
             "gameid": "381210"
@@ -7775,13 +7775,6 @@
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-03T04:55:25.430945+08:00",
-            "end": "2026-12-03T05:10:25.430945+08:00",
-            "status": "playing",
-            "game": "Dota 2",
-            "gameid": "570"
-          },
           {
             "start": "2026-12-03T05:25:25.499474+08:00",
             "end": "2026-12-03T05:40:25.499474+08:00",
@@ -11708,21 +11701,21 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-10T04:25:27.922134+08:00",
+    "updated_at": "2026-12-10T04:55:36.888750+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
       {
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
         "hours": 6160.3,
         "is_self": true
       }
     ],
     "leaderboard_2weeks": [
       {
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
         "hours": 48.3,
         "is_self": true
       }
