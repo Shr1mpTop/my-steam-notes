@@ -448,7 +448,7 @@ html.txt-mode .ink-range {
 }
 .heat-cells .hc {
   display: block; height: 14px;
-  background: var(--ink);
+  background: var(--pig, var(--ink));
   border-radius: 2px;
 }
 .heat-cells.ruler { gap: 2px; }
@@ -465,7 +465,7 @@ html.txt-mode .ink-range {
   margin-top: 8px;
   font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
 }
-.heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
+.heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--pig, var(--ink)); }
 .heat-legend span:not(.hc) { color: var(--ink-2); padding: 0 2px; }
 
 /* mobile ladder rows: grid, but the template must match what the row
@@ -558,32 +558,74 @@ html.txt-mode .ink-range {
 .seg button:hover { background: rgba(51, 50, 46, 0.08); }
 .seg button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
-/* ── day ledger bar: ‹ › calendar stepping + 今天/昨天/前天 pills +
-   a select over every retained poll day — any day, one click ── */
-.daybar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 12px; }
-.daybar .seg { margin-bottom: 0; }
-.day-arrow {
-  font-family: var(--head); font-size: 17px; line-height: 1; color: var(--ink-2);
-  background: transparent;
-  border: 1.3px solid rgba(51, 50, 46, 0.55);
-  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
-  padding: 2px 9px 4px;
-  cursor: pointer;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+/* ── day filmstrip: one stamp per retained day — no arrows, no dropdown;
+   scrolls horizontally when the retention window outgrows the note ── */
+.daystrip {
+  display: flex; gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  margin-bottom: 12px;
 }
-.day-arrow:hover:not(:disabled) { background: rgba(51, 50, 46, 0.08); color: var(--ink); }
-.day-arrow:disabled { opacity: 0.3; cursor: default; }
-.day-select {
+.daystrip::-webkit-scrollbar { display: none; }
+.daychip {
+  flex: none;
   font-family: var(--hand); font-size: 14.5px; color: var(--ink-2);
   background: transparent;
   border: 1.3px solid rgba(51, 50, 46, 0.55);
   border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
-  padding: 2px 6px;
-  cursor: pointer; max-width: 170px;
+  padding: 2px 12px 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
-.day-select:hover, .day-select.on { color: var(--ink); background: rgba(51, 50, 46, 0.08); }
-.day-select option { color: #1c1b18; background: #fffdf5; }
-.seg button.nodata { opacity: 0.55; border-style: dashed; }
+.daychip:hover { background: rgba(51, 50, 46, 0.08); color: var(--ink); }
+.daychip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.daychip.nodata { opacity: 0.5; border-style: dashed; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   水彩颜料系统 · WATERCOLOR SYSTEM (round 1 of the coloring project)
+   ─ palette: 7 muted pigments for the data domains
+     青 qing = presence/social · 朱 zhu = wire/events · 藤黄 huang = rank
+     蓝靛 dai = my time/night · 苔绿 moss = vault/library · 胭脂 yan = world
+     紫藤 zi = ebb & flow
+   ─ every consumer goes through --pig* tokens set by .pig-<name>, so
+     html.txt-mode keeps flipping everything to phosphor untouched
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --wc-qing: #3e7d99; --wc-qing-w: rgba(62, 125, 153, 0.20); --wc-qing-w2: rgba(62, 125, 153, 0.11); --wc-qing-ink: #2f647c;
+  --wc-zhu: #c05a45; --wc-zhu-w: rgba(192, 90, 69, 0.20); --wc-zhu-w2: rgba(192, 90, 69, 0.11); --wc-zhu-ink: #99452f;
+  --wc-huang: #c08a1e; --wc-huang-w: rgba(192, 138, 30, 0.22); --wc-huang-w2: rgba(192, 138, 30, 0.12); --wc-huang-ink: #8f6414;
+  --wc-dai: #5b6ea8; --wc-dai-w: rgba(91, 110, 168, 0.20); --wc-dai-w2: rgba(91, 110, 168, 0.11); --wc-dai-ink: #47548a;
+  --wc-moss: #5e8b4f; --wc-moss-w: rgba(94, 139, 79, 0.20); --wc-moss-w2: rgba(94, 139, 79, 0.11); --wc-moss-ink: #486d3b;
+  --wc-yan: #b05775; --wc-yan-w: rgba(176, 87, 117, 0.20); --wc-yan-w2: rgba(176, 87, 117, 0.11); --wc-yan-ink: #8e4360;
+  --wc-zi: #7b6fae; --wc-zi-w: rgba(123, 111, 174, 0.20); --wc-zi-w2: rgba(123, 111, 174, 0.11); --wc-zi-ink: #5f5490;
+}
+.pig-qing { --pig: var(--wc-qing); --pig-w: var(--wc-qing-w); --pig-w2: var(--wc-qing-w2); --pig-ink: var(--wc-qing-ink); }
+.pig-zhu { --pig: var(--wc-zhu); --pig-w: var(--wc-zhu-w); --pig-w2: var(--wc-zhu-w2); --pig-ink: var(--wc-zhu-ink); }
+.pig-huang { --pig: var(--wc-huang); --pig-w: var(--wc-huang-w); --pig-w2: var(--wc-huang-w2); --pig-ink: var(--wc-huang-ink); }
+.pig-dai { --pig: var(--wc-dai); --pig-w: var(--wc-dai-w); --pig-w2: var(--wc-dai-w2); --pig-ink: var(--wc-dai-ink); }
+.pig-moss { --pig: var(--wc-moss); --pig-w: var(--wc-moss-w); --pig-w2: var(--wc-moss-w2); --pig-ink: var(--wc-moss-ink); }
+.pig-yan { --pig: var(--wc-yan); --pig-w: var(--wc-yan-w); --pig-w2: var(--wc-yan-w2); --pig-ink: var(--wc-yan-ink); }
+.pig-zi { --pig: var(--wc-zi); --pig-w: var(--wc-zi-w); --pig-w2: var(--wc-zi-w2); --pig-ink: var(--wc-zi-ink); }
+
+/* the wash: pigment bleeding off the note's top-right corner, layered
+   radial blots under the ink frame (multiply = soak into the paper) */
+.note[class*="pig-"]::before {
+  content: "";
+  position: absolute; top: -26px; right: -30px;
+  width: 235px; height: 165px;
+  background:
+    radial-gradient(52% 62% at 60% 36%, var(--pig-w) 0%, transparent 76%),
+    radial-gradient(42% 55% at 26% 64%, var(--pig-w2) 0%, transparent 80%),
+    radial-gradient(36% 42% at 84% 76%, var(--pig-w) 0%, transparent 82%);
+  transform: rotate(-3deg);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  .note[class*="pig-"]::before { top: -16px; right: -18px; width: 150px; height: 110px; }
+}
 
 /* ── day ledger rows: Σ column + per-person game chips — the
    "what + how long" answer lives on the page, not in a tooltip ── */
@@ -643,7 +685,6 @@ html.txt-mode .ink-range {
   .day-games { padding-left: 98px; }
   .day-games .dg { max-width: 150px; }
   .heat-row .ht { width: 46px; font-size: 11px; }
-  .day-select { max-width: 132px; }
 }
 
 /* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
@@ -800,11 +841,13 @@ html.txt-mode .note .tape {
 html.txt-mode .seg button { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
 html.txt-mode .seg button:hover { background: rgba(63, 255, 127, 0.14); }
 html.txt-mode .seg button.on { background: var(--mint); color: #000; border-color: var(--mint); }
-/* day ledger bar + chips under phosphor */
-html.txt-mode .day-arrow { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
-html.txt-mode .day-arrow:hover:not(:disabled) { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
-html.txt-mode .day-select { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); background: rgba(0, 0, 0, 0.72); }
-html.txt-mode .day-select option { color: var(--txt-2); background: #060606; }
+/* day filmstrip + chips under phosphor */
+html.txt-mode .daychip { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
+html.txt-mode .daychip:hover { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
+html.txt-mode .daychip.on { background: var(--mint); color: #000; border-color: var(--mint); }
+/* watercolor washes are a light-mode pigment thing — phosphor stays pure */
+html.txt-mode .note[class*="pig-"]::before { display: none; }
+html.txt-mode .heat-legend .hc { background: var(--txt-2); }
 html.txt-mode .day-games .dg, html.txt-mode .day-tally .dg { border-color: rgba(63, 255, 127, 0.45); color: var(--txt-2); }
 html.txt-mode .day-games .dg b, html.txt-mode .day-tally .dg b { color: var(--txt-3); }
 html.txt-mode .heat-row .hn .now { color: var(--mint); }
@@ -1104,7 +1147,7 @@ html.txt-mode .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
 html.txt-mode .hero::before {
   background: repeating-conic-gradient(from 8deg, rgba(63, 255, 127, 0.2) 0deg 3.5deg, transparent 3.5deg 13deg);
 }
-.hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--ink); }
+.hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--pig-ink, var(--ink)); }
 .hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
 .hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
 

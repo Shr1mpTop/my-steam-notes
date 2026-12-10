@@ -106,13 +106,13 @@ const safeName = (n: string | null | undefined): string => {
   const visible = (n ?? "").replace(/[\p{C}\p{Z}]/gu, "").trim();
   return visible ? n! : "(unnamed)";
 };
-function Note({ seed, w, dy, rot, title, hint, count, mark, children }: {
+function Note({ seed, w, dy, rot, title, hint, count, mark, pig, children }: {
   seed: number; w?: string; dy?: number; rot?: number;
-  title: string; hint?: string; count?: string; mark?: string; children: ReactNode;
+  title: string; hint?: string; count?: string; mark?: string; pig?: string; children: ReactNode;
 }) {
   return (
     <article
-      className="note sway"
+      className={`note sway${pig ? ` pig-${pig}` : ""}`}
       data-rot={rot ?? 0}
       data-mark={mark}
       style={{ width: w, "--dy": `${dy ?? 0}px`, "--rot": `${rot ?? 0}deg` } as CSSProperties}
@@ -151,15 +151,8 @@ function Band({ n, v, children }: { n: string; v: string; children: ReactNode })
 /* ── band 01: the day ledger — anyone, any day ── */
 export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; allHours?: number[]; dayLabel?: string }
 
-/* +08:00 calendar arithmetic: the collector stamps local ISO dates, so the
-   ledger lives in that zone regardless of the browser's own offset. Noon
-   anchoring keeps the date parts stable; the +8h shift lets UTC getters
-   read the +08 wall clock. */
-function addDaysIso(iso: string, n: number): string {
-  const t = new Date(`${iso}T12:00:00+08:00`).getTime() + n * 86400000;
-  const d = new Date(t + 8 * 3600000);
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
-}
+/* +08:00 calendar: the collector stamps local ISO dates, so the ledger
+   labels live in that zone regardless of the browser's own offset */
 function todayIso(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" }); // YYYY-MM-DD
 }
@@ -193,7 +186,7 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
   const p = me.data?.latest_presence;
   const st = p?.gameextrainfo ? `▸ ${p.gameextrainfo}` : p && p.personastate > 0 ? "online" : "offline";
   return (
-    <Note seed={0} w="31%" dy={6} rot={0.35} title="Self Desk" hint="me · status" count={st}>
+    <Note pig="qing" seed={0} w="31%" dy={6} rot={0.35} title="Self Desk" hint="me · status" count={st}>
       {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" />}
       {/* overflow:hidden = BFC beside the floated .self-ava: the hero stats
         narrow and wrap in the remaining width instead of overlapping it */}
@@ -225,12 +218,6 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
     s.add(today);
     return [...s].sort();
   }, [all.data, m.data, today]);
-  const oldest = navDays[0] ?? sel;
-  const step = (n: number) => {
-    const next = addDaysIso(sel, n);
-    if (next < oldest || next > today) return;
-    setDay(next === today ? "today" : next);
-  };
   const friends = useMemo(
     () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
     [m.data],
@@ -268,50 +255,45 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const shown = showAll ? friends : active;
   const hasData = (iso: string) => (m.data?.days ?? []).includes(iso);
   const pickedDay = dayLabel(sel);
+  // keep the picked day stamp in view inside the filmstrip (nearest/center
+  // never scrolls the page vertically when the strip is already on screen)
+  const chipRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = chipRef.current;
+    if (!el) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "nearest", inline: "center", behavior: smooth ? "smooth" : "auto" });
+  }, [sel, m.data]);
 
   return (
     <Band n="01" v={isToday ? "TODAY · WHO IS PLAYING" : `${pickedDay} · WHO WAS PLAYING`}>
       <div className="band-row">
         <MeNote dash={dash} />
         <Note
-          seed={1} w="63%" dy={0} rot={-0.35}
+          pig="qing" seed={1} w="63%" dy={0} rot={-0.35}
           title="Presence Heat"
           hint={isToday ? "friend × hour · playing polls today" : "friend × hour · that day's poll ledger"}
           count={m.data ? `${navDays.length} days on file` : undefined}
         >
-          {/* ── day ledger bar: ‹ › calendar stepping + quick pills + every retained day ── */}
-          <div className="daybar">
-            <button className="day-arrow" onClick={() => step(-1)} disabled={sel <= oldest} aria-label="previous day">‹</button>
-            <div className="seg" role="tablist" aria-label="quick days">
-              {[0, 1, 2].map((n) => {
-                const iso = n === 0 ? "today" : addDaysIso(today, -n);
-                const dIso = n === 0 ? today : iso;
-                const nodata = !hasData(dIso);
-                return (
-                  <button
-                    key={n}
-                    className={day === iso ? "on" : nodata ? "nodata" : ""}
-                    title={nodata ? `${dayLabel(dIso)}没有轮询记录` : undefined}
-                    onClick={() => setDay(iso)}
-                  >
-                    {n === 0 ? "今天" : `${n === 1 ? "昨天" : "前天"} ${iso.slice(5)}`}
-                  </button>
-                );
-              })}
-            </div>
-            <select
-              className={`day-select${isToday ? "" : " on"}`}
-              value={isToday ? "today" : sel}
-              onChange={(e) => setDay(e.target.value)}
-              aria-label="pick any retained day"
-            >
-              {[...navDays].reverse().map((d) => (
-                <option key={d} value={d === today ? "today" : d}>
-                  {d === today ? `今天 · ${today.slice(5)}` : dayLabel(d)}
-                </option>
-              ))}
-            </select>
-            <button className="day-arrow" onClick={() => step(1)} disabled={sel >= today} aria-label="next day">›</button>
+          {/* ── day filmstrip: one stamp per retained day, no arrows, no dropdown ── */}
+          <div className="daystrip" role="tablist" aria-label="ledger day">
+            {navDays.map((d) => {
+              const on = d === sel;
+              const nodata = !hasData(d);
+              return (
+                <button
+                  key={d}
+                  ref={on ? chipRef : undefined}
+                  className={`daychip${on ? " on" : ""}${nodata ? " nodata" : ""}`}
+                  role="tab"
+                  aria-selected={on}
+                  title={nodata ? `${dayLabel(d)}没有轮询记录` : undefined}
+                  onClick={() => setDay(d === today ? "today" : d)}
+                >
+                  {d === today ? "今天" : dayLabel(d)}
+                </button>
+              );
+            })}
           </div>
           <div className="heat-stats">
             <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">Σ playtime · {isToday ? "today" : pickedDay}</div></div>
@@ -537,7 +519,7 @@ function WireBand() {
   return (
     <Band n="02" v="THE WIRE">
       <div className="band-row">
-        <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs" mark="telegraph">
+        <Note pig="zhu" seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs" mark="telegraph">
           {events.map((e, i) => {
             const count = e.count > 1 ? ` ×${e.count}` : "";
             const lines = [`${e.who} ▸ ${e.game}${count}`, `${fmtClock(e.tsEnd)} – ${fmtClock(e.ts)}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
@@ -562,7 +544,7 @@ function WireBand() {
           })}
           {events.length === 0 && <div className="wire-row"><span className="gm">no transmissions yet — the wire is quiet</span></div>}
         </Note>
-        <Note seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
+        <Note pig="zhu" seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
           {(() => {
             // when every row sits at the poll cap the bars carry zero
             // information — fall back to a pure text ranking
@@ -606,7 +588,7 @@ function LadderBand() {
   return (
     <Band n="03" v="THE LADDER">
       <div className="band-row">
-        <Note seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
+        <Note pig="huang" seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
           {rows.map((r, i) => {
             const hrs = l.data?.leaderboard_2weeks ? r.two_week_hours : r.hours;
             const nm = dispName(r.name);
@@ -652,7 +634,7 @@ function RhythmNote() {
     [`${WD_LABELS[x.wd]} · avg ${x.avg_h.toFixed(1)} h`, `peak ${x.max_h.toFixed(1)} h · played ${x.played_days}/${x.days} days`];
   const tip = (x: number, y: number, t: string, lines: string[]) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
   return (
-    <Note seed={17} w="36%" dy={4} rot={0.3} title="Weekly Rhythm" hint="avg hours · per weekday" count={r.data ? WD_LABELS.length + "d" : undefined}>
+    <Note pig="dai" seed={17} w="36%" dy={4} rot={0.3} title="Weekly Rhythm" hint="avg hours · per weekday" count={r.data ? WD_LABELS.length + "d" : undefined}>
       {wd.map((x) => {
         const lines = tipFor(x);
         return (
@@ -701,7 +683,7 @@ function MyTimeBand() {
     <Band n="04" v="MY TIME · 60 DAYS">
       <div className="band-row">
         <RhythmNote />
-        <Note seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one line per day" count={`${streak}d streak`}>
+        <Note pig="dai" seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one line per day" count={`${streak}d streak`}>
           <svg className="spark" viewBox={`0 0 ${W} 44`} preserveAspectRatio="none" role="img" aria-label="daily playtime, last 60 days">
             <line x1="0" y1="41.5" x2={W} y2="41.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
             <polyline
@@ -740,7 +722,7 @@ function VaultBand() {
   return (
     <Band n="05" v="THE VAULT">
       <div className="band-row">
-        <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
+        <Note pig="moss" seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
             <div className="ladder-row"><span className="nm">owned</span><span className="cbar"><i style={{ width: "100%" }} /></span><span className="hrs">{s?.owned ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">priced</span><span className="cbar"><i style={{ width: Math.round(((s?.priced ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.priced ?? "—"}</span></div>
@@ -748,7 +730,7 @@ function VaultBand() {
             <div className="ladder-row"><span className="nm">$/hour</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
           </div>
         </Note>
-        <Note seed={18} w="31%" dy={22} rot={0.25} title="Genres" hint="hours-weighted mix" count={`${g.data?.mix?.length ?? 0}`}>
+        <Note pig="moss" seed={18} w="31%" dy={22} rot={0.25} title="Genres" hint="hours-weighted mix" count={`${g.data?.mix?.length ?? 0}`}>
           {genres.map((x) => {
             return (
               <div
@@ -768,7 +750,7 @@ function VaultBand() {
           })}
           {genres.length === 0 && <div className="wire-row"><span className="gm">genre mix warming up…</span></div>}
         </Note>
-        <Note seed={7} w="36%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
+        <Note pig="moss" seed={7} w="36%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
           {top.map((t) => (
             <div key={t.fmt} className="ladder-row">
               <span className="nm">{t.name ?? t.fmt}</span>
@@ -931,7 +913,7 @@ function WorldBand() {
   return (
     <Band n="06" v="THE WORLD">
       <div className="band-row">
-        <Note seed={8} w="35%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
+        <Note pig="yan" seed={8} w="35%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
           {(news.data?.news ?? []).slice(0, 6).map((n) => (
             <a
               key={`${n.appid}-${n.title}`}
@@ -950,7 +932,7 @@ function WorldBand() {
           ))}
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
         </Note>
-        <Note seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock % · bar = rarity" count={`${rare.data?.rare?.length ?? 0}`}>
+        <Note pig="yan" seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock % · bar = rarity" count={`${rare.data?.rare?.length ?? 0}`}>
           {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
             const lines = [r.label ?? r.apiname, `${r.game} · ${r.pct}% of all players unlocked it${typeof r.days_ago === "number" ? ` · ${r.days_ago}d ago` : ""}`];
             return (
@@ -974,7 +956,7 @@ function WorldBand() {
           })}
           {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">nothing rare yet</span></div>}
         </Note>
-        <Note seed={10} w="30%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
+        <Note pig="yan" seed={10} w="30%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
           {(bans.data?.flagged_friends ?? []).slice(0, 5).map((b) => (
             <div key={b.steamid} className="ladder-row">
               <span className="nm">{safeName(b.name)}</span>
@@ -1002,7 +984,7 @@ function RhythmBand() {
   return (
     <Band n="07" v="EBB & FLOW">
       <div className="band-row">
-        <Note seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
+        <Note pig="zi" seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
           {(cop.data?.moments ?? []).slice(0, 6).map((m) => {
             const who = m.names || "好友们";
             const mins = m.my_polls || 0;
@@ -1037,7 +1019,7 @@ function RhythmBand() {
             </div>
           )}
         </Note>
-        <Note seed={13} w="33%" dy={18} rot={-0.3} title="Two-Week Movers" hint="2w delta">
+        <Note pig="zi" seed={13} w="33%" dy={18} rot={-0.3} title="Two-Week Movers" hint="2w delta">
           {gainers.map((g) => (
             <div key={g.name} className="ladder-row">
               <span className="nm">{g.name}</span>
@@ -1054,7 +1036,7 @@ function RhythmBand() {
             <div className="ladder-row"><span className="nm dim">the rest of the roster held steady</span></div>
           )}
         </Note>
-        <Note seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
+        <Note pig="zi" seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
           {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
             <div key={h.appid} className="ladder-row">
               <span className={`nm${/^App \d+$/.test(h.name ?? "") ? " dim" : ""}`}>{h.name}</span>
@@ -1182,7 +1164,7 @@ function CommonBand() {
   return (
     <Band n="09" v="COMMON GROUND">
       <div className="band-row">
-        <Note seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
+        <Note pig="huang" seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
           {shared.map((s) => {
             const friendTop = [...s.friends].sort((a, b) => b.hours - a.hours)[0];
             const lines = [
@@ -1209,7 +1191,7 @@ function CommonBand() {
           })}
           {shared.length === 0 && <div className="wire-row"><span className="gm">no shared titles recorded</span></div>}
         </Note>
-        <Note seed={16} w="38%" dy={20} rot={0.3} title="Night Owls" hint="00–06 hours · lifetime" count={`${nowl.data?.count ?? 0}`}>
+        <Note pig="dai" seed={16} w="38%" dy={20} rot={0.3} title="Night Owls" hint="00–06 hours · lifetime" count={`${nowl.data?.count ?? 0}`}>
           {owls.map((o) => {
             const lines = [o.name, `${hoursFmt(o.night_hours * 60)} between 00:00 and 06:00 · lifetime`];
             const tip = (x: number, y: number, t: string) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
