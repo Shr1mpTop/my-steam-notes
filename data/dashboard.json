@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11T06:25:59.830711+08:00",
+  "updated_at": "2026-12-11T06:56:30.179230+08:00",
   "player": {
     "personaname": "她饮茅台多了",
     "online": false,
@@ -6491,8 +6491,8 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-12-04T06:25:59.944556+08:00",
-    "window_end": "2026-12-11T06:25:59.944556+08:00",
+    "window_start": "2026-12-04T06:56:30.290520+08:00",
+    "window_end": "2026-12-11T06:56:30.290520+08:00",
     "members": [
       {
         "id": "self",
@@ -6501,9 +6501,9 @@
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
         "is_self": true,
-        "last_seen_at": "2026-12-11T06:25:57.410926+08:00",
+        "last_seen_at": "2026-12-11T06:55:49.053576+08:00",
         "current": {
-          "timestamp": "2026-12-11T06:25:57.410926+08:00",
+          "timestamp": "2026-12-11T06:55:49.053576+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -7216,7 +7216,7 @@
           },
           {
             "start": "2026-12-11T06:25:57.415312+08:00",
-            "end": "2026-12-11T06:25:59.944556+08:00",
+            "end": "2026-12-11T06:40:57.415312+08:00",
             "status": "playing",
             "game": "Dead by Daylight",
             "gameid": "381210"
@@ -11732,7 +11732,7 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-11T06:25:59.987980+08:00",
+    "updated_at": "2026-12-11T06:56:30.333011+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
