@@ -115,6 +115,21 @@ pre { margin: 0; }
 .mast-title .h1 {
   font-family: var(--head); font-size: 44px; font-weight: 700;
   line-height: 0.9; letter-spacing: 0.01em; color: var(--ink);
+  position: relative;
+}
+/* the palette announcement: a 4-pigment highlighter swipe under the title */
+.mast-title .h1::after {
+  content: ""; position: absolute; left: 2px; right: 6px; bottom: 0; height: 8px;
+  background: linear-gradient(90deg,
+    var(--wc-qing-w) 0%, var(--wc-qing-w) 30%,
+    var(--wc-zhu-w) 30%, var(--wc-zhu-w) 52%,
+    var(--wc-huang-w) 52%, var(--wc-huang-w) 72%,
+    var(--wc-dai-w) 72%, var(--wc-dai-w) 90%,
+    transparent 90%);
+  transform: rotate(-0.5deg);
+  border-radius: 3px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 .mast-title .h2 {
   font-family: var(--hand); font-size: 15px; color: var(--ink-3);
@@ -528,7 +543,7 @@ html.txt-mode .ink-range {
   background: transparent; border: none; border-bottom: 1px dashed rgba(51,50,46,0.4);
   cursor: pointer; padding: 2px 0; margin-top: 4px;
 }
-.idle-toggle:hover { color: var(--ink); }
+.idle-toggle:hover { color: var(--pig-ink, var(--ink)); }
 
 /* hero strip at the top of the presence heat note */
 .heat-stats {
@@ -622,7 +637,8 @@ html.txt-mode .ink-range {
 
 /* the wash: pigment bleeding off the top-right corner, layered radial
    blots under the ink frame (multiply = soak into the paper). Notes and
-   the friendship dossier share the treatment. */
+   the friendship dossier share the treatment. The dossier variant tucks
+   its bleed inside the modal box — overflow:auto would grow scrollbars. */
 .note[class*="pig-"]::before,
 .dossier[class*="pig-"]::before {
   content: "";
@@ -635,6 +651,17 @@ html.txt-mode .ink-range {
   transform: rotate(-3deg);
   mix-blend-mode: multiply;
   pointer-events: none;
+}
+.dossier[class*="pig-"]::before { top: -14px; right: 10px; width: 200px; height: 140px; }
+
+/* edge sedimentation: a shared turbulence-displacement filter roughens
+   the wash silhouettes — pigment granulates instead of a clean gradient */
+.note[class*="pig-"]::before,
+.dossier[class*="pig-"]::before { filter: url(#wc-grain); }
+@media (max-width: 700px) {
+  /* small screens skip the displacement: cheaper raster, washes dimmer */
+  .note[class*="pig-"]::before,
+  .dossier[class*="pig-"]::before { filter: none; }
 }
 @media (max-width: 480px) {
   .note[class*="pig-"]::before { top: -16px; right: -18px; width: 150px; height: 110px; }
@@ -861,6 +888,7 @@ html.txt-mode .daychip.on { background: var(--mint); color: #000; border-color: 
 /* watercolor washes are a light-mode pigment thing — phosphor stays pure */
 html.txt-mode .note[class*="pig-"]::before,
 html.txt-mode .dossier[class*="pig-"]::before { display: none; }
+html.txt-mode .mast-title .h1::after { display: none; }
 html.txt-mode .heat-legend .hc { background: var(--txt-2); }
 html.txt-mode .spark { color: var(--txt-2); }
 html.txt-mode .band[class*="pig-"] .bh-title .ch { color: var(--ink); }
@@ -998,7 +1026,7 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 .dossier-body { display: grid; gap: 6px; }
 .dossier-sec {
   font-family: var(--head); font-size: 18px; font-weight: 700;
-  color: #1c1b18; margin-top: 6px;
+  color: var(--pig-ink, #1c1b18); margin-top: 6px;
 }
 
 /* ── the shelf: pencil-sketch cover cards ── */

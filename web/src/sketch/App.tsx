@@ -1657,6 +1657,16 @@ export function SketchApp() {
   return (
     <>
       <InkRange />
+      {/* watercolor edge-grain: one shared displacement filter that every
+          wash pseudo-element references (theme.css filter: url(#wc-grain)) */}
+      <svg className="wc-defs" width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
+        <defs>
+          <filter id="wc-grain" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.09 0.12" numOctaves="3" seed="11" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
       <canvas ref={canvasRef} className="stage-canvas" />
       <TipLayer />
       <BandRail live={liveBand} />
