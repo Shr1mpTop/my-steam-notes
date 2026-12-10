@@ -6,7 +6,7 @@ import type { DashboardData } from "../types";
 import { RoughFrame } from "./frames";
 import rough from "roughjs";
 import type { RoughSVG } from "roughjs/bin/svg";
-import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName } from "./sketchy";
+import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName, crayon } from "./sketchy";
 import { WD_LABELS } from "./api";
 import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
@@ -106,13 +106,13 @@ const safeName = (n: string | null | undefined): string => {
   const visible = (n ?? "").replace(/[\p{C}\p{Z}]/gu, "").trim();
   return visible ? n! : "(unnamed)";
 };
-function Note({ seed, w, dy, rot, title, hint, count, mark, pig, children }: {
+function Note({ seed, w, dy, rot, title, hint, count, mark, children }: {
   seed: number; w?: string; dy?: number; rot?: number;
-  title: string; hint?: string; count?: string; mark?: string; pig?: string; children: ReactNode;
+  title: string; hint?: string; count?: string; mark?: string; children: ReactNode;
 }) {
   return (
     <article
-      className={`note sway${pig ? ` pig-${pig}` : ""}`}
+      className="note sway"
       data-rot={rot ?? 0}
       data-mark={mark}
       style={{ width: w, "--dy": `${dy ?? 0}px`, "--rot": `${rot ?? 0}deg` } as CSSProperties}
@@ -130,10 +130,10 @@ function Note({ seed, w, dy, rot, title, hint, count, mark, pig, children }: {
 
 /* ── band wrapper (registers the rope anchor with the stage) ── */
 /* ── band wrapper (registers the rope anchor with the stage) ── */
-function Band({ n, v, pig, children }: { n: string; v: string; pig?: string; children: ReactNode }) {
+function Band({ n, v, children }: { n: string; v: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   return (
-    <section className={`band${pig ? ` pig-${pig}` : ""}`} ref={ref} data-band={n}>
+    <section className="band" ref={ref} data-band={n}>
       <div className="band-head">
         <span className="band-no">{n}</span>
         <span className="bh-title">
@@ -149,7 +149,7 @@ function Band({ n, v, pig, children }: { n: string; v: string; pig?: string; chi
 }
 
 /* ── band 01: the day ledger — anyone, any day ── */
-export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; allHours?: number[]; dayLabel?: string }
+export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; games?: (string | null)[]; allHours?: number[]; allGames?: (string | null)[]; dayLabel?: string }
 
 /* +08:00 calendar: the collector stamps local ISO dates, so the ledger
    labels live in that zone regardless of the browser's own offset */
@@ -186,7 +186,7 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
   const p = me.data?.latest_presence;
   const st = p?.gameextrainfo ? `▸ ${p.gameextrainfo}` : p && p.personastate > 0 ? "online" : "offline";
   return (
-    <Note pig="qing" seed={0} w="31%" dy={6} rot={0.35} title="Self Desk" hint="me · status" count={st}>
+    <Note seed={0} w="31%" dy={6} rot={0.35} title="Self Desk" hint="me · status" count={st}>
       {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" />}
       {/* overflow:hidden = BFC beside the floated .self-ava: the hero stats
         narrow and wrap in the remaining width instead of overlapping it */}
@@ -266,11 +266,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   }, [sel, m.data]);
 
   return (
-    <Band pig="qing" n="01" v={isToday ? "TODAY · WHO IS PLAYING" : `${pickedDay} · WHO WAS PLAYING`}>
+    <Band n="01" v={isToday ? "TODAY · WHO IS PLAYING" : `${pickedDay} · WHO WAS PLAYING`}>
       <div className="band-row">
         <MeNote dash={dash} />
         <Note
-          pig="qing" seed={1} w="63%" dy={0} rot={-0.35}
+          seed={1} w="63%" dy={0} rot={-0.35}
           title="Presence Heat"
           hint={isToday ? "friend × hour · playing polls today" : "friend × hour · that day's poll ledger"}
           count={m.data ? `${navDays.length} days on file` : undefined}
@@ -306,10 +306,12 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
               <span className="dt-hd">{isToday ? "今日全场 ▸" : "当日全场 ▸"}</span>
               {tally.slice(0, 6).map((t) => {
                 const lines = [t.game, `Σ ${hoursFmt(t.minutes)} · ${t.who.size} 人玩过`];
+                const cc = crayon(t.game);
                 return (
                   <span
                     key={t.game}
                     className="dg"
+                    style={{ "--gc": cc.solid, "--gc-line": cc.line } as CSSProperties}
                     onPointerEnter={(e) => {
                       if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
                       else flashTip(e.clientX, e.clientY, lines);
@@ -373,14 +375,19 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     onPointerLeave={() => hideTip()}
                     onClick={() => {
                       hideTip();
-                      if (!isMe) onPick({
-                        steamid: f.steamid,
-                        name: f.name,
-                        hours: f.hours,
-                        total: f.total,
-                        allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
-                        dayLabel: pickedDay,
-                      });
+                      if (!isMe) {
+                        const wrow = all.data?.friends.find((x) => x.steamid === f.steamid);
+                        onPick({
+                          steamid: f.steamid,
+                          name: f.name,
+                          hours: f.hours,
+                          total: f.total,
+                          games: f.games,
+                          allHours: wrow?.hours,
+                          allGames: wrow?.games,
+                          dayLabel: pickedDay,
+                        });
+                      }
                     }}
                   >
                     <span className="hn">
@@ -390,7 +397,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     </span>
                     <span className="heat-cells">
                       {f.hours.map((v, h) => (
-                        <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
+                        <span
+                          key={h}
+                          className="hc"
+                          style={{ opacity: cellOpacity(levelOf(v, T)), "--gc": f.games[h] ? crayon(f.games[h]!).solid : undefined } as CSSProperties}
+                        />
                       ))}
                     </span>
                     <span className="ht" style={isMe ? { color: "var(--mint)" } : undefined}>{hoursFmt(f.total)}</span>
@@ -400,10 +411,12 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     <div className="day-games">
                       {games.slice(0, 4).map((g) => {
                         const gl = [g.game, `${hoursFmt(g.minutes)} ${isToday ? "today" : pickedDay}`];
+                        const cc = crayon(g.game);
                         return (
                           <span
                             key={g.game}
                             className="dg"
+                            style={{ "--gc": cc.solid, "--gc-line": cc.line } as CSSProperties}
                             onPointerEnter={(e) => {
                               if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, gl);
                               else flashTip(e.clientX, e.clientY, gl);
@@ -433,7 +446,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
             )}
           </div>
           <div className="heat-legend" aria-hidden="true">
-            <span>无记录</span>
+            <span className="lg-hint">颜色 = 游戏 · 深浅 = 时长</span>
             <span className="hc" style={{ opacity: cellOpacity(1) }} />
             <span>&lt;15m</span>
             <span className="hc" style={{ opacity: cellOpacity(2) }} />
@@ -517,9 +530,9 @@ function WireBand() {
   }, [events]);
 
   return (
-    <Band pig="zhu" n="02" v="THE WIRE">
+    <Band n="02" v="THE WIRE">
       <div className="band-row">
-        <Note pig="zhu" seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs" mark="telegraph">
+        <Note seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs" mark="telegraph">
           {events.map((e, i) => {
             const count = e.count > 1 ? ` ×${e.count}` : "";
             const lines = [`${e.who} ▸ ${e.game}${count}`, `${fmtClock(e.tsEnd)} – ${fmtClock(e.ts)}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
@@ -538,13 +551,13 @@ function WireBand() {
               >
                 <span className="tm">{fmtClock(e.ts)}{e.count > 1 ? `–${fmtClock(e.tsEnd)}` : ""}</span>
                 <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
-                <span className="gm">▸ {e.game}{count}</span>
+                <span className="gm" style={{ "--gc": crayon(e.game).solid } as CSSProperties}>▸ {e.game}{count}</span>
               </div>
             );
           })}
           {events.length === 0 && <div className="wire-row"><span className="gm">no transmissions yet — the wire is quiet</span></div>}
         </Note>
-        <Note pig="zhu" seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
+        <Note seed={3} w="34%" dy={22} rot={-0.3} title="Presence Today" hint="online minutes" count="leaderboard">
           {(() => {
             // when every row sits at the poll cap the bars carry zero
             // information — fall back to a pure text ranking
@@ -586,9 +599,9 @@ function LadderBand() {
   const rows = (l.data?.leaderboard_2weeks ?? []).length > 0 ? l.data!.leaderboard_2weeks! : (l.data?.leaderboard_total ?? []).slice(0, 10);
   const max = Math.max(...rows.map((r) => r.two_week_hours ?? r.hours), 1);
   return (
-    <Band pig="huang" n="03" v="THE LADDER">
+    <Band n="03" v="THE LADDER">
       <div className="band-row">
-        <Note pig="huang" seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
+        <Note seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
           {rows.map((r, i) => {
             const hrs = l.data?.leaderboard_2weeks ? r.two_week_hours : r.hours;
             const nm = dispName(r.name);
@@ -634,7 +647,7 @@ function RhythmNote() {
     [`${WD_LABELS[x.wd]} · avg ${x.avg_h.toFixed(1)} h`, `peak ${x.max_h.toFixed(1)} h · played ${x.played_days}/${x.days} days`];
   const tip = (x: number, y: number, t: string, lines: string[]) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
   return (
-    <Note pig="dai" seed={17} w="36%" dy={4} rot={0.3} title="Weekly Rhythm" hint="avg hours · per weekday" count={r.data ? WD_LABELS.length + "d" : undefined}>
+    <Note seed={17} w="36%" dy={4} rot={0.3} title="Weekly Rhythm" hint="avg hours · per weekday" count={r.data ? WD_LABELS.length + "d" : undefined}>
       {wd.map((x) => {
         const lines = tipFor(x);
         return (
@@ -680,10 +693,10 @@ function MyTimeBand() {
     return s;
   })();
   return (
-    <Band pig="dai" n="04" v="MY TIME · 60 DAYS">
+    <Band n="04" v="MY TIME · 60 DAYS">
       <div className="band-row">
         <RhythmNote />
-        <Note pig="dai" seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one line per day" count={`${streak}d streak`}>
+        <Note seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one line per day" count={`${streak}d streak`}>
           <svg className="spark" viewBox={`0 0 ${W} 44`} preserveAspectRatio="none" role="img" aria-label="daily playtime, last 60 days">
             <line x1="0" y1="41.5" x2={W} y2="41.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
             <polyline
@@ -720,9 +733,9 @@ function VaultBand() {
   const gTip = (x: GenreRow) => [x.genre, `${x.games} games · ${hoursFmt(x.hours * 60)} lifetime`];
   const gt = (e: { pointerType: string; clientX: number; clientY: number }, x: GenreRow) => (e.pointerType === "mouse" ? showTip(e.clientX, e.clientY, gTip(x)) : flashTip(e.clientX, e.clientY, gTip(x)));
   return (
-    <Band pig="moss" n="05" v="THE VAULT">
+    <Band n="05" v="THE VAULT">
       <div className="band-row">
-        <Note pig="moss" seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
+        <Note seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
             <div className="ladder-row"><span className="nm">owned</span><span className="cbar"><i style={{ width: "100%" }} /></span><span className="hrs">{s?.owned ?? "—"}</span></div>
             <div className="ladder-row"><span className="nm">priced</span><span className="cbar"><i style={{ width: Math.round(((s?.priced ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.priced ?? "—"}</span></div>
@@ -730,7 +743,7 @@ function VaultBand() {
             <div className="ladder-row"><span className="nm">$/hour</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
           </div>
         </Note>
-        <Note pig="moss" seed={18} w="31%" dy={22} rot={0.25} title="Genres" hint="hours-weighted mix" count={`${g.data?.mix?.length ?? 0}`}>
+        <Note seed={18} w="31%" dy={22} rot={0.25} title="Genres" hint="hours-weighted mix" count={`${g.data?.mix?.length ?? 0}`}>
           {genres.map((x) => {
             return (
               <div
@@ -750,7 +763,7 @@ function VaultBand() {
           })}
           {genres.length === 0 && <div className="wire-row"><span className="gm">genre mix warming up…</span></div>}
         </Note>
-        <Note pig="moss" seed={7} w="36%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
+        <Note seed={7} w="36%" dy={22} rot={0.3} title="Top Value" hint="most expensive titles">
           {top.map((t) => (
             <div key={t.fmt} className="ladder-row">
               <span className="nm">{t.name ?? t.fmt}</span>
@@ -793,7 +806,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   const T7 = useMemo(() => quartiles((pick.allHours ?? []).filter((v) => v > 0)), [pick.allHours]);
   return (
     <div className="mask" onClick={onClose} role="presentation">
-      <div className="dossier pig-qing" onClick={(e) => e.stopPropagation()}>
+      <div className="dossier" onClick={(e) => e.stopPropagation()}>
         <RoughFrame seed={11} />
         <div className="dossier-head">
           {live?.avatarfull && (
@@ -825,7 +838,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
             })()}</span>
             <span className="heat-cells mini">
               {pick.hours.map((v, h) => (
-                <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
+                <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)), "--gc": pick.games?.[h] ? crayon(pick.games[h]!).solid : undefined } as CSSProperties} />
               ))}
             </span>
           </div>
@@ -834,7 +847,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
               <span className="hn">周</span>
               <span className="heat-cells mini">
                 {pick.allHours.map((v, h) => (
-                  <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T7)) }} />
+                  <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T7)), "--gc": pick.allGames?.[h] ? crayon(pick.allGames[h]!).solid : undefined } as CSSProperties} />
                 ))}
               </span>
             </div>
@@ -911,9 +924,9 @@ function WorldBand() {
   const rare = usePoll<RareAchievementsResp>("/api/rare-achievements", 600000, 3);
   const bans = usePoll<BansResp>("/api/bans", 600000, 3);
   return (
-    <Band pig="yan" n="06" v="THE WORLD">
+    <Band n="06" v="THE WORLD">
       <div className="band-row">
-        <Note pig="yan" seed={8} w="35%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
+        <Note seed={8} w="35%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
           {(news.data?.news ?? []).slice(0, 6).map((n) => (
             <a
               key={`${n.appid}-${n.title}`}
@@ -932,7 +945,7 @@ function WorldBand() {
           ))}
           {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">no patch notes on the wire</span></div>}
         </Note>
-        <Note pig="yan" seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock % · bar = rarity" count={`${rare.data?.rare?.length ?? 0}`}>
+        <Note seed={9} w="32%" dy={20} rot={-0.3} title="Rare Feats" hint="global unlock % · bar = rarity" count={`${rare.data?.rare?.length ?? 0}`}>
           {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
             const lines = [r.label ?? r.apiname, `${r.game} · ${r.pct}% of all players unlocked it${typeof r.days_ago === "number" ? ` · ${r.days_ago}d ago` : ""}`];
             return (
@@ -956,7 +969,7 @@ function WorldBand() {
           })}
           {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">nothing rare yet</span></div>}
         </Note>
-        <Note pig="yan" seed={10} w="30%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
+        <Note seed={10} w="30%" dy={30} rot={0.25} title="Risk Desk" hint="bans on record" count={`${bans.data?.flagged ?? 0}`}>
           {(bans.data?.flagged_friends ?? []).slice(0, 5).map((b) => (
             <div key={b.steamid} className="ladder-row">
               <span className="nm">{safeName(b.name)}</span>
@@ -982,9 +995,9 @@ function RhythmBand() {
   const gainers = (mov.data?.gainers ?? []).slice(0, 4);
   const losers = (mov.data?.losers ?? []).slice(0, 3);
   return (
-    <Band pig="zi" n="07" v="EBB & FLOW">
+    <Band n="07" v="EBB & FLOW">
       <div className="band-row">
-        <Note pig="zi" seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
+        <Note seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
           {(cop.data?.moments ?? []).slice(0, 6).map((m) => {
             const who = m.names || "好友们";
             const mins = m.my_polls || 0;
@@ -1019,7 +1032,7 @@ function RhythmBand() {
             </div>
           )}
         </Note>
-        <Note pig="zi" seed={13} w="33%" dy={18} rot={-0.3} title="Two-Week Movers" hint="2w delta">
+        <Note seed={13} w="33%" dy={18} rot={-0.3} title="Two-Week Movers" hint="2w delta">
           {gainers.map((g) => (
             <div key={g.name} className="ladder-row">
               <span className="nm">{g.name}</span>
@@ -1036,7 +1049,7 @@ function RhythmBand() {
             <div className="ladder-row"><span className="nm dim">the rest of the roster held steady</span></div>
           )}
         </Note>
-        <Note pig="zi" seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
+        <Note seed={14} w="31%" dy={28} rot={0.25} title="Hot This Week" hint="friend-hours">
           {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
             <div key={h.appid} className="ladder-row">
               <span className={`nm${/^App \d+$/.test(h.name ?? "") ? " dim" : ""}`}>{h.name}</span>
@@ -1090,7 +1103,7 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
     if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
   }, []);
   return (
-    <Band pig="moss" n="08" v="THE SHELF">
+    <Band n="08" v="THE SHELF">
       <div className="band-row shelf-row">
         {covers.map((game, i) => {
           const tier = tierOf(i);
@@ -1162,9 +1175,9 @@ function CommonBand() {
   // fall back to a pure text ranking (same rule as presence-today)
   const owlsCapped = owls.length > 1 && owls.every((o) => o.night_hours / maxN >= 0.97);
   return (
-    <Band pig="huang" n="09" v="COMMON GROUND">
+    <Band n="09" v="COMMON GROUND">
       <div className="band-row">
-        <Note pig="huang" seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
+        <Note seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
           {shared.map((s) => {
             const friendTop = [...s.friends].sort((a, b) => b.hours - a.hours)[0];
             const lines = [
@@ -1191,7 +1204,7 @@ function CommonBand() {
           })}
           {shared.length === 0 && <div className="wire-row"><span className="gm">no shared titles recorded</span></div>}
         </Note>
-        <Note pig="dai" seed={16} w="38%" dy={20} rot={0.3} title="Night Owls" hint="00–06 hours · lifetime" count={`${nowl.data?.count ?? 0}`}>
+        <Note seed={16} w="38%" dy={20} rot={0.3} title="Night Owls" hint="00–06 hours · lifetime" count={`${nowl.data?.count ?? 0}`}>
           {owls.map((o) => {
             const lines = [o.name, `${hoursFmt(o.night_hours * 60)} between 00:00 and 06:00 · lifetime`];
             const tip = (x: number, y: number, t: string) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));

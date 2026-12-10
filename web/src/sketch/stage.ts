@@ -184,11 +184,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     NAIL_HEAD_MAT.color.copy(on ? new THREE.Color("#a4ffc4") : COL_NAIL.clone().multiplyScalar(1.35));
     CLIP_MAT.color.copy(on ? COL_CLIP_TXT : COL_CLIP);
     DUST_MAT.color.set(on ? 0x5cf09e : 0x8d8672);
-    // pigment-washed clips: each carries its note's watercolor (or the
-    // phosphor steel flip — the wash never survives txt-mode)
-    for (const c of clipAnchors) {
-      if (c.mat && c.pigBase) c.mat.color.copy(on ? COL_CLIP_TXT : c.pigBase);
-    }
   };
   stageTint = applyTxt;
 
@@ -466,10 +461,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     return bi >= 0 ? phys.py[bi] : null;
   };
 
-  /* ── 3D paperclips: one per note / cover card. Notes carrying a
-     watercolor pigment (--pig from theme.css) get a matte tinted clip —
-     the steel wash soaks up the band's color like painted wire. ── */
-  type ClipA = { el: HTMLElement; mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; pigBase: THREE.Color | null; cx: number; nearDocY: number; pi: number; baseZ: number; swayZ: number; shakeZ: number };
+  /* ── 3D paperclips: one per note / cover card ── */
+  type ClipA = { el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number; pi: number; baseZ: number; swayZ: number; shakeZ: number };
   const clipAnchors: ClipA[] = [];
   const clipEls = () => [...document.querySelectorAll<HTMLElement>(".note, .cover-note")];
   const syncClips = () => {
@@ -478,23 +471,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       let c = clipAnchors.find((x) => x.el === el);
       const rect = el.getBoundingClientRect();
       if (!c) {
-        // pigment pickup: unpigmented notes keep the shared steel clip
-        const pig = getComputedStyle(el).getPropertyValue("--pig").trim();
-        let mat = CLIP_MAT;
-        let pigBase: THREE.Color | null = null;
-        if (pig) {
-          mat = CLIP_MAT.clone();
-          pigBase = COL_CLIP.clone().lerp(new THREE.Color(pig), 0.5);
-          mat.color.copy(pigBase);
-          mat.metalness = 0.45;
-          mat.roughness = 0.55;
-        }
-        const mesh = makeClipMesh(1, mat);
+        const mesh = makeClipMesh(1, CLIP_MAT);
         const baseZ = (parseFloat(el.dataset.rot || "0") || 0) * (Math.PI / 180);
         mesh.rotation.z = baseZ;
         mesh.position.z = 6;
         scene.add(mesh);
-        c = { el, mesh, mat, pigBase, cx: 0, nearDocY: 0, pi: 0, baseZ, swayZ: 0, shakeZ: 0 };
+        c = { el, mesh, cx: 0, nearDocY: 0, pi: 0, baseZ, swayZ: 0, shakeZ: 0 };
         clipAnchors.push(c);
       }
       c.cx = rect.left + rect.width / 2;
@@ -516,7 +498,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       if (!els.includes(clipAnchors[i].el)) {
         scene.remove(clipAnchors[i].mesh);
         clipAnchors[i].mesh.geometry.dispose();
-        if (clipAnchors[i].mat !== CLIP_MAT) clipAnchors[i].mat.dispose();
         clipAnchors.splice(i, 1);
       }
     }
@@ -669,7 +650,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     for (const c of clipAnchors) {
       scene.remove(c.mesh);
       c.mesh.geometry.dispose();
-      if (c.mat !== CLIP_MAT) c.mat.dispose();
     }
     CLIP_MAT.dispose();
     NAIL_MAT.dispose();

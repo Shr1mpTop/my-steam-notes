@@ -115,21 +115,6 @@ pre { margin: 0; }
 .mast-title .h1 {
   font-family: var(--head); font-size: 44px; font-weight: 700;
   line-height: 0.9; letter-spacing: 0.01em; color: var(--ink);
-  position: relative;
-}
-/* the palette announcement: a 4-pigment highlighter swipe under the title */
-.mast-title .h1::after {
-  content: ""; position: absolute; left: 2px; right: 6px; bottom: 0; height: 8px;
-  background: linear-gradient(90deg,
-    var(--wc-qing-w) 0%, var(--wc-qing-w) 30%,
-    var(--wc-zhu-w) 30%, var(--wc-zhu-w) 52%,
-    var(--wc-huang-w) 52%, var(--wc-huang-w) 72%,
-    var(--wc-dai-w) 72%, var(--wc-dai-w) 90%,
-    transparent 90%);
-  transform: rotate(-0.5deg);
-  border-radius: 3px;
-  mix-blend-mode: multiply;
-  pointer-events: none;
 }
 .mast-title .h2 {
   font-family: var(--hand); font-size: 15px; color: var(--ink-3);
@@ -421,7 +406,7 @@ html.txt-mode .ink-range {
   color: #1c1b18; margin-bottom: 10px;
 }
 .note-title small { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
-.note-title .count { margin-left: auto; font-family: var(--hand); font-size: 14px; color: var(--pig-ink, var(--ink-3)); }
+.note-title .count { margin-left: auto; font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
 
 /* paper notes stay readable while the CRT toggle is off by default */
 .note pre { overflow: hidden; }
@@ -463,7 +448,7 @@ html.txt-mode .ink-range {
 }
 .heat-cells .hc {
   display: block; height: 14px;
-  background: var(--pig, var(--ink));
+  background: var(--gc, var(--ink));
   border-radius: 2px;
 }
 .heat-cells.ruler { gap: 2px; }
@@ -480,7 +465,8 @@ html.txt-mode .ink-range {
   margin-top: 8px;
   font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
 }
-.heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--pig, var(--ink)); }
+.heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
+.heat-legend .lg-hint { margin-right: 10px; }
 .heat-legend span:not(.hc) { color: var(--ink-2); padding: 0 2px; }
 
 /* mobile ladder rows: grid, but the template must match what the row
@@ -529,13 +515,13 @@ html.txt-mode .ink-range {
 }
 .cbar i {
   display: block; height: 100%;
-  background: var(--pig, var(--ink));
+  background: var(--ink);
   border-radius: 5px;
   transition: width 0.4s var(--ease);
 }
 
 /* svg sparkline (replaces char sparkline) */
-.spark { width: 100%; height: 52px; display: block; color: var(--pig, var(--ink)); overflow: visible; }
+.spark { width: 100%; height: 52px; display: block; color: var(--ink); overflow: visible; }
 
 /* idle friends fold-out */
 .idle-toggle {
@@ -543,7 +529,7 @@ html.txt-mode .ink-range {
   background: transparent; border: none; border-bottom: 1px dashed rgba(51,50,46,0.4);
   cursor: pointer; padding: 2px 0; margin-top: 4px;
 }
-.idle-toggle:hover { color: var(--pig-ink, var(--ink)); }
+.idle-toggle:hover { color: var(--ink); }
 
 /* hero strip at the top of the presence heat note */
 .heat-stats {
@@ -599,72 +585,49 @@ html.txt-mode .ink-range {
 .daychip.nodata { opacity: 0.5; border-style: dashed; }
 
 /* ═══════════════════════════════════════════════════════════════════
-   水彩颜料系统 · WATERCOLOR SYSTEM (round 1 of the coloring project)
-   ─ palette: 7 muted pigments for the data domains
-     青 qing = presence/social · 朱 zhu = wire/events · 藤黄 huang = rank
-     蓝靛 dai = my time/night · 苔绿 moss = vault/library · 胭脂 yan = world
-     紫藤 zi = ebb & flow
-   ─ every consumer goes through --pig* tokens set by .pig-<name>, so
-     html.txt-mode keeps flipping everything to phosphor untouched
+   蜡笔盒 · CRAYON BOX — color belongs to GAMES, not to the page.
+   Each game name hashes to a stable hue (sketchy.ts crayon()) and rides
+   the --gc / --gc-line custom properties set inline at each consumer:
+   heat cells (which game filled that hour), game chips, the telegraph.
+   The page itself stays a plain ink sketch; the only wash is neutral
+   wet-paper sepia, identical on every note.
    ═══════════════════════════════════════════════════════════════════ */
 :root {
-  --wc-qing: #3e7d99; --wc-qing-w: rgba(62, 125, 153, 0.20); --wc-qing-w2: rgba(62, 125, 153, 0.11); --wc-qing-ink: #2f647c; --wc-qing-line: rgba(62, 125, 153, 0.45);
-  --wc-zhu: #c05a45; --wc-zhu-w: rgba(192, 90, 69, 0.20); --wc-zhu-w2: rgba(192, 90, 69, 0.11); --wc-zhu-ink: #99452f; --wc-zhu-line: rgba(192, 90, 69, 0.45);
-  --wc-huang: #c08a1e; --wc-huang-w: rgba(192, 138, 30, 0.22); --wc-huang-w2: rgba(192, 138, 30, 0.12); --wc-huang-ink: #8f6414; --wc-huang-line: rgba(192, 138, 30, 0.5);
-  --wc-dai: #5b6ea8; --wc-dai-w: rgba(91, 110, 168, 0.20); --wc-dai-w2: rgba(91, 110, 168, 0.11); --wc-dai-ink: #47548a; --wc-dai-line: rgba(91, 110, 168, 0.45);
-  --wc-moss: #5e8b4f; --wc-moss-w: rgba(94, 139, 79, 0.20); --wc-moss-w2: rgba(94, 139, 79, 0.11); --wc-moss-ink: #486d3b; --wc-moss-line: rgba(94, 139, 79, 0.45);
-  --wc-yan: #b05775; --wc-yan-w: rgba(176, 87, 117, 0.20); --wc-yan-w2: rgba(176, 87, 117, 0.11); --wc-yan-ink: #8e4360; --wc-yan-line: rgba(176, 87, 117, 0.45);
-  --wc-zi: #7b6fae; --wc-zi-w: rgba(123, 111, 174, 0.20); --wc-zi-w2: rgba(123, 111, 174, 0.11); --wc-zi-ink: #5f5490; --wc-zi-line: rgba(123, 111, 174, 0.45);
-}
-.pig-qing { --pig: var(--wc-qing); --pig-w: var(--wc-qing-w); --pig-w2: var(--wc-qing-w2); --pig-ink: var(--wc-qing-ink); --pig-line: var(--wc-qing-line); }
-.pig-zhu { --pig: var(--wc-zhu); --pig-w: var(--wc-zhu-w); --pig-w2: var(--wc-zhu-w2); --pig-ink: var(--wc-zhu-ink); --pig-line: var(--wc-zhu-line); }
-.pig-huang { --pig: var(--wc-huang); --pig-w: var(--wc-huang-w); --pig-w2: var(--wc-huang-w2); --pig-ink: var(--wc-huang-ink); --pig-line: var(--wc-huang-line); }
-.pig-dai { --pig: var(--wc-dai); --pig-w: var(--wc-dai-w); --pig-w2: var(--wc-dai-w2); --pig-ink: var(--wc-dai-ink); --pig-line: var(--wc-dai-line); }
-.pig-moss { --pig: var(--wc-moss); --pig-w: var(--wc-moss-w); --pig-w2: var(--wc-moss-w2); --pig-ink: var(--wc-moss-ink); --pig-line: var(--wc-moss-line); }
-.pig-yan { --pig: var(--wc-yan); --pig-w: var(--wc-yan-w); --pig-w2: var(--wc-yan-w2); --pig-ink: var(--wc-yan-ink); --pig-line: var(--wc-yan-line); }
-.pig-zi { --pig: var(--wc-zi); --pig-w: var(--wc-zi-w); --pig-w2: var(--wc-zi-w2); --pig-ink: var(--wc-zi-ink); --pig-line: var(--wc-zi-line); }
-
-/* band head: pigment-stamped chapter number, pigment-ink letters, a
-   brush stroke rule fading out to the right (:not(.live) — the scroll
-   beacon's mint stamp outranks the pigment) */
-.band[class*="pig-"]:not(.live) .band-no { color: var(--pig); }
-.band[class*="pig-"] .bh-title .ch { color: var(--pig-ink); }
-.band[class*="pig-"] .bh-rule {
-  height: 2px;
-  background: linear-gradient(90deg, var(--pig) 0%, rgba(51, 50, 46, 0.3) 72%);
-  opacity: 0.75;
+  --wash-w: rgba(122, 110, 86, 0.13);
+  --wash-w2: rgba(122, 110, 86, 0.07);
 }
 
-/* the wash: pigment bleeding off the top-right corner, layered radial
-   blots under the ink frame (multiply = soak into the paper). Notes and
-   the friendship dossier share the treatment. The dossier variant tucks
-   its bleed inside the modal box — overflow:auto would grow scrollbars. */
-.note[class*="pig-"]::before,
-.dossier[class*="pig-"]::before {
+/* the wash: neutral wet-paper blot bleeding off the top-right corner,
+   layered radial blots under the ink frame (multiply = soak into the
+   paper). Notes and the friendship dossier share the treatment; the
+   dossier variant tucks its bleed inside the modal box — overflow:auto
+   would grow scrollbars. */
+.note::before,
+.dossier::before {
   content: "";
   position: absolute; top: -26px; right: -30px;
   width: 235px; height: 165px;
   background:
-    radial-gradient(52% 62% at 60% 36%, var(--pig-w) 0%, transparent 76%),
-    radial-gradient(42% 55% at 26% 64%, var(--pig-w2) 0%, transparent 80%),
-    radial-gradient(36% 42% at 84% 76%, var(--pig-w) 0%, transparent 82%);
+    radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
+    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%),
+    radial-gradient(36% 42% at 84% 76%, var(--wash-w) 0%, transparent 82%);
   transform: rotate(-3deg);
   mix-blend-mode: multiply;
   pointer-events: none;
 }
-.dossier[class*="pig-"]::before { top: -14px; right: 10px; width: 200px; height: 140px; }
+.dossier::before { top: -14px; right: 10px; width: 200px; height: 140px; }
 
 /* edge sedimentation: a shared turbulence-displacement filter roughens
-   the wash silhouettes — pigment granulates instead of a clean gradient */
-.note[class*="pig-"]::before,
-.dossier[class*="pig-"]::before { filter: url(#wc-grain); }
+   the wash silhouettes — the blot granulates instead of a clean gradient */
+.note::before,
+.dossier::before { filter: url(#wc-grain); }
 @media (max-width: 700px) {
   /* small screens skip the displacement: cheaper raster, washes dimmer */
-  .note[class*="pig-"]::before,
-  .dossier[class*="pig-"]::before { filter: none; }
+  .note::before,
+  .dossier::before { filter: none; }
 }
 @media (max-width: 480px) {
-  .note[class*="pig-"]::before { top: -16px; right: -18px; width: 150px; height: 110px; }
+  .note::before { top: -16px; right: -18px; width: 150px; height: 110px; }
 }
 
 /* ── day ledger rows: Σ column + per-person game chips — the
@@ -698,8 +661,8 @@ html.txt-mode .ink-range {
   min-width: 0;
 }
 .day-games .dg, .day-tally .dg {
-  font-family: var(--hand); font-size: 12.5px; color: var(--pig-ink, var(--ink));
-  border: 1.1px dashed var(--pig-line, rgba(51, 50, 46, 0.45));
+  font-family: var(--hand); font-size: 12.5px; color: var(--gc, var(--ink));
+  border: 1.1px dashed var(--gc-line, rgba(51, 50, 46, 0.45));
   border-radius: 7px 10px 8px 11px / 10px 8px 11px 7px;
   padding: 0 7px 1px;
   max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -710,7 +673,6 @@ html.txt-mode .ink-range {
   color: var(--ink-2); margin-left: 6px;
 }
 .day-games .dg.more, .day-tally .dg.more { border-style: solid; color: var(--ink-3); }
-.ledger.is-me .dg { border-color: rgba(10, 157, 85, 0.55); }
 
 /* the day-at-a-glance tally strip above the matrix */
 .day-tally {
@@ -885,15 +847,9 @@ html.txt-mode .seg button.on { background: var(--mint); color: #000; border-colo
 html.txt-mode .daychip { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
 html.txt-mode .daychip:hover { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
 html.txt-mode .daychip.on { background: var(--mint); color: #000; border-color: var(--mint); }
-/* watercolor washes are a light-mode pigment thing — phosphor stays pure */
-html.txt-mode .note[class*="pig-"]::before,
-html.txt-mode .dossier[class*="pig-"]::before { display: none; }
-html.txt-mode .mast-title .h1::after { display: none; }
-html.txt-mode .heat-legend .hc { background: var(--txt-2); }
-html.txt-mode .spark { color: var(--txt-2); }
-html.txt-mode .band[class*="pig-"] .bh-title .ch { color: var(--ink); }
-html.txt-mode .band[class*="pig-"] .band-no { color: var(--ink-3); }
-html.txt-mode .note-title .count { color: var(--txt-3); }
+/* crayon colors + washes are a light-mode ink thing — phosphor stays pure */
+html.txt-mode .note::before,
+html.txt-mode .dossier::before { display: none; }
 html.txt-mode .day-games .dg, html.txt-mode .day-tally .dg { border-color: rgba(63, 255, 127, 0.45); color: var(--txt-2); }
 html.txt-mode .day-games .dg b, html.txt-mode .day-tally .dg b { color: var(--txt-3); }
 html.txt-mode .heat-row .hn .now { color: var(--mint); }
@@ -1026,7 +982,7 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
 .dossier-body { display: grid; gap: 6px; }
 .dossier-sec {
   font-family: var(--head); font-size: 18px; font-weight: 700;
-  color: var(--pig-ink, #1c1b18); margin-top: 6px;
+  color: #1c1b18; margin-top: 6px;
 }
 
 /* ── the shelf: pencil-sketch cover cards ── */
@@ -1146,7 +1102,7 @@ html.txt-mode .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127,
 /* ── leaderboard ── */
 .ladder-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; min-width: 0; }
 .ladder-row .rk { font-family: var(--mono); font-size: 11px; color: var(--ink-3); width: 20px; flex: none; }
-.ladder-row .rk.top { color: var(--pig, var(--amber)); font-weight: 700; }
+.ladder-row .rk.top { color: var(--amber); font-weight: 700; }
 .ladder-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .ladder-row .hrs { font-family: var(--mono); font-size: 12px; color: var(--ink); flex: none; }
 .ladder-row .nm.dim { color: var(--ink-3); font-style: italic; }
@@ -1165,7 +1121,7 @@ html.txt-mode .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
 .wire-row .tm { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
 .wire-row .who { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wire-row .who.me { color: var(--indigo); }
-.wire-row .gm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pig-ink, var(--mint)); font-family: var(--mono); font-size: 12.5px; }
+.wire-row .gm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gc, var(--ink-2)); font-family: var(--mono); font-size: 12.5px; }
 @media (max-width: 700px) {
   .wire-row .gm { padding-left: 1.1em; text-indent: -1.1em; }
 }
@@ -1193,7 +1149,7 @@ html.txt-mode .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
 html.txt-mode .hero::before {
   background: repeating-conic-gradient(from 8deg, rgba(63, 255, 127, 0.2) 0deg 3.5deg, transparent 3.5deg 13deg);
 }
-.hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--pig-ink, var(--ink)); }
+.hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--ink); }
 .hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
 .hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
 
