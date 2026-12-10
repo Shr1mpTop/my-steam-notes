@@ -13,17 +13,23 @@ import { inkBurst } from "./confetti";
  * World units = CSS px; the ortho camera maps 1:1 to the viewport.
  * ──────────────────────────────────────────────────────────── */
 
-let stageTint: ((on: boolean) => void) | null = null;
+let stageTint: ((theme: string) => void) | null = null;
 
-/** flip the furniture between paper-ink and phosphor (TEXT MODE) */
-export function setStageTxtMode(on: boolean): void {
-  stageTint?.(on);
+/** flip the furniture materials for the active theme (paper/txt/forest/pixel) */
+export function setStageTheme(theme: string): void {
+  stageTint?.(theme);
 }
 
 const COL_ROPE = new THREE.Color("#6e5f3d");
 const COL_ROPE_TXT = new THREE.Color("#3fff7f");
 const COL_CLIP = new THREE.Color("#8f949c");
 const COL_CLIP_TXT = new THREE.Color("#94ffbb");
+/* forest: the rope becomes a living vine, nails sink into wooden stakes,
+   clips curl into green tendrils, dust turns to drifting spores */
+const COL_VINE = new THREE.Color("#436b3a");
+const COL_STAKE = new THREE.Color("#6b5232");
+const COL_STAKE_TIP = new THREE.Color("#8a6c42");
+const COL_TENDRIL = new THREE.Color("#55803f");
 const CLIP_MAT = new THREE.MeshStandardMaterial({ color: COL_CLIP.clone(), metalness: 0.85, roughness: 0.35 });
 const COL_NAIL = new THREE.Color("#4a4038");
 
@@ -156,8 +162,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     pulseT0 = performance.now();
   };
   window.addEventListener("sketch-wire-pulse", onWirePulse);
-  const onTxt = (e: Event) => applyTxt(Boolean((e as CustomEvent<boolean>).detail));
-  window.addEventListener("sketch-txt", onTxt);
+  const onTheme = (e: Event) => applyTheme(String((e as CustomEvent<string>).detail));
+  window.addEventListener("sketch-theme", onTheme);
 
   const ROPE_MAT = new THREE.MeshStandardMaterial({ color: COL_ROPE.clone(), roughness: 0.88 });
   const NAIL_MAT = new THREE.MeshStandardMaterial({ color: COL_NAIL.clone(), metalness: 0.7, roughness: 0.5 });
@@ -177,15 +183,23 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const dust = new THREE.Points(dustGeo, DUST_MAT);
   scene.add(dust);
 
-  // TEXT MODE tint
-  const applyTxt = (on: boolean) => {
-    ROPE_MAT.color.copy(on ? COL_ROPE_TXT : COL_ROPE);
-    NAIL_MAT.color.copy(on ? new THREE.Color("#38cd7e") : COL_NAIL);
-    NAIL_HEAD_MAT.color.copy(on ? new THREE.Color("#a4ffc4") : COL_NAIL.clone().multiplyScalar(1.35));
-    CLIP_MAT.color.copy(on ? COL_CLIP_TXT : COL_CLIP);
-    DUST_MAT.color.set(on ? 0x5cf09e : 0x8d8672);
+  // THEME tint — one palette flipper for every theme the UI can pick
+  const applyTheme = (name: string) => {
+    const txt = name === "txt";
+    const forest = name === "forest";
+    ROPE_MAT.color.copy(txt ? COL_ROPE_TXT : forest ? COL_VINE : COL_ROPE);
+    NAIL_MAT.color.copy(txt ? new THREE.Color("#38cd7e") : forest ? COL_STAKE : COL_NAIL);
+    NAIL_HEAD_MAT.color.copy(
+      txt
+        ? new THREE.Color("#a4ffc4")
+        : forest
+          ? COL_STAKE_TIP
+          : COL_NAIL.clone().multiplyScalar(1.35),
+    );
+    CLIP_MAT.color.copy(txt ? COL_CLIP_TXT : forest ? COL_TENDRIL : COL_CLIP);
+    DUST_MAT.color.set(txt ? 0x5cf09e : forest ? 0xaac49a : 0x8d8672);
   };
-  stageTint = applyTxt;
+  stageTint = applyTheme;
 
   const resize = () => {
     const w = window.innerWidth;
@@ -327,7 +341,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     ropeMesh.castShadow = true;
     ropeGroup.add(ropeMesh);
     for (const nm of nailMeta) {
-      const nail = makeNailMesh(document.documentElement.classList.contains("txt-mode"));
+      const nail = makeNailMesh(document.documentElement.dataset.theme === "txt");
       nail.position.set(nm.x - vw / 2, window.innerHeight / 2 - nm.y, -4);
       ropeGroup.add(nail);
     }
@@ -506,7 +520,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const syncDesk = () => {
     buildRope();
     syncClips();
-    applyTxt(document.documentElement.classList.contains("txt-mode"));
+    applyTheme(document.documentElement.dataset.theme ?? "paper");
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
   };
 
@@ -630,7 +644,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
 
   return () => {
     window.removeEventListener("resize", resize);
-    window.removeEventListener("sketch-txt", onTxt);
+    window.removeEventListener("sketch-theme", onTheme);
     window.removeEventListener("sketch-wire-pulse", onWirePulse);
     window.removeEventListener("sketch-activity", onActivity);
     window.removeEventListener("pointerdown", onGrabDown);

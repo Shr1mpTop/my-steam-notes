@@ -8,7 +8,7 @@ import rough from "roughjs";
 import type { RoughSVG } from "roughjs/bin/svg";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName, crayon } from "./sketchy";
 import { WD_LABELS } from "./api";
-import { subscribeTxt, getTextMode, toggleTextMode } from "./txt";
+import { getTheme, cycleTheme, subscribeTheme, THEME_LABEL, type ThemeName } from "./theme";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
 import { attachInkConfetti, inkBurst } from "./confetti";
 import "./theme.css";
@@ -71,7 +71,7 @@ function Masthead({ friends, playing, updatedAt }: { friends: FriendRow[] | null
         <span><b>{online}</b> online · <b>{friends?.length ?? "—"}</b> friends</span>
         {age.label && <span className={`fresh ${age.cls}`}>◈ {age.label}</span>}
         {/* theme toggle lives in the status column, below the freshness stamp */}
-        <TxtToggle />
+        <ThemeToggle />
       </div>
     </div>
   );
@@ -1232,21 +1232,20 @@ function CommonBand() {
 }
 
 /* ── App ── */
-function useTxtMode(): boolean {
-  return useSyncExternalStore(subscribeTxt, getTextMode, () => false);
+function useTheme(): ThemeName {
+  return useSyncExternalStore(subscribeTheme, getTheme, () => "paper");
 }
 
-function TxtToggle() {
-  const txt = useTxtMode();
+function ThemeToggle() {
+  const theme = useTheme();
   return (
     <button
-      className={`txt-toggle${txt ? " on" : ""}`}
-      onClick={toggleTextMode}
-      title="text mode (T)"
-      aria-pressed={txt}
-      aria-label={`theme: ${txt ? "CRT" : "paper"} — press T`}
+      className={`txt-toggle${theme === "txt" ? " on" : ""}`}
+      onClick={cycleTheme}
+      title="theme (T)"
+      aria-label={`theme: ${THEME_LABEL[theme]} — press T to cycle`}
     >
-      {txt ? "CRT" : "纸面"}
+      {THEME_LABEL[theme]}
     </button>
   );
 }
@@ -1517,18 +1516,18 @@ function DeskChars({ counts }: { counts: Map<string, number> }) {
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
   const [liveBand, setLiveBand] = useState<string | null>(null);
-  const txt = useTxtMode();
+  const theme = useTheme();
   useEffect(() => {
-    document.documentElement.classList.toggle("txt-mode", txt);
-    window.dispatchEvent(new CustomEvent("sketch-txt", { detail: txt }));
+    document.documentElement.dataset.theme = theme;
+    window.dispatchEvent(new CustomEvent("sketch-theme", { detail: theme }));
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (e.key === "t" || e.key === "T") toggleTextMode();
+      if (e.key === "t" || e.key === "T") cycleTheme();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [txt]);
+  }, [theme]);
   // live beacon: the band under the viewport centre lights its index
   useEffect(() => {
     let raf = 0;
@@ -1622,7 +1621,7 @@ export function SketchApp() {
         .then((m) => {
           if (dead || !canvasRef.current) return;
           stageCleanRef.current = m.attachStage(canvasRef.current);
-          m.setStageTxtMode(document.documentElement.classList.contains("txt-mode"));
+          m.setStageTheme(document.documentElement.dataset.theme ?? "paper");
           // launch race: the stage loads long after the first /api/friends
           // poll may have dispatched — replay the LATEST playing count so
           // the dust starts at the real level without waiting for a change.

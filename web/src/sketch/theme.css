@@ -132,9 +132,9 @@ pre { margin: 0; }
 .mast-meta .fresh-ok { color: var(--mint); }
 .mast-meta .fresh-warm { color: #a8741a; }
 .mast-meta .fresh-stale { color: #b5442f; }
-html.txt-mode .mast-meta .fresh-ok { color: var(--mint); }
-html.txt-mode .mast-meta .fresh-warm { color: #e0b34f; }
-html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
+html[data-theme="txt"] .mast-meta .fresh-ok { color: var(--mint); }
+html[data-theme="txt"] .mast-meta .fresh-warm { color: #e0b34f; }
+html[data-theme="txt"] .mast-meta .fresh-stale { color: #ff8a6b; }
 
 /* ── theme toggle: compact two-state chip at the end of the mast-meta
    column (below the freshness stamp). Paper state = warm paper chip +
@@ -284,18 +284,18 @@ html.txt-mode .mast-meta .fresh-stale { color: #ff8a6b; }
    matches (cleared test data made the layer vanish entirely); game-matched
    residents surface at the 0.26 active weight, captions in the --txt-3
    tier. Weight stays far below titles either way. ── */
-html.txt-mode .desk-chars { display: block; }
-html.txt-mode .desk-chars .dc img {
+html[data-theme="txt"] .desk-chars { display: block; }
+html[data-theme="txt"] .desk-chars .dc img {
   mix-blend-mode: screen;
   opacity: 0.1;
   filter: grayscale(1) contrast(1.7) brightness(1.2) invert(1) sepia(1) hue-rotate(76deg) saturate(1.3) brightness(0.8);
 }
-html.txt-mode .desk-chars .dc figcaption { opacity: 0.25; }
-html.txt-mode .desk-chars .dc-active img {
+html[data-theme="txt"] .desk-chars .dc figcaption { opacity: 0.25; }
+html[data-theme="txt"] .desk-chars .dc-active img {
   opacity: 0.26;
 }
-html.txt-mode .desk-chars .dc-active figcaption { color: var(--txt-3); opacity: 0.75; }
-html.txt-mode .desk-chars .dc-wake img { animation: none; } /* CRT: static silhouette — the paper-tuned breath would snap */
+html[data-theme="txt"] .desk-chars .dc-active figcaption { color: var(--txt-3); opacity: 0.75; }
+html[data-theme="txt"] .desk-chars .dc-wake img { animation: none; } /* CRT: static silhouette — the paper-tuned breath would snap */
 
 /* ── ink range: the 60-day play curve as a hand-drawn mountain range
    fixed behind the whole desk (data as landscape). z0 = behind residents
@@ -313,7 +313,7 @@ html.txt-mode .desk-chars .dc-wake img { animation: none; } /* CRT: static silho
 .ink-range text {
   font-family: var(--hand); font-size: 13px; fill: currentColor;
 }
-html.txt-mode .ink-range {
+html[data-theme="txt"] .ink-range {
   color: var(--txt-3);
   mix-blend-mode: screen;
   opacity: 0.5;
@@ -691,7 +691,7 @@ html.txt-mode .ink-range {
 
 /* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
    sketch page to green-on-black; ropes/notes stay sketchy. ── */
-html.txt-mode {
+html[data-theme="txt"] {
   /* flip the TOKENS — every var(--ink*) consumer goes phosphor at once.
      Hierarchy by BRIGHTNESS: hi = titles, ink = data, 3 = annotations.
      (raised one step vs the first pass: scanlines eat ~30% luminance,
@@ -707,61 +707,61 @@ html.txt-mode {
   --paper: #000;
   --ink-line: rgba(63, 255, 127, 0.5);
 }
-html.txt-mode body { background: #000; }
+html[data-theme="txt"] body { background: #000; }
 
 /* dim bitmaps (avatars, covers) so photos sink into the phosphor theme.
    NOTE: the .cover-note .cover-img arm must outrank the light-mode ink-wash
    filter (0,2,0) — the old bare `img` selector silently lost that fight and
    shelf covers stayed full-colour on black */
-html.txt-mode img,
-html.txt-mode .cover-note .cover-img {
+html[data-theme="txt"] img,
+html[data-theme="txt"] .cover-note .cover-img {
   filter: grayscale(1) brightness(0.78) contrast(1.12) sepia(1) hue-rotate(76deg) saturate(1.3);
 }
 /* hover: keep the monochrome but let it glow up instead of revealing colour */
-html.txt-mode .cover-note:hover .cover-img {
+html[data-theme="txt"] .cover-note:hover .cover-img {
   filter: grayscale(1) brightness(0.95) contrast(1.08) sepia(1) hue-rotate(76deg) saturate(1.4);
 }
-html.txt-mode .mast-title .h1 { color: var(--txt-hi); }
-html.txt-mode .mast-title .h2 { color: var(--txt-3); }
-html.txt-mode .mast-meta { color: var(--txt-3); }
-html.txt-mode .mast-meta b { color: var(--txt-hi); }
-html.txt-mode .band-head { color: var(--txt-hi); }
-html.txt-mode .band-head .count,
-html.txt-mode .band-head .hint { color: var(--txt-3); }
-html.txt-mode .note, html.txt-mode .cover-note { background: #000; border-color: rgba(63, 255, 127, 0.4); box-shadow: 0 0 18px rgba(63, 255, 127, 0.12), 0 14px 26px rgba(0, 0, 0, 0.6); }
-html.txt-mode .note-title { color: var(--txt-hi); }
-html.txt-mode .note-title small,
-html.txt-mode .note-title .count { color: var(--txt-3); }
-html.txt-mode .heat-cells .hc { background: var(--txt-2); }
-html.txt-mode .cbar { background: rgba(63, 255, 127, 0.15); }
-html.txt-mode .cover-note { border-color: rgba(63, 255, 127, 0.4); }
-html.txt-mode .cover-note .cover-meta .nm { color: var(--txt-2); }
-html.txt-mode .cover-note .cover-meta .hrs { color: var(--txt-3); }
-html.txt-mode .cbar i { background: var(--txt-2); }
-html.txt-mode .ladder-row .nm { color: var(--txt-2); }
-html.txt-mode .ladder-row .rk,
-html.txt-mode .ladder-row .hrs { color: var(--txt-2); }
+html[data-theme="txt"] .mast-title .h1 { color: var(--txt-hi); }
+html[data-theme="txt"] .mast-title .h2 { color: var(--txt-3); }
+html[data-theme="txt"] .mast-meta { color: var(--txt-3); }
+html[data-theme="txt"] .mast-meta b { color: var(--txt-hi); }
+html[data-theme="txt"] .band-head { color: var(--txt-hi); }
+html[data-theme="txt"] .band-head .count,
+html[data-theme="txt"] .band-head .hint { color: var(--txt-3); }
+html[data-theme="txt"] .note, html[data-theme="txt"] .cover-note { background: #000; border-color: rgba(63, 255, 127, 0.4); box-shadow: 0 0 18px rgba(63, 255, 127, 0.12), 0 14px 26px rgba(0, 0, 0, 0.6); }
+html[data-theme="txt"] .note-title { color: var(--txt-hi); }
+html[data-theme="txt"] .note-title small,
+html[data-theme="txt"] .note-title .count { color: var(--txt-3); }
+html[data-theme="txt"] .heat-cells .hc { background: var(--txt-2); }
+html[data-theme="txt"] .cbar { background: rgba(63, 255, 127, 0.15); }
+html[data-theme="txt"] .cover-note { border-color: rgba(63, 255, 127, 0.4); }
+html[data-theme="txt"] .cover-note .cover-meta .nm { color: var(--txt-2); }
+html[data-theme="txt"] .cover-note .cover-meta .hrs { color: var(--txt-3); }
+html[data-theme="txt"] .cbar i { background: var(--txt-2); }
+html[data-theme="txt"] .ladder-row .nm { color: var(--txt-2); }
+html[data-theme="txt"] .ladder-row .rk,
+html[data-theme="txt"] .ladder-row .hrs { color: var(--txt-2); }
 /* weekday glyphs (日一二…) read as primary, not decoration */
-html.txt-mode .ladder-row .rk { color: var(--txt-hi); font-size: 13px; }
-html.txt-mode .ladder-row .rk.top { color: #eec871; }
-html.txt-mode .ladder-row.me .nm { color: var(--mint); }
-html.txt-mode .wire-row .who { color: var(--txt-2); }
-html.txt-mode .wire-row .who.me { color: var(--mint); }
-html.txt-mode .wire-row .gm { color: var(--mint); }
-html.txt-mode .wire-row .tm { color: var(--txt-3); }
-html.txt-mode .hero .n { color: var(--txt-hi); }
-html.txt-mode .hero .l { color: var(--txt-3); }
-html.txt-mode .note-title { color: var(--txt-hi); }
-html.txt-mode .note-title small,
-html.txt-mode .note-title .count { color: var(--txt-3); }
+html[data-theme="txt"] .ladder-row .rk { color: var(--txt-hi); font-size: 13px; }
+html[data-theme="txt"] .ladder-row .rk.top { color: #eec871; }
+html[data-theme="txt"] .ladder-row.me .nm { color: var(--mint); }
+html[data-theme="txt"] .wire-row .who { color: var(--txt-2); }
+html[data-theme="txt"] .wire-row .who.me { color: var(--mint); }
+html[data-theme="txt"] .wire-row .gm { color: var(--mint); }
+html[data-theme="txt"] .wire-row .tm { color: var(--txt-3); }
+html[data-theme="txt"] .hero .n { color: var(--txt-hi); }
+html[data-theme="txt"] .hero .l { color: var(--txt-3); }
+html[data-theme="txt"] .note-title { color: var(--txt-hi); }
+html[data-theme="txt"] .note-title small,
+html[data-theme="txt"] .note-title .count { color: var(--txt-3); }
 /* CRT scanlines over everything (bloom in after the tube warms up) */
-html.txt-mode::after {
+html[data-theme="txt"]::after {
   content: ""; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
   animation: txt-scanlines-in 0.5s ease-out 0.3s backwards;
 }
 @keyframes txt-scanlines-in { from { opacity: 0; } }
-html.txt-mode body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
+html[data-theme="txt"] body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
 
 /* ── MODE MORPH — CRT tube power on / off ─────────────────────
    An infra overlay on html::before, transparent at rest. The class flip
@@ -788,7 +788,7 @@ html.txt-off::before {
   animation: crt-power-off 0.78s cubic-bezier(0.3, 0.4, 0.2, 1) both;
 }
 /* keep this rule AFTER txt-off so a rapid off→on re-toggle resumes power-on */
-html.txt-mode::before {
+html[data-theme="txt"]::before {
   animation: crt-power-on 0.92s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 @keyframes crt-power-on {
@@ -810,9 +810,9 @@ html.txt-mode::before {
 }
 /* reduced motion: skip the drama, keep the instant switch */
 @media (prefers-reduced-motion: reduce) {
-  html.txt-mode::before,
+  html[data-theme="txt"]::before,
   html.txt-off::before,
-  html.txt-mode::after { animation-duration: 1ms; animation-delay: 0s; }
+  html[data-theme="txt"]::after { animation-duration: 1ms; animation-delay: 0s; }
 }
 
 /* ── txt-mode readability & texture fixes ──
@@ -821,75 +821,75 @@ html.txt-mode::before {
    annotation tiers, and tunes the phosphor bloom on display type */
 
 /* black-background ink decorations → phosphor */
-html.txt-mode .mast-mark .mm-note {
+html[data-theme="txt"] .mast-mark .mm-note {
   border-color: rgba(63, 255, 127, 0.6);
   box-shadow: 0 0 12px rgba(63, 255, 127, 0.2), 0 4px 10px rgba(0, 0, 0, 0.6);
 }
-html.txt-mode .mast-mark .mm-note::after {
+html[data-theme="txt"] .mast-mark .mm-note::after {
   background: rgba(63, 255, 127, 0.5);
   box-shadow: 0 10px 0 rgba(63, 255, 127, 0.3), 0 20px 0 rgba(63, 255, 127, 0.18);
 }
-html.txt-mode .mast-mark .mm-clip { border-color: rgba(63, 255, 127, 0.75); }
-html.txt-mode .mast-mark .mm-clip::after { border-color: rgba(63, 255, 127, 0.45); }
-html.txt-mode .band-head .bh-rule { background: rgba(63, 255, 127, 0.35); }
-html.txt-mode .wire-row { border-bottom-color: rgba(63, 255, 127, 0.18); }
-html.txt-mode .wire-footer .rule { background: rgba(63, 255, 127, 0.3); }
-html.txt-mode .note .tape {
+html[data-theme="txt"] .mast-mark .mm-clip { border-color: rgba(63, 255, 127, 0.75); }
+html[data-theme="txt"] .mast-mark .mm-clip::after { border-color: rgba(63, 255, 127, 0.45); }
+html[data-theme="txt"] .band-head .bh-rule { background: rgba(63, 255, 127, 0.35); }
+html[data-theme="txt"] .wire-row { border-bottom-color: rgba(63, 255, 127, 0.18); }
+html[data-theme="txt"] .wire-footer .rule { background: rgba(63, 255, 127, 0.3); }
+html[data-theme="txt"] .note .tape {
   background: rgba(63, 255, 127, 0.14);
   border-left-color: rgba(63, 255, 127, 0.35);
   border-right-color: rgba(63, 255, 127, 0.35);
 }
 /* seg pills: light-mode border is dark ink → unreadable on black */
-html.txt-mode .seg button { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
-html.txt-mode .seg button:hover { background: rgba(63, 255, 127, 0.14); }
-html.txt-mode .seg button.on { background: var(--mint); color: #000; border-color: var(--mint); }
+html[data-theme="txt"] .seg button { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
+html[data-theme="txt"] .seg button:hover { background: rgba(63, 255, 127, 0.14); }
+html[data-theme="txt"] .seg button.on { background: var(--mint); color: #000; border-color: var(--mint); }
 /* day filmstrip + chips under phosphor */
-html.txt-mode .daychip { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
-html.txt-mode .daychip:hover { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
-html.txt-mode .daychip.on { background: var(--mint); color: #000; border-color: var(--mint); }
+html[data-theme="txt"] .daychip { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
+html[data-theme="txt"] .daychip:hover { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
+html[data-theme="txt"] .daychip.on { background: var(--mint); color: #000; border-color: var(--mint); }
 /* crayon colors + washes are a light-mode ink thing — phosphor stays pure */
-html.txt-mode .note::before,
-html.txt-mode .dossier::before { display: none; }
-html.txt-mode .day-games .dg, html.txt-mode .day-tally .dg { border-color: rgba(63, 255, 127, 0.45); color: var(--txt-2); }
-html.txt-mode .day-games .dg b, html.txt-mode .day-tally .dg b { color: var(--txt-3); }
-html.txt-mode .heat-row .hn .now { color: var(--mint); }
-html.txt-mode .heat-row .ht { color: var(--txt-3); }
-html.txt-mode .heat-row .ht.hhd { color: var(--txt-3); }
-html.txt-mode .day-tally .dt-hd { color: var(--txt-3); }
+html[data-theme="txt"] .note::before,
+html[data-theme="txt"] .dossier::before { display: none; }
+html[data-theme="txt"] .day-games .dg, html[data-theme="txt"] .day-tally .dg { border-color: rgba(63, 255, 127, 0.45); color: var(--txt-2); }
+html[data-theme="txt"] .day-games .dg b, html[data-theme="txt"] .day-tally .dg b { color: var(--txt-3); }
+html[data-theme="txt"] .heat-row .hn .now { color: var(--mint); }
+html[data-theme="txt"] .heat-row .ht { color: var(--txt-3); }
+html[data-theme="txt"] .heat-row .ht.hhd { color: var(--txt-3); }
+html[data-theme="txt"] .day-tally .dt-hd { color: var(--txt-3); }
 /* fold-out toggle + friends-not-playing hint */
-html.txt-mode .idle-toggle { color: var(--txt-3); border-bottom-color: rgba(63, 255, 127, 0.45); }
-html.txt-mode .idle-toggle:hover { color: var(--txt-hi); }
+html[data-theme="txt"] .idle-toggle { color: var(--txt-3); border-bottom-color: rgba(63, 255, 127, 0.45); }
+html[data-theme="txt"] .idle-toggle:hover { color: var(--txt-hi); }
 /* wire-footer + heat legend/labels: the dimmest annotations on the page */
-html.txt-mode .wire-footer { color: var(--txt-3); }
-html.txt-mode .heat-legend { color: var(--txt-3); }
-html.txt-mode .heat-legend span:not(.hc) { color: var(--txt-2); }
-html.txt-mode .heat-cells .hl { color: var(--txt-2); }
-html.txt-mode .heat-row.ref { opacity: 0.68; }
+html[data-theme="txt"] .wire-footer { color: var(--txt-3); }
+html[data-theme="txt"] .heat-legend { color: var(--txt-3); }
+html[data-theme="txt"] .heat-legend span:not(.hc) { color: var(--txt-2); }
+html[data-theme="txt"] .heat-cells .hl { color: var(--txt-2); }
+html[data-theme="txt"] .heat-row.ref { opacity: 0.68; }
 /* .band.live .band-head (0,3,0) beats plain txt-mode (0,2,1) → keep titles lit */
-html.txt-mode .band.live .band-head { color: var(--txt-hi); }
+html[data-theme="txt"] .band.live .band-head { color: var(--txt-hi); }
 /* ladder top ranks: --amber stays dark ochre in txt-mode → warm it up */
-html.txt-mode .ladder-row .rk.top { color: #eec871; }
+html[data-theme="txt"] .ladder-row .rk.top { color: #eec871; }
 /* selection goes phosphor too */
-html.txt-mode ::selection { background: rgba(63, 255, 127, 0.28); }
+html[data-theme="txt"] ::selection { background: rgba(63, 255, 127, 0.28); }
 
 /* phosphor bloom on display type: white-hot core + green halo */
-html.txt-mode .mast-title .h1,
-html.txt-mode .note-title { text-shadow: 0 0 6px rgba(63, 255, 127, 0.4), 0 0 20px rgba(63, 255, 127, 0.2); }
-html.txt-mode .hero .n { text-shadow: 0 0 7px rgba(63, 255, 127, 0.4), 0 0 22px rgba(63, 255, 127, 0.22); }
-html.txt-mode .band-head { text-shadow: 0 0 6px currentColor, 0 0 18px rgba(63, 255, 127, 0.18); }
+html[data-theme="txt"] .mast-title .h1,
+html[data-theme="txt"] .note-title { text-shadow: 0 0 6px rgba(63, 255, 127, 0.4), 0 0 20px rgba(63, 255, 127, 0.2); }
+html[data-theme="txt"] .hero .n { text-shadow: 0 0 7px rgba(63, 255, 127, 0.4), 0 0 22px rgba(63, 255, 127, 0.22); }
+html[data-theme="txt"] .band-head { text-shadow: 0 0 6px currentColor, 0 0 18px rgba(63, 255, 127, 0.18); }
 
 /* friend dossier: white paper card → black phosphor card */
-html.txt-mode .mask { background: rgba(0, 0, 0, 0.62); }
-html.txt-mode .dossier {
+html[data-theme="txt"] .mask { background: rgba(0, 0, 0, 0.62); }
+html[data-theme="txt"] .dossier {
   background: #000;
   border-color: rgba(63, 255, 127, 0.55);
   box-shadow: 0 0 24px rgba(63, 255, 127, 0.14), 0 24px 48px rgba(0, 0, 0, 0.7);
 }
-html.txt-mode .dossier .nm,
-html.txt-mode .dossier-sec { color: var(--txt-hi); }
-html.txt-mode .dossier .st { color: var(--txt-3); }
-html.txt-mode .dossier .x { color: var(--txt-3); }
-html.txt-mode .dossier .x:hover { color: var(--txt-hi); }
+html[data-theme="txt"] .dossier .nm,
+html[data-theme="txt"] .dossier-sec { color: var(--txt-hi); }
+html[data-theme="txt"] .dossier .st { color: var(--txt-3); }
+html[data-theme="txt"] .dossier .x { color: var(--txt-3); }
+html[data-theme="txt"] .dossier .x:hover { color: var(--txt-hi); }
 
 /* news rows: game name on its own line, title wraps to two lines —
    no more double truncation in a single row */
@@ -917,7 +917,7 @@ html.txt-mode .dossier .x:hover { color: var(--txt-hi); }
   55%  { filter: drop-shadow(0 0 4px rgba(33, 32, 28, 0.38)); }
   100% { filter: drop-shadow(0 0 0 rgba(33, 32, 28, 0)); }
 }
-html.txt-mode .note-hot .rough-frame {
+html[data-theme="txt"] .note-hot .rough-frame {
   animation-name: wire-hot-phosphor;
 }
 @keyframes wire-hot-phosphor {
@@ -943,8 +943,8 @@ html.txt-mode .note-hot .rough-frame {
   white-space: pre-line;
 }
 .ink-tip .hd { font-family: var(--head); font-size: 17px; color: #1c1b18; }
-html.txt-mode .ink-tip { background: #000; border-color: rgba(63, 255, 127, 0.5); color: var(--txt-2); }
-html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
+html[data-theme="txt"] .ink-tip { background: #000; border-color: rgba(63, 255, 127, 0.5); color: var(--txt-2); }
+html[data-theme="txt"] .ink-tip .hd { color: var(--txt-hi); }
 
 /* ── wire rows type in ── */
 .wire-row { animation: wire-in 0.3s var(--ease) backwards; }
@@ -1064,11 +1064,11 @@ html.txt-mode .ink-tip .hd { color: var(--txt-hi); }
   border-color: rgba(51, 50, 46, 0.9);
   box-shadow: 0 12px 20px rgba(30, 28, 20, 0.32), 0 2px 4px rgba(30, 28, 20, 0.28);
 }
-html.txt-mode .cover-note .cover-live {
+html[data-theme="txt"] .cover-note .cover-live {
   border-color: rgba(63, 255, 127, 0.45);
   box-shadow: 0 0 8px rgba(63, 255, 127, 0.12);
 }
-html.txt-mode .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127, 0.5); }
+html[data-theme="txt"] .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127, 0.5); }
 .cover-note.live-wake .cover-live { animation: live-stamp 0.5s var(--ease) 1; }
 @keyframes live-stamp {
   0% { opacity: 0; scale: 1.6; }
@@ -1110,7 +1110,7 @@ html.txt-mode .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127,
 .ladder-row.me { background: rgba(255, 214, 90, 0.4); margin: 0 -8px; padding: 3px 8px; border-radius: 4px; }
 .ladder-row.me .hrs, .ladder-row.me .cbar + .hrs { background: var(--paper); padding: 0 5px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(51, 50, 46, 0.14); }
 .ladder-row.me .nm { color: var(--ink); font-weight: 700; }
-html.txt-mode .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
+html[data-theme="txt"] .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
 
 /* ── wire / telegraph ── */
 .wire-row {
@@ -1146,7 +1146,7 @@ html.txt-mode .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
   animation: rays-spin 16s linear infinite;
 }
 @keyframes rays-spin { to { transform: rotate(360deg); } }
-html.txt-mode .hero::before {
+html[data-theme="txt"] .hero::before {
   background: repeating-conic-gradient(from 8deg, rgba(63, 255, 127, 0.2) 0deg 3.5deg, transparent 3.5deg 13deg);
 }
 .hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--ink); }
@@ -1181,8 +1181,8 @@ html.txt-mode .hero::before {
 }
 .band-rail button:hover { color: var(--ink); border-color: var(--ink); }
 .band-rail button.live { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-html.txt-mode .band-rail button { background: rgba(0, 0, 0, 0.72); color: var(--txt-3); border-color: rgba(63, 255, 127, 0.4); }
-html.txt-mode .band-rail button.live { background: var(--mint); color: #000; border-color: var(--mint); }
+html[data-theme="txt"] .band-rail button { background: rgba(0, 0, 0, 0.72); color: var(--txt-3); border-color: rgba(63, 255, 127, 0.4); }
+html[data-theme="txt"] .band-rail button.live { background: var(--mint); color: #000; border-color: var(--mint); }
 /* ── mobile chapter dock (≤1100px): the desktop side rail reflows into a
    bottom horizontal number dock — same 9 buttons, same live state, no
    second nav. ≥32×32 tap targets; 9×32 + gaps + padding fits a 320px
@@ -1206,13 +1206,13 @@ html.txt-mode .band-rail button.live { background: var(--mint); color: #000; bor
     padding: 0; font-size: 11px;
     border-radius: 7px 9px 6px 10px / 9px 6px 10px 7px;
   }
-  /* active chapter reads in the existing mint — the html.txt-mode chip
+  /* active chapter reads in the existing mint — the html[data-theme="txt"] chip
      rule (higher specificity) is out-ranked for .live explicitly */
   .band-rail button.live,
-  html.txt-mode .band-rail button.live {
+  html[data-theme="txt"] .band-rail button.live {
     background: var(--mint); border-color: var(--mint); color: #000;
   }
-  html.txt-mode .band-rail {
+  html[data-theme="txt"] .band-rail {
     background: rgba(0, 0, 0, 0.82);
     border-color: rgba(63, 255, 127, 0.4);
     box-shadow: 0 0 10px rgba(63, 255, 127, 0.1);
@@ -1263,4 +1263,60 @@ html.txt-mode .band-rail button.live { background: var(--mint); color: #000; bor
   .cover-m, .cover-s { grid-column: span 1; }
   .dossier { width: 94vw; padding: 14px 14px 16px; }
   .wire-footer { padding-left: 12px; padding-right: 12px; flex-wrap: wrap; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   森林 FOREST — the desk grows: lichen parchment, canopy ink, fern
+   sprigs on every note. Washes soak green via the --wash tokens; the
+   three.js rope re-born as a living vine (stage.ts flips materials).
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-theme="forest"] {
+  --paper: #edf0d8;
+  --paper-2: #e2e7c9;
+  --desk: #e6ead0;
+  --ink: #24382a;
+  --ink-2: #3a5442;
+  --ink-3: #546e58;
+  --ink-4: #7d9079;
+  --ink-line: rgba(36, 56, 42, 0.6);
+  --rope: #7a8a58;
+  --mint: #1f7a4d;
+  --indigo: #4a5e8f;
+  --amber: #9c7d1f;
+  --coral: #b05a3e;
+  --ice: #2e7d8f;
+  --violet: #7a5aa8;
+  --wash-w: rgba(64, 96, 62, 0.17);
+  --wash-w2: rgba(64, 96, 62, 0.09);
+  --sketch-line: rgba(36, 56, 42, 0.78);
+}
+html[data-theme="forest"] body {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(36, 56, 42, 0.05) 27px 28px),
+    repeating-linear-gradient(90deg, transparent 0 27px, rgba(36, 56, 42, 0.04) 27px 28px),
+    var(--desk);
+}
+/* fern sprigs ride the wash layer — first background layer paints on top,
+   everything stays behind the note text (same pseudo as the wash) */
+html[data-theme="forest"] .note::before,
+html[data-theme="forest"] .dossier::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Cpath d='M6 38 Q16 26 22 8' stroke='%232a4131' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M11 29 q6 1 9 -3 M13 22 q5 1 8 -3 M16 15 q4 0 6 -3 M19 10 q3 0 4 -3 M8 33 q5 2 9 -1 M10 26 q4 1 7 -2 M14 19 q4 1 7 -2' stroke='%232a4131' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"),
+    radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
+    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%),
+    radial-gradient(36% 42% at 84% 76%, var(--wash-w) 0%, transparent 82%);
+  background-position: top right, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat;
+  background-size: 64px 64px, 100% 100%, 100% 100%, 100% 100%;
+}
+/* the desk sprouts when the forest takes over (or on load into forest);
+   reduced-motion kills it via the existing .note.sway/.dossier none rules */
+@keyframes sprout-in {
+  from { opacity: 0; scale: 0.94; translate: 0 12px; }
+}
+html[data-theme="forest"] .note.sway {
+  animation: sprout-in 0.55s var(--ease) backwards, note-sway 5.5s ease-in-out infinite alternate;
+}
+html[data-theme="forest"] .dossier {
+  animation: sprout-in 0.55s var(--ease) backwards, dossier-in 0.3s var(--ease) backwards;
 }
