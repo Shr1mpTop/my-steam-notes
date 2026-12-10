@@ -7,30 +7,6 @@ import { useCallback, useSyncExternalStore } from "react";
  * mounted subscribers so background tabs cost nothing.
  * ------------------------------------------------------------------ */
 
-export interface CollectorStatus {
-  updated_at: string;
-  uptime_seconds: number;
-  ticks: number;
-  errors: number;
-  steam_calls_total: number;
-  friend_polls: number;
-  playtime_polls: number;
-  friends_known: number;
-  online: boolean;
-  game: string;
-  friend_due_in: number;
-  playtime_due_in: number;
-  sweeps_done: number;
-}
-
-export interface StatusResp {
-  updated_at: string;
-  db: string;
-  db_bytes?: number;
-  counts?: Record<string, number>;
-  collector: CollectorStatus;
-}
-
 export interface MeResp {
   updated_at: string;
   latest_presence: { timestamp: string; personastate: number; gameextrainfo: string; gameid: string };
@@ -39,7 +15,7 @@ export interface MeResp {
   two_week_hours: number;
 }
 
-export interface SelfPoll {
+interface SelfPoll {
   timestamp: string;
   personastate: number;
   gameextrainfo: string;
@@ -51,7 +27,7 @@ export interface PollsResp {
   polls: SelfPoll[];
 }
 
-export interface FriendPoll {
+interface FriendPoll {
   steamid: string;
   personaname: string;
   personastate: number;
@@ -79,12 +55,6 @@ export interface FriendRow {
   total_minutes?: number | null;
 }
 
-export interface FriendsResp {
-  updated_at: string;
-  count: number;
-  friends: FriendRow[];
-}
-
 export interface FriendDetailResp {
   updated_at: string;
   steamid: string;
@@ -103,7 +73,7 @@ export interface FriendDetailResp {
   games?: { appid: number; name: string; hours: number; my_hours?: number; shared?: boolean }[];
 }
 
-export interface LeaderRow {
+interface LeaderRow {
   name: string;
   avatar: string;
   hours: number;
@@ -119,7 +89,7 @@ export interface LeaderboardsResp {
   leaderboard_2weeks?: LeaderRow[];
 }
 
-export interface MoverRow {
+interface MoverRow {
   appid: number;
   name: string;
   now_2w: number;
@@ -138,7 +108,7 @@ export interface MoversResp {
   losers: MoverRow[];
 }
 
-export interface SharedGame {
+interface SharedGame {
   appid: number;
   name: string;
   my_hours: number;
@@ -153,23 +123,6 @@ export interface SharedResp {
   shared_games: SharedGame[];
 }
 
-export interface GameRow {
-  appid: number;
-  name: string;
-  hours: number;
-  rtime_last_played: number;
-  img_icon_url: string;
-  header_image?: string | null;
-  genres?: string[];
-}
-
-export interface GamesResp {
-  updated_at: string;
-  count: number;
-  owned: number;
-  games: GameRow[];
-}
-
 export interface GenreRow {
   genre: string;
   games: number;
@@ -180,22 +133,6 @@ export interface GenresResp {
   updated_at: string;
   mix: GenreRow[];
   drift?: { ym: string; top: { genre: string; hours: number }[]; total_hours: number }[];
-}
-
-export interface PlatformSplit {
-  minutes: number;
-  hours: number;
-  games: number;
-  pct: number;
-}
-
-export interface PlatformResp {
-  updated_at: string;
-  owned: number;
-  platform: { win: PlatformSplit; mac: PlatformSplit; lin: PlatformSplit; deck: PlatformSplit };
-  total_hours: number;
-  top_mac?: { name: string; hours: number }[];
-  top_deck?: { name: string; hours: number }[];
 }
 
 export interface LibraryValueResp {
@@ -220,14 +157,7 @@ export interface RareAchievementsResp {
   rare: { game: string; apiname: string; pct: number; unlocked_on: string; days_ago: number; label: string }[];
 }
 
-export interface AchieveCompareResp {
-  updated_at: string;
-  appid: number;
-  game: string;
-  ladder: { name: string; avatar: string; achieved: number; total: number; is_self: boolean }[];
-}
-
-export interface NewsItem {
+interface NewsItem {
   appid: number;
   game_name: string;
   title: string;
@@ -242,24 +172,7 @@ export interface NewsResp {
   news: NewsItem[];
 }
 
-export interface NewsPulseResp {
-  updated_at: string;
-  sources: { src: string; n: number }[];
-  hot_games: { name?: string; n?: number }[];
-  cache_age?: number;
-}
-
-export interface RecordsResp {
-  updated_at: string;
-  most_hours?: { name: string; hours: number };
-  biggest_library?: { name: string; game_count: number };
-  oldest_friendship?: { name: string; friend_since: number; days: number };
-  top_night_owl?: { name: string; night_hours: number };
-  hot_game_this_week?: { appid?: number; name?: string; week_hours?: number; players?: number };
-  highest_level?: { name: string; player_level?: number };
-}
-
-export interface CoplayMoment {
+interface CoplayMoment {
   d: string;
   h: string;
   name: string;
@@ -274,27 +187,6 @@ export interface CoplayResp {
   moments: CoplayMoment[];
 }
 
-export interface FriendDaySession {
-  name: string;
-  game: string;
-  first_seen: string;
-  last_seen: string;
-  polls: number;
-  minutes: number;
-}
-
-export interface FriendDayResp {
-  updated_at: string;
-  date: string;
-  sessions: FriendDaySession[];
-}
-
-export interface PresenceDailyResp {
-  updated_at: string;
-  days: number;
-  daily: { d: string; online_hours: number; friends_active: number }[];
-}
-
 export interface PresenceTodayResp {
   updated_at: string;
   date: string;
@@ -302,23 +194,10 @@ export interface PresenceTodayResp {
   today: { name: string; minutes: number; game: string; avatar: string; hours: number }[];
 }
 
-export interface HourlyResp {
-  updated_at: string;
-  hourly_minutes: Record<string, number>;
-  cache_age?: number;
-}
-
 export interface NightOwlsResp {
   updated_at: string;
   count: number;
   night_owls: { name: string; night_hours: number }[];
-}
-
-export interface FriendHeatResp {
-  updated_at: string;
-  grid: number[][]; // [weekday 0=Sun][hour] = poll count over 120 days
-  week: { name: string; poll_hours: number }[];
-  curve: Record<string, number>; // "00".."23" -> distinct playing friends, last 24h
 }
 
 export interface PlayDailyResp {
@@ -348,33 +227,6 @@ export interface HotWeekResp {
   hot_games: { appid: number; name: string; week_minutes: number; players: number; week_hours: number; my_hours: number }[];
 }
 
-export interface SweepRow {
-  steamid: string;
-  name: string;
-  status: string;
-  game_count: number;
-  total_minutes: number;
-  total_hours?: number;
-  last_sweep: string;
-}
-export interface SweepsResp {
-  updated_at: string;
-  count: number;
-  sweeps: SweepRow[];
-}
-
-export interface ConcurrentResp {
-  updated_at: string;
-  count: number;
-  concurrent: { appid: number; name: string; ts: number; player_count: number }[];
-}
-
-export interface CountriesResp {
-  updated_at: string;
-  count: number;
-  countries: { cc: string; friends: number }[];
-}
-
 export interface BansResp {
   updated_at: string;
   checked: number;
@@ -382,38 +234,7 @@ export interface BansResp {
   flagged_friends: { steamid: string; name: string; avatar: string; community_banned: number; vac_banned: number; num_vac_bans: number; days_since_last_ban: number; num_game_bans: number; economy_ban: string }[];
 }
 
-export interface LevelRow {
-  steamid: string;
-  name: string;
-  avatar: string;
-  player_level: number;
-  player_xp: number;
-  xp_to_level_up: number;
-  badges_count: number;
-  status: string;
-}
-export interface LevelsResp {
-  updated_at: string;
-  count: number;
-  my_level: number | null;
-  levels: LevelRow[];
-}
-
-export interface RecentRow {
-  appid: number;
-  name: string;
-  playtime_2weeks: number;
-  playtime_forever: number;
-  hours_2w: number;
-  hours_total: number;
-}
-export interface RecentResp {
-  updated_at: string;
-  count: number;
-  recent: RecentRow[];
-}
-
-export interface HourGame {
+interface HourGame {
   game: string;
   minutes: number;
 }
@@ -452,7 +273,7 @@ export interface FriendHourlyMatrixResp {
  * Poll engine
  * ------------------------------------------------------------------ */
 
-export interface PollState<T> {
+interface PollState<T> {
   data: T | null;
   error: string | null;
   updatedAt: number;
@@ -698,16 +519,8 @@ export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollStat
   return entry.state as PollState<T>;
 }
 
-/** Force-refresh every endpoint something is currently rendering (header button). */
-export function refreshAll() {
-  entries.forEach((e, path) => {
-    if (e.subs.size > 0) void runFetch(e, path, 5); // skip mount-less entries (browsed dates, closed sheets)
-  });
-}
-
 /* Same-origin live dashboard (nginx aliases /app/data/dashboard.json).
- * Safe against odd document.baseURI values (about:blank iframes etc.) —
- * the single implementation; DeckApp imports this instead of re-deriving. */
+ * Safe against odd document.baseURI values (about:blank iframes etc.). */
 export function dashboardPath(): string {
   if (typeof document === "undefined") return "/data/dashboard.json";
   try {
@@ -715,58 +528,6 @@ export function dashboardPath(): string {
   } catch {
     return "/data/dashboard.json";
   }
-}
-
-/* ------------------------------------------------------------------ *
- * Formatting helpers
- * ------------------------------------------------------------------ */
-
-export function iconUrl(appid: number, hash: string): string {
-  return `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${hash}.jpg`;
-}
-
-export function fmtHours(h: number): string {
-  if (!Number.isFinite(h)) return "—";
-  if (h >= 1000) return `${Math.round(h).toLocaleString()}h`;
-  if (h >= 100) return `${Math.round(h)}h`;
-  return `${h.toFixed(1)}h`;
-}
-
-export function fmtMinutes(m: number): string {
-  if (!Number.isFinite(m) || m <= 0) return "—";
-  if (m < 60) return `${Math.round(m)}m`;
-  const h = Math.floor(m / 60);
-  const min = Math.round(m % 60);
-  return min ? `${h}h${min}m` : `${h}h`;
-}
-
-export function fmtClock(iso: string | number): string {
-  const d = typeof iso === "number" ? new Date(iso * 1000) : new Date(iso);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" });
-}
-
-export function fmtDate(isoOrTs: string | number): string {
-  const d = typeof isoOrTs === "number" ? new Date(isoOrTs * 1000) : new Date(isoOrTs);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit", timeZone: "Asia/Singapore" });
-}
-
-export function fmtAgo(iso: string): string {
-  const ts = new Date(iso).getTime();
-  if (!Number.isFinite(ts)) return "—";
-  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (s < 60) return `${s}s 前`;
-  if (s < 3600) return `${Math.floor(s / 60)}m 前`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h 前`;
-  return `${Math.floor(s / 86400)}d 前`;
-}
-
-export function fmtUptime(sec: number): string {
-  if (!Number.isFinite(sec)) return "—";
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  return h ? `${h}h${m}m` : `${m}m`;
 }
 
 export const WD_LABELS = ["日", "一", "二", "三", "四", "五", "六"];
