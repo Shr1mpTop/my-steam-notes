@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
 import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendHourlyRow, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
@@ -1250,10 +1251,147 @@ function ThemeToggle() {
   );
 }
 
+/* ── band 10: THE PORTAL — gaussian splatting gallery ──
+   real captured scenes (radiance fields) served from /scenes; the viewer
+   library is a lazy chunk, files stream with progressiveLoad, and every
+   scene is one crayon-colored card on the desk. */
+type SplatScene = {
+  file: string;
+  title: string;
+  tag: string;
+  mb: number;
+  up: [number, number, number];
+  pos: [number, number, number];
+  look: [number, number, number];
+};
+const SPLAT_SCENES: SplatScene[] = [
+  { file: "luigi.ply", title: "Luigi's Mansion", tag: "ply · 游戏场景", mb: 0.9, up: [0, 1, 0], pos: [0, 1.2, 5.5], look: [0, 0.6, 0] },
+  { file: "bicycle-7k-mini.splat", title: "Bicycle Rack", tag: "splat · 街角", mb: 17.3, up: [0, -1, 0], pos: [0, 0.8, 3], look: [0, 0, -1] },
+  { file: "counter-7k.splat", title: "The Counter", tag: "splat · 室内", mb: 31.4, up: [0, -1, 0], pos: [0, 0.2, 3], look: [0, 0, -1] },
+  { file: "room-7k.splat", title: "The Living Room", tag: "splat · 客厅", mb: 34.5, up: [0, -1, 0], pos: [0, 1, 4], look: [0, 0.2, 0] },
+  { file: "bonsai-7k.splat", title: "Bonsai", tag: "splat · 盆栽", mb: 35.3, up: [0, -1, 0], pos: [0.4, 0.4, 1.3], look: [0, 0.35, 0] },
+];
+
+type SplatsViewer = import("@mkkellogg/gaussian-splats-3d").Viewer;
+
+function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => void }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<SplatsViewer | null>(null);
+  const [status, setStatus] = useState("summoning the splats…");
+  useEffect(() => {
+    const host = hostRef.current;
+    let dead = false;
+    let viewer: SplatsViewer | null = null;
+    (async () => {
+      try {
+        const GS = await import("@mkkellogg/gaussian-splats-3d");
+        if (dead || !host) return;
+        viewer = new GS.Viewer({
+          cameraUp: scene.up,
+          initialCameraPosition: scene.pos,
+          initialCameraLookAt: scene.look,
+          rootElement: host,
+          useBuiltInControls: true,
+          // the sort worker falls back to regular transferables — no
+          // COOP/COEP headers required on the host server
+          sharedMemoryForWorkers: false,
+          sharedModeForSplatBuffers: false,
+          showLoadingUI: false,
+        });
+        viewerRef.current = viewer;
+        // resolve the scene URL against the app base (dev serves under /my-steam-notes/)
+        const sceneUrl = new URL(`scenes/${scene.file}`, document.baseURI).href;
+        await viewer.addSplatScene(sceneUrl, { progressiveLoad: true, showLoadingUI: false });
+        if (dead) return;
+        viewer.start();
+        // the lib measured the host before the overlay grid settled — nudge a resize
+        window.dispatchEvent(new Event("resize"));
+        setStatus("drag 环绕 · wheel 缩放 · ESC 离开");
+      } catch (err) {
+        setStatus(`portal failed: ${String(err).slice(0, 90)}`);
+      }
+    })();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      dead = true;
+      window.removeEventListener("keydown", onKey);
+      try {
+        viewer?.stop();
+        viewer?.dispose();
+      } catch {
+        /* the lib may already be torn down */
+      }
+      if (host) host.innerHTML = "";
+      viewerRef.current = null;
+    };
+  }, [scene, onClose]);
+  return createPortal(
+    <div className="splat-overlay" role="dialog" aria-label={`splat scene: ${scene.title}`}>
+      <div className="splat-hud">
+        <span className="sh-title">{scene.title}</span>
+        <span className="sh-meta">{scene.tag} · {scene.mb.toFixed(1)} MB</span>
+        <span className="sh-status">{status}</span>
+        <button className="x" onClick={onClose} aria-label="close the portal">×</button>
+      </div>
+      <div className="splat-host" ref={hostRef} />
+    </div>,
+    // body portal: .band's non-none translate would otherwise hijack the
+    // position:fixed containing block and squeeze the overlay into the band
+    document.body,
+  );
+}
+
+function PortalBand() {
+  const total = SPLAT_SCENES.reduce((a, s) => a + s.mb, 0);
+  const [pick, setPick] = useState<SplatScene | null>(null);
+  return (
+    <Band n="10" v="THE PORTAL">
+      <div className="band-row">
+        <Note
+          seed={23} w="100%" dy={0} rot={0.2}
+          title="Splat Gallery"
+          hint="gaussian splatting · click to step inside a photo"
+          count={`${total.toFixed(0)} MB of captured light`}
+        >
+          <div className="portal-grid">
+            {SPLAT_SCENES.map((s) => {
+              const lines = [s.title, `${s.tag} · ${s.mb.toFixed(1)} MB · 点击走入`];
+              return (
+                <button
+                  key={s.file}
+                  className="portal-card"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                    else flashTip(e.clientX, e.clientY, lines);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                  }}
+                  onPointerLeave={() => hideTip()}
+                  onClick={() => setPick(s)}
+                >
+                  <span className="pc-name">{s.title}</span>
+                  <span className="pc-meta">{s.tag}</span>
+                  <span className="pc-mb">{s.mb.toFixed(1)} MB</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="wire-row"><span className="gm">每一张都是真实场景的辐射场 — 点开即走入照片内部 · 拖拽环绕 · 滚轮缩放</span></div>
+        </Note>
+      </div>
+      {pick && <SplatViewer scene={pick} onClose={() => setPick(null)} />}
+    </Band>
+  );
+}
+
 /* ── fixed band rail: quick nav across the 7000px desk ── */
 const RAIL_BANDS: [string, string][] = [
   ["01", "TODAY"], ["02", "WIRE"], ["03", "LADDER"], ["04", "MY TIME"], ["05", "VAULT"],
-  ["06", "WORLD"], ["07", "EBB & FLOW"], ["08", "SHELF"], ["09", "COMMON"],
+  ["06", "WORLD"], ["07", "EBB & FLOW"], ["08", "SHELF"], ["09", "COMMON"], ["10", "PORTAL"],
 ];
 
 function BandRail({ live }: { live: string | null }) {
@@ -1703,6 +1841,7 @@ export function SketchApp() {
       <RhythmBand />
       <ShelfBand live={playingCounts} />
       <CommonBand />
+      <PortalBand />
       {pick && <FriendDossier pick={pick} onClose={() => setPick(null)} />}
       <div className="wire-footer">
         <span>STEAM·SKETCH</span>

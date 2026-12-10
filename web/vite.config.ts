@@ -18,6 +18,11 @@ export default defineConfig({
       // host, where nginx's doubled CORS header kills every browser fetch
       '/data': 'http://192.168.0.104:8082',
     },
+    // the ~120MB splat scene copies in dist-*/scenes crash the dev watcher
+    // (EBUSY on chokidar) — they're build output, never watched
+    watch: {
+      ignored: ['**/dist-phone/**', '**/dist-app/**', '**/dist/**'],
+    },
   },
   css: {
     // pin targets below the ones that introduced media range syntax —

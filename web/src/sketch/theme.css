@@ -1193,6 +1193,7 @@ html[data-theme="txt"] .band-rail button.live { background: var(--mint); color: 
   .band.vis .band-head .ch,
   .wire-row,
   .mask,
+  .splat-overlay,
   .dossier,
   .hero:hover::before { animation: none !important; }
   .band { opacity: 1; translate: none; transition: none; }
@@ -1358,6 +1359,9 @@ html[data-theme="pixel"] .hava,
 html[data-theme="pixel"] .self-ava,
 html[data-theme="pixel"] .dossier-ava,
 html[data-theme="pixel"] .ladder-row.me,
+html[data-theme="pixel"] .portal-card,
+html[data-theme="pixel"] .splat-hud .x,
+html[data-theme="pixel"] .splat-host,
 html[data-theme="pixel"] .mm-note,
 html[data-theme="pixel"] .mm-clip,
 html[data-theme="pixel"] .idle-toggle,
@@ -1376,3 +1380,57 @@ html[data-theme="pixel"] .band-no {
   padding: 1px 5px;
 }
 html[data-theme="pixel"] .ink-tip { border-radius: 0; }
+/* ── band 10: the portal — gaussian splatting gallery ── */
+.portal-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.portal-card {
+  display: grid; gap: 2px; justify-items: start; text-align: left;
+  font-family: var(--hand); color: var(--ink);
+  background: transparent;
+  border: 1.3px solid rgba(51, 50, 46, 0.5);
+  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), translate 0.2s var(--ease);
+  min-width: 0;
+}
+.portal-card:hover { background: rgba(51, 50, 46, 0.07); translate: 0 -2px; }
+.portal-card .pc-name {
+  font-family: var(--head); font-size: 19px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.portal-card .pc-meta { font-size: 12px; color: var(--ink-3); }
+.portal-card .pc-mb { font-family: var(--mono); font-size: 10.5px; color: var(--ink-4); }
+
+/* the fullscreen splat viewer — always a dark stage, HUD stays cream so
+   it reads on every theme (the host border rides --ink-line for the flip) */
+.splat-overlay {
+  position: fixed; inset: 0; z-index: 70;
+  background: rgba(8, 7, 5, 0.9);
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px; padding: 14px;
+  animation: mask-in 0.25s var(--ease) backwards;
+}
+.splat-hud { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; font-family: var(--hand); }
+.splat-hud .sh-title { font-family: var(--head); font-size: 26px; font-weight: 700; color: rgba(255, 253, 245, 0.95); }
+.splat-hud .sh-meta { font-size: 13px; color: rgba(255, 253, 245, 0.55); }
+.splat-hud .sh-status { font-size: 12px; color: rgba(120, 255, 160, 0.9); }
+.splat-hud .x {
+  margin-left: auto; font-family: var(--head); font-size: 26px; line-height: 1;
+  color: rgba(255, 253, 245, 0.92); background: transparent;
+  border: 1.3px solid rgba(255, 253, 245, 0.5);
+  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
+  padding: 2px 12px 4px; cursor: pointer;
+}
+.splat-hud .x:hover { background: rgba(255, 253, 245, 0.12); }
+.splat-host {
+  position: relative; min-height: 0;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+.splat-host canvas { position: absolute; inset: 0; }
+.splat-host > div { position: absolute; inset: 0; }
