@@ -331,7 +331,7 @@ html[data-theme="txt"] .ink-range {
 .band.vis { opacity: 1; translate: 0 0; }
 /* scroll beacon: the band under the viewport centre lights its head */
 .band.live .band-no { color: var(--mint); }
-.band.live .band-head { color: #1c1b18; }
+.band.live .band-head { color: var(--ink); }
 .band-head {
   display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
   font-family: var(--head); font-size: 24px; font-weight: 700;
@@ -403,7 +403,7 @@ html[data-theme="txt"] .ink-range {
 .note-title {
   display: flex; align-items: baseline; gap: 10px;
   font-family: var(--head); font-size: 27px; font-weight: 700;
-  color: #1c1b18; margin-bottom: 10px;
+  color: var(--ink); margin-bottom: 10px;
 }
 .note-title small { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
 .note-title .count { margin-left: auto; font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
@@ -934,15 +934,15 @@ html[data-theme="txt"] .note-hot .rough-frame {
 .ink-tip {
   position: fixed; z-index: 95; pointer-events: none;
   max-width: 300px; padding: 8px 12px;
-  background: #fffdf6;
-  border: 1.4px solid rgba(51, 50, 46, 0.75);
+  background: var(--paper);
+  border: 1.4px solid var(--ink-line);
   border-radius: 8px 10px 7px 11px / 10px 7px 11px 8px;
   box-shadow: 0 10px 22px rgba(30, 28, 20, 0.4);
   font-family: var(--hand); font-size: 13.5px; line-height: 1.5;
   color: var(--ink);
   white-space: pre-line;
 }
-.ink-tip .hd { font-family: var(--head); font-size: 17px; color: #1c1b18; }
+.ink-tip .hd { font-family: var(--head); font-size: 17px; color: var(--ink); }
 html[data-theme="txt"] .ink-tip { background: #000; border-color: rgba(63, 255, 127, 0.5); color: var(--txt-2); }
 html[data-theme="txt"] .ink-tip .hd { color: var(--txt-hi); }
 
@@ -971,7 +971,7 @@ html[data-theme="txt"] .ink-tip .hd { color: var(--txt-hi); }
 @keyframes dossier-in { from { opacity: 0; transform: translateY(14px) rotate(-0.6deg); } }
 .dossier-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .dossier-ava { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
-.dossier .nm { font-family: var(--head); font-size: 27px; font-weight: 700; color: #1c1b18; line-height: 1; }
+.dossier .nm { font-family: var(--head); font-size: 27px; font-weight: 700; color: var(--ink); line-height: 1; }
 .dossier .st { font-family: var(--hand); font-size: 13.5px; color: var(--ink-3); }
 .dossier .st .on { color: var(--mint); }
 .dossier .x {
@@ -982,7 +982,7 @@ html[data-theme="txt"] .ink-tip .hd { color: var(--txt-hi); }
 .dossier-body { display: grid; gap: 6px; }
 .dossier-sec {
   font-family: var(--head); font-size: 18px; font-weight: 700;
-  color: #1c1b18; margin-top: 6px;
+  color: var(--ink); margin-top: 6px;
 }
 
 /* ── the shelf: pencil-sketch cover cards ── */
@@ -1320,3 +1320,88 @@ html[data-theme="forest"] .note.sway {
 html[data-theme="forest"] .dossier {
   animation: sprout-in 0.55s var(--ease) backwards, dossier-in 0.3s var(--ease) backwards;
 }
+/* ═══════════════════════════════════════════════════════════════════
+   像素地牢 PIXEL DUNGEON — retro pixel theme: night-stone tiles, chunky
+   double frames, palette-quantized bitmaps, one fused pixel font for
+   everything. Data untouched — only the drawing changes.
+   ═══════════════════════════════════════════════════════════════════ */
+@font-face {
+  font-family: "Fusion Pixel";
+  src: url("./fonts/fusion-pixel-12px-zh_hans.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+html[data-theme="pixel"] {
+  --paper: #1b1730;
+  --paper-2: #241f3d;
+  --desk: #12101e;
+  --ink: #e8e0c8;
+  --ink-2: #bdb49f;
+  --ink-3: #948b77;
+  --ink-4: #6e6757;
+  --ink-line: rgba(232, 224, 200, 0.55);
+  --rope: #5a5470;
+  --mint: #55e07a;
+  --indigo: #8a95f0;
+  --amber: #f0c848;
+  --coral: #f07060;
+  --ice: #58b8e8;
+  --violet: #a878f0;
+  --wash-w: rgba(6, 5, 12, 0.42);
+  --wash-w2: rgba(6, 5, 12, 0.26);
+  --sketch-line: rgba(232, 224, 200, 0.8);
+  --hand: "Fusion Pixel", "Cascadia Mono", monospace;
+  --head: "Fusion Pixel", monospace;
+  --mono: "Fusion Pixel", "Cascadia Mono", monospace;
+}
+html[data-theme="pixel"] body {
+  /* dungeon stone floor: 28px tiles + mortar seams + faint checker */
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 28px),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.012) 0% 25%, transparent 0% 50%) 0 0 / 28px 28px,
+    var(--desk);
+}
+/* the sketch frame is an organic artifact — the dungeon draws chunky ones */
+html[data-theme="pixel"] .rough-frame { display: none; }
+html[data-theme="pixel"] .note,
+html[data-theme="pixel"] .cover-note {
+  background: var(--paper);
+  border-radius: 0;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px #0b0916, 7px 7px 0 3px rgba(0, 0, 0, 0.6);
+}
+html[data-theme="pixel"] .dossier {
+  border-radius: 0;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px #0b0916, 10px 10px 0 3px rgba(0, 0, 0, 0.65);
+  background: var(--paper);
+}
+/* every bitmap becomes a quantized sprite */
+html[data-theme="pixel"] img {
+  image-rendering: pixelated;
+  filter: url(#px-posterize) saturate(1.08) contrast(1.04);
+}
+html[data-theme="pixel"] .stage-canvas { display: none; }
+/* crayon heat cells = dungeon tiles */
+html[data-theme="pixel"] .heat-cells .hc { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
+html[data-theme="pixel"] .heat-legend .hc { border-radius: 0; }
+/* zero every hand-drawn radius — squares only in the dungeon */
+html[data-theme="pixel"] .cbar,
+html[data-theme="pixel"] .cbar i,
+html[data-theme="pixel"] .daychip,
+html[data-theme="pixel"] .day-games .dg,
+html[data-theme="pixel"] .day-tally .dg,
+html[data-theme="pixel"] .band-rail button,
+html[data-theme="pixel"] .hava,
+html[data-theme="pixel"] .self-ava,
+html[data-theme="pixel"] .dossier-ava,
+html[data-theme="pixel"] .ladder-row.me,
+html[data-theme="pixel"] .seg button,
+html[data-theme="pixel"] .mm-note,
+html[data-theme="pixel"] .mm-clip,
+html[data-theme="pixel"] .idle-toggle,
+html[data-theme="pixel"] .day-select { border-radius: 0; }
+html[data-theme="pixel"] .cbar { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
+html[data-theme="pixel"] .note-title small { letter-spacing: 0.02em; }

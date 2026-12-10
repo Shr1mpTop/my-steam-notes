@@ -198,6 +198,19 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     );
     CLIP_MAT.color.copy(txt ? COL_CLIP_TXT : forest ? COL_TENDRIL : COL_CLIP);
     DUST_MAT.color.set(txt ? 0x5cf09e : forest ? 0xaac49a : 0x8d8672);
+    // canopy: build once, then re-play the staggered sprout on every entry
+    if (forest) {
+      if (!leafGroup) buildLeaves();
+      if (leafGroup) {
+        leafGroup.visible = true;
+        const now = performance.now();
+        leaves.forEach((l, i) => {
+          l.growAt = now + (REDUCED_MOTION ? 0 : i * 55 + Math.random() * 160);
+        });
+      }
+    } else if (leafGroup) {
+      leafGroup.visible = false;
+    }
   };
   stageTint = applyTheme;
 
@@ -475,6 +488,74 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     return bi >= 0 ? phys.py[bi] : null;
   };
 
+  /* ── forest canopy: leaves sprout along the vine, staggered — the
+     "vegetation grows" animation. Leaves read their rope particle every
+     frame, so they ride the sag; growth replays on every forest entry. ── */
+  const leafCanvas = document.createElement("canvas");
+  leafCanvas.width = 32;
+  leafCanvas.height = 32;
+  {
+    const g = leafCanvas.getContext("2d")!;
+    g.translate(16, 16);
+    g.fillStyle = "#4e8a3c";
+    g.beginPath();
+    g.moveTo(0, -13);
+    g.quadraticCurveTo(11, -3, 0, 13);
+    g.quadraticCurveTo(-11, -3, 0, -13);
+    g.fill();
+    g.fillStyle = "#6aa848";
+    g.beginPath();
+    g.moveTo(0, -13);
+    g.quadraticCurveTo(11, -3, 0, 13);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = "#2e5427";
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(0, -11);
+    g.lineTo(0, 12);
+    g.stroke();
+  }
+  const leafTex = new THREE.CanvasTexture(leafCanvas);
+  const LEAF_MAT = new THREE.MeshBasicMaterial({
+    map: leafTex,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    opacity: 0.94,
+  });
+  type LeafA = { mesh: THREE.Mesh; pi: number; ox: number; oy: number; rot: number; size: number; phase: number; growAt: number };
+  let leafGroup: THREE.Group | null = null;
+  let leaves: LeafA[] = [];
+  const buildLeaves = () => {
+    if (leafGroup) {
+      scene.remove(leafGroup);
+      leafGroup = null;
+      leaves = [];
+    }
+    if (!phys) return;
+    leafGroup = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(1, 1);
+    for (let i = 4; i < phys.n - 4; i += 5) {
+      const j = Math.min(phys.n - 1, i + 1);
+      const dx = phys.px[j] - phys.px[i];
+      const dy = phys.py[j] - phys.py[i];
+      const len = Math.hypot(dx, dy) || 1;
+      const side = (i / 5) % 2 === 0 ? 1 : -1;
+      // perpendicular to the vine stem, alternating sides
+      const ox = (-dy / len) * side * 9;
+      const oy = (dx / len) * side * 9;
+      const mesh = new THREE.Mesh(geo, LEAF_MAT);
+      const size = 12 + Math.random() * 9;
+      mesh.rotation.z = Math.atan2(dy, dx) + (side > 0 ? 0.7 : Math.PI - 0.7);
+      mesh.position.z = 2 + Math.random() * 3;
+      mesh.scale.setScalar(0.001);
+      leafGroup.add(mesh);
+      leaves.push({ mesh, pi: i, ox, oy, rot: mesh.rotation.z, size, phase: Math.random() * Math.PI * 2, growAt: Number.POSITIVE_INFINITY });
+    }
+    scene.add(leafGroup);
+  };
+
   /* ── 3D paperclips: one per note / cover card ── */
   type ClipA = { el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number; pi: number; baseZ: number; swayZ: number; shakeZ: number };
   const clipAnchors: ClipA[] = [];
@@ -579,6 +660,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
 
   const tick = (t: number) => {
     raf = requestAnimationFrame(tick);
+    // pixel dungeon: the organic furniture is swapped out entirely — the
+    // canvas is display:none, so freeze physics and skip the render call
+    if (document.documentElement.dataset.theme === "pixel") {
+      lastT = t;
+      return;
+    }
     if (scrollDirty || t - lastSync > 1200) {
       scrollDirty = false;
       lastSync = t;
@@ -613,6 +700,20 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       const ropeY = ropeYAt(c.cx, c.nearDocY);
       if (ropeY != null) {
         c.mesh.position.y = window.innerHeight / 2 - (ropeY - window.scrollY) - 4 - bump * 2;
+      }
+    }
+    // vine leaves: track their rope particle, sway gently, grow in
+    if (leafGroup && leafGroup.visible && phys) {
+      const now = performance.now();
+      for (let i = 0; i < leaves.length; i++) {
+        const l = leaves[i];
+        const g = Math.min(1, Math.max(0, (now - l.growAt) / 650));
+        const eased = 1 - Math.pow(1 - g, 3);
+        l.mesh.scale.setScalar(Math.max(0.001, l.size * (REDUCED_MOTION ? 1 : eased)));
+        if (g <= 0) continue;
+        l.mesh.position.x = phys.px[l.pi] - window.innerWidth / 2 + l.ox;
+        l.mesh.position.y = window.innerHeight / 2 - phys.py[l.pi] + l.oy;
+        l.mesh.rotation.z = l.rot + (REDUCED_MOTION ? 0 : Math.sin(t / 900 + l.phase) * 0.14);
       }
     }
     // desk dust eases with the activity level

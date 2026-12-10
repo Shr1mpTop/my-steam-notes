@@ -1677,6 +1677,15 @@ export function SketchApp() {
             <feTurbulence type="fractalNoise" baseFrequency="0.09 0.12" numOctaves="3" seed="11" result="n" />
             <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" />
           </filter>
+          {/* pixel dungeon: 5-step posterization quantizes every bitmap
+              (avatars, covers) into retro palette bands */}
+          <filter id="px-posterize">
+            <feComponentTransfer>
+              <feFuncR type="discrete" tableValues="0 0.22 0.44 0.66 0.88 1" />
+              <feFuncG type="discrete" tableValues="0 0.22 0.44 0.66 0.88 1" />
+              <feFuncB type="discrete" tableValues="0 0.22 0.44 0.66 0.88 1" />
+            </feComponentTransfer>
+          </filter>
         </defs>
       </svg>
       <canvas ref={canvasRef} className="stage-canvas" />
