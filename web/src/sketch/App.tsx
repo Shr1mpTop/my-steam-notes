@@ -130,10 +130,10 @@ function Note({ seed, w, dy, rot, title, hint, count, mark, pig, children }: {
 
 /* ── band wrapper (registers the rope anchor with the stage) ── */
 /* ── band wrapper (registers the rope anchor with the stage) ── */
-function Band({ n, v, children }: { n: string; v: string; children: ReactNode }) {
+function Band({ n, v, pig, children }: { n: string; v: string; pig?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   return (
-    <section className="band" ref={ref} data-band={n}>
+    <section className={`band${pig ? ` pig-${pig}` : ""}`} ref={ref} data-band={n}>
       <div className="band-head">
         <span className="band-no">{n}</span>
         <span className="bh-title">
@@ -266,7 +266,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   }, [sel, m.data]);
 
   return (
-    <Band n="01" v={isToday ? "TODAY · WHO IS PLAYING" : `${pickedDay} · WHO WAS PLAYING`}>
+    <Band pig="qing" n="01" v={isToday ? "TODAY · WHO IS PLAYING" : `${pickedDay} · WHO WAS PLAYING`}>
       <div className="band-row">
         <MeNote dash={dash} />
         <Note
@@ -517,7 +517,7 @@ function WireBand() {
   }, [events]);
 
   return (
-    <Band n="02" v="THE WIRE">
+    <Band pig="zhu" n="02" v="THE WIRE">
       <div className="band-row">
         <Note pig="zhu" seed={2} w="52%" dy={12} rot={0.3} title="Telegraph" hint="game events · merged runs" mark="telegraph">
           {events.map((e, i) => {
@@ -586,7 +586,7 @@ function LadderBand() {
   const rows = (l.data?.leaderboard_2weeks ?? []).length > 0 ? l.data!.leaderboard_2weeks! : (l.data?.leaderboard_total ?? []).slice(0, 10);
   const max = Math.max(...rows.map((r) => r.two_week_hours ?? r.hours), 1);
   return (
-    <Band n="03" v="THE LADDER">
+    <Band pig="huang" n="03" v="THE LADDER">
       <div className="band-row">
         <Note pig="huang" seed={4} w="100%" dy={0} rot={0.2} title="Two Weeks · Ladder" hint="hours · everyone" count={`${rows.length} ranked`}>
           {rows.map((r, i) => {
@@ -680,7 +680,7 @@ function MyTimeBand() {
     return s;
   })();
   return (
-    <Band n="04" v="MY TIME · 60 DAYS">
+    <Band pig="dai" n="04" v="MY TIME · 60 DAYS">
       <div className="band-row">
         <RhythmNote />
         <Note pig="dai" seed={5} w="62%" dy={0} rot={-0.25} title="Sixty Days of Ink" hint="daily hours · one line per day" count={`${streak}d streak`}>
@@ -720,7 +720,7 @@ function VaultBand() {
   const gTip = (x: GenreRow) => [x.genre, `${x.games} games · ${hoursFmt(x.hours * 60)} lifetime`];
   const gt = (e: { pointerType: string; clientX: number; clientY: number }, x: GenreRow) => (e.pointerType === "mouse" ? showTip(e.clientX, e.clientY, gTip(x)) : flashTip(e.clientX, e.clientY, gTip(x)));
   return (
-    <Band n="05" v="THE VAULT">
+    <Band pig="moss" n="05" v="THE VAULT">
       <div className="band-row">
         <Note pig="moss" seed={6} w="30%" dy={10} rot={-0.3} title="Library Value" hint="priced titles" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
           <div style={{ display: "grid", gap: 4 }}>
@@ -793,7 +793,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   const T7 = useMemo(() => quartiles((pick.allHours ?? []).filter((v) => v > 0)), [pick.allHours]);
   return (
     <div className="mask" onClick={onClose} role="presentation">
-      <div className="dossier" onClick={(e) => e.stopPropagation()}>
+      <div className="dossier pig-qing" onClick={(e) => e.stopPropagation()}>
         <RoughFrame seed={11} />
         <div className="dossier-head">
           {live?.avatarfull && (
@@ -911,7 +911,7 @@ function WorldBand() {
   const rare = usePoll<RareAchievementsResp>("/api/rare-achievements", 600000, 3);
   const bans = usePoll<BansResp>("/api/bans", 600000, 3);
   return (
-    <Band n="06" v="THE WORLD">
+    <Band pig="yan" n="06" v="THE WORLD">
       <div className="band-row">
         <Note pig="yan" seed={8} w="35%" dy={8} rot={0.3} title="Update Wire" hint="latest patch notes · click to open" count={`${news.data?.news?.length ?? 0}`}>
           {(news.data?.news ?? []).slice(0, 6).map((n) => (
@@ -982,7 +982,7 @@ function RhythmBand() {
   const gainers = (mov.data?.gainers ?? []).slice(0, 4);
   const losers = (mov.data?.losers ?? []).slice(0, 3);
   return (
-    <Band n="07" v="EBB & FLOW">
+    <Band pig="zi" n="07" v="EBB & FLOW">
       <div className="band-row">
         <Note pig="zi" seed={12} w="34%" dy={6} rot={0.3} title="Coplay Moments" hint="same game, same hour" count={cop.data ? "30d" : undefined}>
           {(cop.data?.moments ?? []).slice(0, 6).map((m) => {
@@ -1090,7 +1090,7 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
     if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
   }, []);
   return (
-    <Band n="08" v="THE SHELF">
+    <Band pig="moss" n="08" v="THE SHELF">
       <div className="band-row shelf-row">
         {covers.map((game, i) => {
           const tier = tierOf(i);
@@ -1162,7 +1162,7 @@ function CommonBand() {
   // fall back to a pure text ranking (same rule as presence-today)
   const owlsCapped = owls.length > 1 && owls.every((o) => o.night_hours / maxN >= 0.97);
   return (
-    <Band n="09" v="COMMON GROUND">
+    <Band pig="huang" n="09" v="COMMON GROUND">
       <div className="band-row">
         <Note pig="huang" seed={15} w="60%" dy={8} rot={-0.3} title="Shared Games" hint="me · friends · same library" count={`${sh.data?.count ?? 0}`}>
           {shared.map((s) => {
