@@ -4,7 +4,7 @@ import { inkBurst } from "./confetti";
 /* ────────────────────────────────────────────────────────────
  * FOREGROUND 3D BOARD — the rope is PURE PHYSICS:
  *   • ONE chain of verlet particles anchored by a handful of
- *     nails (one per band, alternating edges). NO prescribed
+ *     nails (one per two bands, alternating edges). NO prescribed
  *     path — gravity + distance constraints decide the shape.
  *   • 3D paperclips ride the sagging rope at each note top.
  *   • key light from behind the camera → shadows project onto
@@ -228,7 +228,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   window.addEventListener("resize", resize);
 
   /* ── the ONE rope, PURE PHYSICS: no prescribed path. Nails (one per
-     band, alternating edges) anchor the chain; verlet particles +
+     two bands, alternating edges) anchor the chain; verlet particles +
      gravity + distance constraints decide everything else. ── */
   let ropeGroup: THREE.Group | null = null;
   let ropeMesh: THREE.Mesh | null = null;
@@ -259,15 +259,18 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     layoutKey = key;
     const pageH = (document.querySelector<HTMLElement>("#root")?.offsetHeight ?? 1e9) - 30;
 
-    // nails: THREE per band (left, centre-high, right) — spread and rich
+    // nails: every OTHER band row, alternating edges — few kinks, long
+    // graceful sags between (the old 2-per-band layout zigzagged too much)
     const anchors: [number, number][] = [];
-    for (let i = 0; i < rects.length; i++) {
+    for (let i = 0; i < rects.length; i += 2) {
       const r = rects[i];
       const y = docTop(r) - 10;
       if (y > pageH) break;
-      const xL = Math.max(60, r.left + vw * 0.05);
-      const xR = Math.min(vw - 60, r.right - vw * 0.05);
-      anchors.push([xL, y], [xR, y]);
+      const left = (i / 2) % 2 === 0;
+      anchors.push([
+        left ? Math.max(60, r.left + vw * 0.05) : Math.min(vw - 60, r.right - vw * 0.05),
+        y,
+      ]);
     }
 
     // chain: straight polylines between consecutive anchors, resampled

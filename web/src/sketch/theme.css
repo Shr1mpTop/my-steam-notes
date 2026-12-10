@@ -1405,3 +1405,15 @@ html[data-theme="pixel"] .idle-toggle,
 html[data-theme="pixel"] .day-select { border-radius: 0; }
 html[data-theme="pixel"] .cbar { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
 html[data-theme="pixel"] .note-title small { letter-spacing: 0.02em; }
+/* quest-log flavour: dashed pixel rule + number plate chapter marks */
+html[data-theme="pixel"] .band-head { letter-spacing: 0.05em; }
+html[data-theme="pixel"] .band-head .bh-rule {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 11px);
+  opacity: 0.55;
+}
+html[data-theme="pixel"] .band-no {
+  border: 2px solid var(--ink);
+  padding: 1px 5px;
+}
+html[data-theme="pixel"] .ink-tip { border-radius: 0; }
