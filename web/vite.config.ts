@@ -13,6 +13,10 @@ export default defineConfig({
     proxy: {
       // dev convenience: point /api at the phone's matrix data API
       '/api': 'http://192.168.0.104:8082',
+      // and the live dashboard snapshot — without it the dev origin 404s
+      // /data/dashboard.json and api.ts flips the whole base to the public
+      // host, where nginx's doubled CORS header kills every browser fetch
+      '/data': 'http://192.168.0.104:8082',
     },
   },
   css: {

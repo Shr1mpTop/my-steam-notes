@@ -558,6 +558,94 @@ html.txt-mode .ink-range {
 .seg button:hover { background: rgba(51, 50, 46, 0.08); }
 .seg button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
+/* ── day ledger bar: ‹ › calendar stepping + 今天/昨天/前天 pills +
+   a select over every retained poll day — any day, one click ── */
+.daybar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 12px; }
+.daybar .seg { margin-bottom: 0; }
+.day-arrow {
+  font-family: var(--head); font-size: 17px; line-height: 1; color: var(--ink-2);
+  background: transparent;
+  border: 1.3px solid rgba(51, 50, 46, 0.55);
+  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
+  padding: 2px 9px 4px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.day-arrow:hover:not(:disabled) { background: rgba(51, 50, 46, 0.08); color: var(--ink); }
+.day-arrow:disabled { opacity: 0.3; cursor: default; }
+.day-select {
+  font-family: var(--hand); font-size: 14.5px; color: var(--ink-2);
+  background: transparent;
+  border: 1.3px solid rgba(51, 50, 46, 0.55);
+  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
+  padding: 2px 6px;
+  cursor: pointer; max-width: 170px;
+}
+.day-select:hover, .day-select.on { color: var(--ink); background: rgba(51, 50, 46, 0.08); }
+.day-select option { color: #1c1b18; background: #fffdf5; }
+.seg button.nodata { opacity: 0.55; border-style: dashed; }
+
+/* ── day ledger rows: Σ column + per-person game chips — the
+   "what + how long" answer lives on the page, not in a tooltip ── */
+.heat-row .hn { display: flex; align-items: center; gap: 6px; }
+.heat-row .hn .nm-t {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-style: normal;
+}
+.heat-row .hn .hava {
+  flex: none; width: 20px; height: 20px; object-fit: cover;
+  border: 1.2px solid rgba(51, 50, 46, 0.62);
+  border-radius: 6px 8px 7px 9px / 8px 7px 9px 6px;
+  background: rgba(51, 50, 46, 0.06);
+  filter: sepia(0.15) saturate(0.85) contrast(0.98);
+}
+.heat-row .hn .now { flex: none; font-family: var(--mono); font-size: 10px; color: var(--mint); }
+.heat-row .ht {
+  flex: none; width: 62px; text-align: right;
+  font-family: var(--mono); font-size: 12px; color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.heat-row .ht.hhd { font-family: var(--hand); font-size: 12.5px; color: var(--ink-3); }
+.ledger { min-width: 0; }
+.day-games {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 4px 6px;
+  /* align the chips with the heat cells: name track 132px + row gap 10px */
+  padding-left: 142px;
+  min-width: 0;
+}
+.day-games .dg, .day-tally .dg {
+  font-family: var(--hand); font-size: 12.5px; color: var(--ink);
+  border: 1.1px dashed rgba(51, 50, 46, 0.45);
+  border-radius: 7px 10px 8px 11px / 10px 8px 11px 7px;
+  padding: 0 7px 1px;
+  max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  cursor: default;
+}
+.day-games .dg b, .day-tally .dg b {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 400;
+  color: var(--ink-2); margin-left: 6px;
+}
+.day-games .dg.more, .day-tally .dg.more { border-style: solid; color: var(--ink-3); }
+.ledger.is-me .dg { border-color: rgba(10, 157, 85, 0.55); }
+
+/* the day-at-a-glance tally strip above the matrix */
+.day-tally {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 4px 6px;
+  margin: 2px 0 12px;
+}
+.day-tally .dt-hd { font-family: var(--hand); font-size: 13px; color: var(--ink-3); margin-right: 4px; }
+
+@media (max-width: 480px) {
+  /* chips track the narrowed mobile name column (.note .heat-row .hn 88px) */
+  .day-games { padding-left: 98px; }
+  .day-games .dg { max-width: 150px; }
+  .heat-row .ht { width: 46px; font-size: 11px; }
+  .day-select { max-width: 132px; }
+}
+
 /* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
    sketch page to green-on-black; ropes/notes stay sketchy. ── */
 html.txt-mode {
@@ -712,6 +800,17 @@ html.txt-mode .note .tape {
 html.txt-mode .seg button { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
 html.txt-mode .seg button:hover { background: rgba(63, 255, 127, 0.14); }
 html.txt-mode .seg button.on { background: var(--mint); color: #000; border-color: var(--mint); }
+/* day ledger bar + chips under phosphor */
+html.txt-mode .day-arrow { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
+html.txt-mode .day-arrow:hover:not(:disabled) { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
+html.txt-mode .day-select { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); background: rgba(0, 0, 0, 0.72); }
+html.txt-mode .day-select option { color: var(--txt-2); background: #060606; }
+html.txt-mode .day-games .dg, html.txt-mode .day-tally .dg { border-color: rgba(63, 255, 127, 0.45); color: var(--txt-2); }
+html.txt-mode .day-games .dg b, html.txt-mode .day-tally .dg b { color: var(--txt-3); }
+html.txt-mode .heat-row .hn .now { color: var(--mint); }
+html.txt-mode .heat-row .ht { color: var(--txt-3); }
+html.txt-mode .heat-row .ht.hhd { color: var(--txt-3); }
+html.txt-mode .day-tally .dt-hd { color: var(--txt-3); }
 /* fold-out toggle + friends-not-playing hint */
 html.txt-mode .idle-toggle { color: var(--txt-3); border-bottom-color: rgba(63, 255, 127, 0.45); }
 html.txt-mode .idle-toggle:hover { color: var(--txt-hi); }

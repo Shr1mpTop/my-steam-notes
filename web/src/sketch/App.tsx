@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendHourlyRow, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
 import { RoughFrame } from "./frames";
 import rough from "roughjs";
@@ -148,8 +148,43 @@ function Band({ n, v, children }: { n: string; v: string; children: ReactNode })
   );
 }
 
-/* ── band 01: today's density matrix ── */
-export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; allHours?: number[] }
+/* ── band 01: the day ledger — anyone, any day ── */
+export interface PickedFriend { steamid: string; name: string; hours: number[]; total: number; allHours?: number[]; dayLabel?: string }
+
+/* +08:00 calendar arithmetic: the collector stamps local ISO dates, so the
+   ledger lives in that zone regardless of the browser's own offset. Noon
+   anchoring keeps the date parts stable; the +8h shift lets UTC getters
+   read the +08 wall clock. */
+function addDaysIso(iso: string, n: number): string {
+  const t = new Date(`${iso}T12:00:00+08:00`).getTime() + n * 86400000;
+  const d = new Date(t + 8 * 3600000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+function todayIso(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" }); // YYYY-MM-DD
+}
+/* 今天/昨天/前天 carry their MM-DD once they drift from today; older days
+   read MM-DD 周X (with a year prefix only after crossing a year boundary) */
+function dayLabel(iso: string): string {
+  const noon = (s: string) => new Date(`${s}T12:00:00+08:00`).getTime();
+  const diff = Math.round((noon(todayIso()) - noon(iso)) / 86400000);
+  if (diff === 0) return "今天";
+  if (diff === 1) return `昨天 ${iso.slice(5)}`;
+  if (diff === 2) return `前天 ${iso.slice(5)}`;
+  const yr = iso.slice(0, 4) === todayIso().slice(0, 4) ? "" : `${iso.slice(2, 4)}年`;
+  return `${yr}${iso.slice(5)} ${WD_LABELS[new Date(`${iso}T12:00:00+08:00`).getUTCDay()]}`;
+}
+/* per-person game ledger for the picked day: fold the per-hour top-3 game
+   sets into one per-game minutes list (poll counts ≈ minutes at 60s) */
+function dayGameTotals(f: FriendHourlyRow): { game: string; minutes: number }[] {
+  const acc = new Map<string, number>();
+  for (const set of f.gsets ?? []) {
+    for (const g of set ?? []) acc.set(g.game, (acc.get(g.game) ?? 0) + g.minutes);
+  }
+  return [...acc.entries()]
+    .map(([game, minutes]) => ({ game, minutes }))
+    .sort((a, b) => b.minutes - a.minutes || a.game.localeCompare(b.game));
+}
 
 /* ── band 01: front page — self note + presence heat matrix ── */
 function MeNote({ dash }: { dash: DashboardData | null }) {
@@ -172,19 +207,53 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
 }
 
 function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: PickedFriend) => void }) {
-  const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
+  // "today" rides the live 60s poll; any picked date is an immutable
+  // historical fetch (the phone caches past days for an hour)
+  const [day, setDay] = useState<string>("today");
+  const m = usePoll<FriendHourlyMatrixResp>(`/api/friend-hourly-matrix?date=${day}`, day === "today" ? 60000 : 3600000, 8);
   const all = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=all", 600000, 4);
-  const [view, setView] = useState<"today" | "week">("today");
-  const src = view === "today" ? m.data : all.data;
+  const today = todayIso();
+  const sel = day === "today" ? today : day;
+  const isToday = sel === today;
+  // retained window: every distinct poll date the server knows (window
+  // fetch first — it's cached/snapshotted and answers even while the
+  // freshly-picked day is still in flight), plus today so the ledger is
+  // navigable even before the day's first poll lands
+  const navDays = useMemo(() => {
+    const s = new Set(all.data?.days ?? []);
+    for (const d of m.data?.days ?? []) s.add(d);
+    s.add(today);
+    return [...s].sort();
+  }, [all.data, m.data, today]);
+  const oldest = navDays[0] ?? sel;
+  const step = (n: number) => {
+    const next = addDaysIso(sel, n);
+    if (next < oldest || next > today) return;
+    setDay(next === today ? "today" : next);
+  };
   const friends = useMemo(
-    () => [...(src?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
-    [src],
+    () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
+    [m.data],
   );
+  // day tally: what EVERYONE played that day, minutes-weighted
+  const tally = useMemo(() => {
+    const acc = new Map<string, { game: string; minutes: number; who: Set<string> }>();
+    for (const f of friends) {
+      for (const g of dayGameTotals(f)) {
+        const a = acc.get(g.game) ?? { game: g.game, minutes: 0, who: new Set<string>() };
+        a.minutes += g.minutes;
+        a.who.add(f.name);
+        acc.set(g.game, a);
+      }
+    }
+    return [...acc.values()].sort((a, b) => b.minutes - a.minutes || a.game.localeCompare(b.game));
+  }, [friends]);
   const flat = useMemo(() => friends.flatMap((f) => f.hours), [friends]);
   const T = useMemo(() => quartiles(flat), [flat]);
   const sum = useMemo(() => friends.reduce((a, f) => a + f.total, 0), [friends]);
   const players = friends.filter((f) => f.hours.some((v) => v > 0)).length;
-  const toClock = m.data?.to ? new Date(m.data.to).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Singapore" }) : "—";
+  const toClock = m.data?.to ? fmtClock(m.data.to) : "—";
+  const fromClock = m.data?.from ? fmtClock(m.data.from) : "—";
   // window reference row: per-hour Σ across ALL friends over the whole
   // retained window — the "typical day" silhouette for comparison
   const refVals = useMemo(() => {
@@ -196,22 +265,85 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const [showAll, setShowAll] = useState(false);
   const active = friends.filter((f) => f.total > 0);
   const idle = friends.length - active.length;
-  const shown = view === "today" && !showAll ? active : friends;
+  const shown = showAll ? friends : active;
+  const hasData = (iso: string) => (m.data?.days ?? []).includes(iso);
+  const pickedDay = dayLabel(sel);
 
   return (
-    <Band n="01" v={view === "today" ? "TODAY · WHO IS PLAYING" : "THE WEEK · WHO IS PLAYING"}>
+    <Band n="01" v={isToday ? "TODAY · WHO IS PLAYING" : `${pickedDay} · WHO WAS PLAYING`}>
       <div className="band-row">
         <MeNote dash={dash} />
-        <Note seed={1} w="63%" dy={0} rot={-0.35} title="Presence Heat" hint={view === "today" ? "friend × hour · playing polls today" : "friend × hour · whole retained window"}>
-          <div className="seg" role="tablist" aria-label="matrix window">
-            <button className={view === "today" ? "on" : ""} onClick={() => setView("today")}>今日</button>
-            <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>7 天</button>
+        <Note
+          seed={1} w="63%" dy={0} rot={-0.35}
+          title="Presence Heat"
+          hint={isToday ? "friend × hour · playing polls today" : "friend × hour · that day's poll ledger"}
+          count={m.data ? `${navDays.length} days on file` : undefined}
+        >
+          {/* ── day ledger bar: ‹ › calendar stepping + quick pills + every retained day ── */}
+          <div className="daybar">
+            <button className="day-arrow" onClick={() => step(-1)} disabled={sel <= oldest} aria-label="previous day">‹</button>
+            <div className="seg" role="tablist" aria-label="quick days">
+              {[0, 1, 2].map((n) => {
+                const iso = n === 0 ? "today" : addDaysIso(today, -n);
+                const dIso = n === 0 ? today : iso;
+                const nodata = !hasData(dIso);
+                return (
+                  <button
+                    key={n}
+                    className={day === iso ? "on" : nodata ? "nodata" : ""}
+                    title={nodata ? `${dayLabel(dIso)}没有轮询记录` : undefined}
+                    onClick={() => setDay(iso)}
+                  >
+                    {n === 0 ? "今天" : `${n === 1 ? "昨天" : "前天"} ${iso.slice(5)}`}
+                  </button>
+                );
+              })}
+            </div>
+            <select
+              className={`day-select${isToday ? "" : " on"}`}
+              value={isToday ? "today" : sel}
+              onChange={(e) => setDay(e.target.value)}
+              aria-label="pick any retained day"
+            >
+              {[...navDays].reverse().map((d) => (
+                <option key={d} value={d === today ? "today" : d}>
+                  {d === today ? `今天 · ${today.slice(5)}` : dayLabel(d)}
+                </option>
+              ))}
+            </select>
+            <button className="day-arrow" onClick={() => step(1)} disabled={sel >= today} aria-label="next day">›</button>
           </div>
           <div className="heat-stats">
-            <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">{view === "today" ? "Σ playtime · today" : "Σ playtime · window"}</div></div>
-            <div className="hero"><div className="n">{players}</div><div className="l">{view === "today" ? "played today" : "played in window"}</div></div>
-            <div className="hero"><div className="n">{toClock}</div><div className="l">last poll landed</div></div>
+            <div className="hero"><div className="n">{hoursFmt(sum)}</div><div className="l">Σ playtime · {isToday ? "today" : pickedDay}</div></div>
+            <div className="hero"><div className="n">{players}</div><div className="l">{isToday ? "played today" : "played that day"}</div></div>
+            <div className="hero"><div className="n">{isToday ? toClock : `${fromClock}–${toClock}`}</div><div className="l">{isToday ? "last poll landed" : "poll span · that day"}</div></div>
           </div>
+          {/* the day at a glance: every game anyone played, minutes-weighted */}
+          {tally.length > 0 && (
+            <div className="day-tally" aria-label="games played that day">
+              <span className="dt-hd">{isToday ? "今日全场 ▸" : "当日全场 ▸"}</span>
+              {tally.slice(0, 6).map((t) => {
+                const lines = [t.game, `Σ ${hoursFmt(t.minutes)} · ${t.who.size} 人玩过`];
+                return (
+                  <span
+                    key={t.game}
+                    className="dg"
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                      else flashTip(e.clientX, e.clientY, lines);
+                    }}
+                    onPointerMove={(e) => {
+                      if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                    }}
+                    onPointerLeave={() => hideTip()}
+                  >
+                    {t.game}<b>{hoursFmt(t.minutes)}</b>
+                  </span>
+                );
+              })}
+              {tally.length > 6 && <span className="dg more">+{tally.length - 6} 款</span>}
+            </div>
+          )}
           <div className="heat">
             <div className="heat-row head">
               <span className="hn" />
@@ -220,57 +352,101 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                   <span key={h} className="hl">{h % 6 === 0 ? String(h).padStart(2, "0") : ""}</span>
                 ))}
               </span>
+              <span className="ht hhd">Σ</span>
             </div>
-            {view === "today" && (
+            {isToday && (
               <div className="heat-row ref" title="typical hour shape · whole-window Σ across friends">
-                <span className="hn">Σ7d 典型</span>
+                <span className="hn">Σ窗口</span>
                 <span className="heat-cells">
                   {refVals.map((v, h) => (
                     <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, refT)) * 0.55 }} />
                   ))}
                 </span>
+                <span className="ht" />
               </div>
             )}
             {shown.map((f) => {
-              // per-hour breakdown for the ink tip: what + how long
               const isMe = f.name === "ME";
+              const games = dayGameTotals(f);
+              const live = isToday ? m.data?.now?.[f.steamid]?.game : undefined;
               const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
-              const lines = isMe
-                ? [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "that's you"]
-                : [`${f.name} · ${hoursFmt(f.total)} ${view === "today" ? "today" : "in window"}`, ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played yet"]), "click for the dossier"];
+              const lines = [
+                `${dispName(f.name)} · ${hoursFmt(f.total)} ${isToday ? "today" : pickedDay}`,
+                ...(live ? [`▸ right now · ${live}`] : []),
+                ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v}m`) : ["nothing played"]),
+                ...(isMe ? ["that's you"] : ["click for the dossier"]),
+              ];
               return (
-                <div
-                  key={f.steamid}
-                  className="heat-row"
-                  style={{ cursor: isMe ? "default" : "pointer" }}
-                  onPointerMove={(e) => {
-                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                  }}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                    else flashTip(e.clientX, e.clientY, lines);
-                  }}
-                  onPointerLeave={() => hideTip()}
-                  onClick={() => { hideTip(); if (!isMe) onPick({
-                    steamid: f.steamid,
-                    name: f.name,
-                    hours: f.hours,
-                    total: f.total,
-                    allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
-                  }); }}
-                >
-                  <span className="hn" style={{ color: isMe ? "var(--mint)" : f.total > 0 ? "var(--ink)" : "var(--ink-3)", fontWeight: isMe ? 700 : 400 }}>{dispName(f.name)}</span>
-                  <span className="heat-cells">
-                    {f.hours.map((v, h) => (
-                      <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
-                    ))}
-                  </span>
+                <div key={f.steamid} className={`ledger${isMe ? " is-me" : ""}`}>
+                  <div
+                    className="heat-row"
+                    style={{ cursor: isMe ? "default" : "pointer" }}
+                    onPointerMove={(e) => {
+                      if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                    }}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                      else flashTip(e.clientX, e.clientY, lines);
+                    }}
+                    onPointerLeave={() => hideTip()}
+                    onClick={() => {
+                      hideTip();
+                      if (!isMe) onPick({
+                        steamid: f.steamid,
+                        name: f.name,
+                        hours: f.hours,
+                        total: f.total,
+                        allHours: all.data?.friends.find((x) => x.steamid === f.steamid)?.hours,
+                        dayLabel: pickedDay,
+                      });
+                    }}
+                  >
+                    <span className="hn">
+                      {f.avatar ? <img className="hava" src={f.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" /> : null}
+                      <em className="nm-t" style={{ color: isMe ? "var(--mint)" : f.total > 0 ? "var(--ink)" : "var(--ink-3)", fontWeight: isMe ? 700 : 400 }}>{dispName(f.name)}</em>
+                      {live && <b className="now" title={live}>▶</b>}
+                    </span>
+                    <span className="heat-cells">
+                      {f.hours.map((v, h) => (
+                        <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />
+                      ))}
+                    </span>
+                    <span className="ht" style={isMe ? { color: "var(--mint)" } : undefined}>{hoursFmt(f.total)}</span>
+                  </div>
+                  {/* the "what + how long" line: games that day, best first */}
+                  {games.length > 0 && (
+                    <div className="day-games">
+                      {games.slice(0, 4).map((g) => {
+                        const gl = [g.game, `${hoursFmt(g.minutes)} ${isToday ? "today" : pickedDay}`];
+                        return (
+                          <span
+                            key={g.game}
+                            className="dg"
+                            onPointerEnter={(e) => {
+                              if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, gl);
+                              else flashTip(e.clientX, e.clientY, gl);
+                            }}
+                            onPointerMove={(e) => {
+                              if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                            }}
+                            onPointerLeave={() => hideTip()}
+                          >
+                            {g.game}<b>{hoursFmt(g.minutes)}</b>
+                          </span>
+                        );
+                      })}
+                      {games.length > 4 && <span className="dg more" title={`${games.length - 4} more titles`}>+{games.length - 4}</span>}
+                    </div>
+                  )}
                 </div>
               );
             })}
-            {view === "today" && idle > 0 && (
+            {friends.length === 0 && (
+              <div className="wire-row"><span className="gm">{m.fetching ? "unrolling the ledger…" : "no polls recorded this day — the collector was asleep"}</span></div>
+            )}
+            {idle > 0 && (
               <button className="idle-toggle" onClick={() => setShowAll((s) => !s)}>
-                {showAll ? "▾ fold idle friends" : `▸ ${idle} friends with no playtime today`}
+                {showAll ? "▾ fold idle friends" : `▸ ${idle} friends with no playtime ${isToday ? "today" : "that day"}`}
               </button>
             )}
           </div>
@@ -658,9 +834,13 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
           <button className="x" onClick={onClose} aria-label="close">×</button>
         </div>
         <div className="dossier-body">
-          <div className="dossier-sec">today vs 7-day rhythm</div>
+          <div className="dossier-sec">{pick.dayLabel ?? "today"} vs 7-day rhythm</div>
           <div className="heat-row">
-            <span className="hn">今</span>
+            <span className="hn">{(() => {
+              // 2-char CJK relative labels ride as-is; dated ones get 当日
+              const tok = pick.dayLabel?.split(" ")[0] ?? "今";
+              return /^[\u4e00-\u9fff]{2}$/.test(tok) ? tok : "当日";
+            })()}</span>
             <span className="heat-cells mini">
               {pick.hours.map((v, h) => (
                 <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)) }} />

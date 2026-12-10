@@ -486,15 +486,38 @@ async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
 }
 
 async function fetchApi(path: string): Promise<unknown> {
+  const isApi = path.startsWith("/api/");
   try {
     return await fetchJson(resolveUrl(path), 15000);
-  } catch (err) {
-    // Page served off the phone (LAN / GitHub Pages copy): retry via the public host once.
-    if (!baseState.override && typeof location !== "undefined" && location.hostname !== "steam.zhili-he.top") {
+  } catch (primary) {
+    // Page served off the phone (LAN / GitHub Pages copy): retry via the
+    // public host once. ONLY /api/* failures may flip the base — an asset
+    // miss (dev /data/dashboard.json 404) must not poison the API origin.
+    if (isApi && !baseState.override && typeof location !== "undefined" && location.hostname !== "steam.zhili-he.top") {
       baseState.override = PHONE_BASE;
-      return await fetchJson(resolveUrl(path), 15000);
+      try {
+        return await fetchJson(resolveUrl(path), 15000);
+      } catch (secondary) {
+        // public host is no good from here (nginx CORS emits the header
+        // twice → browsers reject "*,*"); one same-origin lifeline keeps
+        // date-scoped browsing alive behind a dev proxy or phone origin
+        try {
+          return await fetchJson(path, 15000);
+        } catch {
+          throw secondary;
+        }
+      }
     }
-    throw err;
+    // base already flipped by an earlier failure but this call died through
+    // it — same-origin lifeline so day browsing survives a poisoned base
+    if (isApi && baseState.override) {
+      try {
+        return await fetchJson(path, 15000);
+      } catch {
+        throw primary;
+      }
+    }
+    throw primary;
   }
 }
 
