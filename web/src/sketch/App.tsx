@@ -1260,6 +1260,8 @@ type SplatScene = {
   title: string;
   tag: string;
   mb: number;
+  /** external scenes stream straight from the source CDN (no repo weight) */
+  url?: string;
   up: [number, number, number];
   pos: [number, number, number];
   look: [number, number, number];
@@ -1272,6 +1274,16 @@ const SPLAT_SCENES: SplatScene[] = [
   { file: "playroom-7k.splat", title: "The Playroom", tag: "splat · 游戏室", mb: 52.9, up: [0, -1, 0], pos: [0, 0.6, 3.6], look: [0, 0.2, -1] },
   { file: "room-7k.splat", title: "The Living Room", tag: "splat · 客厅", mb: 34.5, up: [0, -1, 0], pos: [0, 1, 4], look: [0, 0.2, 0] },
   { file: "bonsai-7k.splat", title: "Bonsai", tag: "splat · 盆栽", mb: 35.3, up: [0, -1, 0], pos: [0.4, 0.4, 1.3], look: [0, 0.35, 0] },
+  {
+    file: "garden-7k.splat",
+    title: "The Garden",
+    tag: "☁ HF 云端 · 花园",
+    mb: 133.9,
+    url: "https://huggingface.co/datasets/dylanebert/3dgs/resolve/main/garden/garden-7k.splat",
+    up: [0, -1, -0.54],
+    pos: [-3.16, -0.17, -0.52],
+    look: [1.53, 2.28, 1.66],
+  },
 ];
 
 type SplatsViewer = import("@mkkellogg/gaussian-splats-3d").Viewer;
@@ -1301,8 +1313,9 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
           showLoadingUI: false,
         });
         viewerRef.current = viewer;
-        // resolve the scene URL against the app base (dev serves under /my-steam-notes/)
-        const sceneUrl = new URL(`scenes/${scene.file}`, document.baseURI).href;
+        // local scenes resolve against the app base; external ones stream
+        // straight from their CDN (garden comes from HF with CORS *)
+        const sceneUrl = scene.url ?? new URL(`scenes/${scene.file}`, document.baseURI).href;
         await viewer.addSplatScene(sceneUrl, { progressiveLoad: true, showLoadingUI: false });
         if (dead) return;
         viewer.start();

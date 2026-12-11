@@ -183,6 +183,27 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const dust = new THREE.Points(dustGeo, DUST_MAT);
   scene.add(dust);
 
+  /* ── forest fireflies: 30 drifting embers, visible only in the forest —
+     warm additive points wandering around the vine zone with a slow pulse ── */
+  const FIREFLY_N = 30;
+  const fireflyGeo = new THREE.BufferGeometry();
+  const ffBase = new Float32Array(FIREFLY_N * 3);
+  const ffPhase = new Float32Array(FIREFLY_N);
+  for (let i = 0; i < FIREFLY_N; i++) {
+    ffBase[i * 3] = (Math.random() - 0.5) * 1300;
+    ffBase[i * 3 + 1] = (Math.random() - 0.5) * 1900;
+    ffBase[i * 3 + 2] = -18 - Math.random() * 14;
+    ffPhase[i] = Math.random() * Math.PI * 2;
+  }
+  fireflyGeo.setAttribute("position", new THREE.BufferAttribute(ffBase.slice(), 3));
+  const FIREFLY_MAT = new THREE.PointsMaterial({
+    color: 0xd8ffa0, size: 6, transparent: true, opacity: 0.8,
+    sizeAttenuation: false, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const fireflies = new THREE.Points(fireflyGeo, FIREFLY_MAT);
+  fireflies.visible = false;
+  scene.add(fireflies);
+
   // THEME tint — one palette flipper for every theme the UI can pick
   const applyTheme = (name: string) => {
     const txt = name === "txt";
@@ -198,6 +219,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     );
     CLIP_MAT.color.copy(txt ? COL_CLIP_TXT : forest ? COL_TENDRIL : COL_CLIP);
     DUST_MAT.color.set(txt ? 0x5cf09e : forest ? 0xaac49a : 0x8d8672);
+    fireflies.visible = forest;
     // canopy: build once, then re-play the staggered sprout on every entry
     if (forest) {
       if (!leafGroup) buildLeaves();
@@ -718,6 +740,24 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         l.mesh.position.y = window.innerHeight / 2 - phys.py[l.pi] + l.oy;
         l.mesh.rotation.z = l.rot + (REDUCED_MOTION ? 0 : Math.sin(t / 900 + l.phase) * 0.14);
       }
+    }
+    // forest fireflies: slow wander + breathing pulse (static under RM)
+    if (fireflies.visible) {
+      const arr = fireflyGeo.getAttribute("position").array as Float32Array;
+      if (REDUCED_MOTION) {
+        for (let i = 0; i < FIREFLY_N; i++) {
+          arr[i * 3] = ffBase[i * 3];
+          arr[i * 3 + 1] = ffBase[i * 3 + 1];
+        }
+        FIREFLY_MAT.opacity = 0.6;
+      } else {
+        for (let i = 0; i < FIREFLY_N; i++) {
+          arr[i * 3] = ffBase[i * 3] + Math.sin(t / 2400 + ffPhase[i]) * 90;
+          arr[i * 3 + 1] = ffBase[i * 3 + 1] + Math.sin(t / 3100 + ffPhase[i] * 1.7) * 130;
+        }
+        FIREFLY_MAT.opacity = 0.5 + Math.sin(t / 700) * 0.3;
+      }
+      fireflyGeo.getAttribute("position").needsUpdate = true;
     }
     // desk dust eases with the activity level
     activity += (activityTarget - activity) * Math.min(1, dt * 2.5);
