@@ -40,10 +40,15 @@ export function dispName(name: string | null | undefined): string {
 /** crayon box: every game name hashes to a stable hue (golden-angle spread
  *  keeps similar names apart) — the same game draws with the same crayon
  *  everywhere on the desk: chips, heat cells, telegraph. Deterministic, so
- *  the assignment survives reloads without a server round-trip. */
-export function crayon(game: string): { solid: string; line: string } {
+ *  the assignment survives reloads without a server round-trip.
+ *  `bright` is the dark-theme variant (higher lightness on night/pixel). */
+export function crayon(game: string): { solid: string; bright: string; line: string } {
   let h = 0;
   for (let i = 0; i < game.length; i++) h = (h * 31 + game.charCodeAt(i)) >>> 0;
   const hue = Math.round((h * 137.508) % 360);
-  return { solid: `hsl(${hue} 42% 42%)`, line: `hsl(${hue} 42% 42% / 0.5)` };
+  return {
+    solid: `hsl(${hue} 42% 42%)`,
+    bright: `hsl(${hue} 45% 64%)`,
+    line: `hsl(${hue} 42% 42% / 0.5)`,
+  };
 }

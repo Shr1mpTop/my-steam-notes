@@ -1446,3 +1446,49 @@ html[data-theme="pixel"] .ink-tip { border-radius: 0; }
 }
 .splat-host canvas { position: absolute; inset: 0; }
 .splat-host > div { position: absolute; inset: 0; }
+/* ═══════════════════════════════════════════════════════════════════
+   夜林 NIGHT FOREST — the forest at night: moss goes near-black, ink
+   turns moonlit, ferns catch the light, and the fireflies + falling
+   leaves finally glow against the dark. Same furniture as forest.
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-theme="night"] {
+  --paper: #171d17;
+  --paper-2: #1b231b;
+  --desk: #121712;
+  --ink: #cfe6c4;
+  --ink-2: #9fbc94;
+  --ink-3: #77936e;
+  --ink-4: #55684f;
+  --ink-line: rgba(207, 230, 196, 0.5);
+  --mint: #55e07a;
+  --indigo: #8a95f0;
+  --amber: #d8b74a;
+  --coral: #d0705e;
+  --wash-w: rgba(8, 16, 9, 0.45);
+  --wash-w2: rgba(8, 16, 9, 0.28);
+  --sketch-line: rgba(207, 230, 196, 0.75);
+}
+html[data-theme="night"] body {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(207, 230, 196, 0.035) 27px 28px),
+    repeating-linear-gradient(90deg, transparent 0 27px, rgba(207, 230, 196, 0.03) 27px 28px),
+    var(--desk);
+}
+/* moonlit fern sprigs (light stroke variant of the forest fern) */
+html[data-theme="night"] .note::before,
+html[data-theme="night"] .dossier::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Cpath d='M6 38 Q16 26 22 8' stroke='%23cfe6c4' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M11 29 q6 1 9 -3 M13 22 q5 1 8 -3 M16 15 q4 0 6 -3 M19 10 q3 0 4 -3 M8 33 q5 2 9 -1 M10 26 q4 1 7 -2 M14 19 q4 1 7 -2' stroke='%23cfe6c4' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"),
+    radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
+    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%),
+    radial-gradient(36% 42% at 84% 76%, var(--wash-w) 0%, transparent 82%);
+  background-position: top right, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat;
+  background-size: 64px 64px, 100% 100%, 100% 100%, 100% 100%;
+}
+/* crayon bright variants for the dark themes */
+html[data-theme="night"] .heat-cells .hc { background: var(--gc-b, var(--gc, var(--ink))); }
+html[data-theme="pixel"] .heat-cells .hc { background: var(--gc-b, var(--gc, var(--ink))); }
+html[data-theme="night"] .day-games .dg, html[data-theme="night"] .day-tally .dg { color: var(--gc-b, var(--ink)); }
+html[data-theme="pixel"] .day-games .dg, html[data-theme="pixel"] .day-tally .dg { color: var(--gc-b, var(--ink)); }
+html[data-theme="night"] .wire-row .gm { color: var(--gc-b, var(--ink-2)); }

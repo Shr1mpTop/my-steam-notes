@@ -228,7 +228,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   // THEME tint — one palette flipper for every theme the UI can pick
   const applyTheme = (name: string) => {
     const txt = name === "txt";
-    const forest = name === "forest";
+    const forest = name === "forest" || name === "night";
+    const night = name === "night";
     const pixel = name === "pixel";
     ROPE_MAT.color.copy(txt ? COL_ROPE_TXT : forest ? COL_VINE : COL_ROPE);
     NAIL_MAT.color.copy(txt ? new THREE.Color("#38cd7e") : forest ? COL_STAKE : COL_NAIL);
@@ -240,8 +241,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
           : COL_NAIL.clone().multiplyScalar(1.35),
     );
     CLIP_MAT.color.copy(txt ? COL_CLIP_TXT : forest ? COL_TENDRIL : COL_CLIP);
-    DUST_MAT.color.set(txt ? 0x5cf09e : forest ? 0xaac49a : 0x8d8672);
+    DUST_MAT.color.set(txt ? 0x5cf09e : forest ? (night ? 0x6fae5c : 0xaac49a) : 0x8d8672);
     fireflies.visible = forest;
+    // night: the fireflies finally glow against the dark moss
+    FIREFLY_MAT.color.set(night ? 0xeaffd0 : 0xd8ffa0);
+    FIREFLY_MAT.opacity = night ? 0.95 : 0.8;
+    FALL_MAT.color.set(night ? 0xd8ffc0 : 0xffffff);
     voxelGroup.visible = pixel;
     fallGroup.visible = forest && !REDUCED_MOTION;
     if (fallGroup.visible) for (const l of falling) l.spread = false;

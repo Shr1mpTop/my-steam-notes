@@ -3,9 +3,9 @@
    <html data-theme="…"> for CSS, broadcast as `sketch-theme` CustomEvent
    for the three.js stage (its materials flip per theme). */
 
-export type ThemeName = "paper" | "txt" | "forest" | "pixel";
-export const THEMES: readonly ThemeName[] = ["paper", "txt", "forest", "pixel"];
-export const THEME_LABEL: Record<ThemeName, string> = { paper: "纸面", txt: "磷光", forest: "森林", pixel: "像素" };
+export type ThemeName = "paper" | "txt" | "forest" | "night" | "pixel";
+export const THEMES: readonly ThemeName[] = ["paper", "txt", "forest", "night", "pixel"];
+export const THEME_LABEL: Record<ThemeName, string> = { paper: "纸面", txt: "磷光", forest: "森林", night: "夜林", pixel: "像素" };
 
 function initial(): ThemeName {
   try {

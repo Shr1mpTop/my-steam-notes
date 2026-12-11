@@ -312,7 +312,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                   <span
                     key={t.game}
                     className="dg"
-                    style={{ "--gc": cc.solid, "--gc-line": cc.line } as CSSProperties}
+                    style={{ "--gc": cc.solid, "--gc-b": cc.bright, "--gc-line": cc.line } as CSSProperties}
                     onPointerEnter={(e) => {
                       if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
                       else flashTip(e.clientX, e.clientY, lines);
@@ -401,7 +401,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                         <span
                           key={h}
                           className="hc"
-                          style={{ opacity: cellOpacity(levelOf(v, T)), "--gc": f.games[h] ? crayon(f.games[h]!).solid : undefined } as CSSProperties}
+                          style={{
+                            opacity: cellOpacity(levelOf(v, T)),
+                            "--gc": f.games[h] ? crayon(f.games[h]!).solid : undefined,
+                            "--gc-b": f.games[h] ? crayon(f.games[h]!).bright : undefined,
+                          } as CSSProperties}
                         />
                       ))}
                     </span>
@@ -417,7 +421,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                           <span
                             key={g.game}
                             className="dg"
-                            style={{ "--gc": cc.solid, "--gc-line": cc.line } as CSSProperties}
+                            style={{ "--gc": cc.solid, "--gc-b": cc.bright, "--gc-line": cc.line } as CSSProperties}
                             onPointerEnter={(e) => {
                               if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, gl);
                               else flashTip(e.clientX, e.clientY, gl);
@@ -552,7 +556,7 @@ function WireBand() {
               >
                 <span className="tm">{fmtClock(e.ts)}{e.count > 1 ? `–${fmtClock(e.tsEnd)}` : ""}</span>
                 <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
-                <span className="gm" style={{ "--gc": crayon(e.game).solid } as CSSProperties}>▸ {e.game}{count}</span>
+                <span className="gm" style={{ "--gc": crayon(e.game).solid, "--gc-b": crayon(e.game).bright } as CSSProperties}>▸ {e.game}{count}</span>
               </div>
             );
           })}
@@ -839,7 +843,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
             })()}</span>
             <span className="heat-cells mini">
               {pick.hours.map((v, h) => (
-                <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)), "--gc": pick.games?.[h] ? crayon(pick.games[h]!).solid : undefined } as CSSProperties} />
+                <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T)), "--gc": pick.games?.[h] ? crayon(pick.games[h]!).solid : undefined, "--gc-b": pick.games?.[h] ? crayon(pick.games[h]!).bright : undefined } as CSSProperties} />
               ))}
             </span>
           </div>
@@ -848,7 +852,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
               <span className="hn">周</span>
               <span className="heat-cells mini">
                 {pick.allHours.map((v, h) => (
-                  <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T7)), "--gc": pick.allGames?.[h] ? crayon(pick.allGames[h]!).solid : undefined } as CSSProperties} />
+                  <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, T7)), "--gc": pick.allGames?.[h] ? crayon(pick.allGames[h]!).solid : undefined, "--gc-b": pick.allGames?.[h] ? crayon(pick.allGames[h]!).bright : undefined } as CSSProperties} />
                 ))}
               </span>
             </div>
