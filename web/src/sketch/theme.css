@@ -1360,6 +1360,7 @@ html[data-theme="pixel"] .self-ava,
 html[data-theme="pixel"] .dossier-ava,
 html[data-theme="pixel"] .ladder-row.me,
 html[data-theme="pixel"] .portal-card,
+  html[data-theme="pixel"] .pc-thumb,
 html[data-theme="pixel"] .splat-hud .x,
 html[data-theme="pixel"] .splat-host,
 html[data-theme="pixel"] .mm-note,
@@ -1381,6 +1382,17 @@ html[data-theme="pixel"] .band-no {
 }
 html[data-theme="pixel"] .ink-tip { border-radius: 0; }
 /* ── band 10: the portal — gaussian splatting gallery ── */
+/* gallery thumbnails: rendered frames per scene, ink-washed into the paper */
+.portal-card .pc-thumb {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
+  border-radius: 5px;
+  border: 1px solid rgba(51, 50, 46, 0.35);
+  filter: sepia(0.18) saturate(0.9) contrast(0.98);
+  background: rgba(51, 50, 46, 0.08);
+  margin-bottom: 3px;
+  transition: filter 0.3s ease;
+}
+.portal-card:hover .pc-thumb { filter: none; }
 .portal-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;

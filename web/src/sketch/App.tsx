@@ -1268,12 +1268,13 @@ type SplatScene = {
 };
 const SPLAT_SCENES: SplatScene[] = [
   { file: "luigi.ply", title: "Luigi's Mansion", tag: "ply · 游戏场景", mb: 0.9, up: [0, 1, 0], pos: [0, 1.2, 5.5], look: [0, 0.6, 0] },
-  { file: "bicycle-7k-mini.splat", title: "Bicycle Rack", tag: "splat · 街角", mb: 17.3, up: [0, -1, 0], pos: [0, 0.8, 3], look: [0, 0, -1] },
-  { file: "counter-7k.splat", title: "The Counter", tag: "splat · 室内", mb: 31.4, up: [0, -1, 0], pos: [0, 0.2, 3], look: [0, 0, -1] },
-  { file: "kitchen-7k.splat", title: "The Kitchen", tag: "splat · 厨房", mb: 51.4, up: [0, -1, 0], pos: [0, 0.4, 3.4], look: [0, 0.2, -1] },
-  { file: "playroom-7k.splat", title: "The Playroom", tag: "splat · 游戏室", mb: 52.9, up: [0, -1, 0], pos: [0, 0.6, 3.6], look: [0, 0.2, -1] },
-  { file: "room-7k.splat", title: "The Living Room", tag: "splat · 客厅", mb: 34.5, up: [0, -1, 0], pos: [0, 1, 4], look: [0, 0.2, 0] },
-  { file: "bonsai-7k.splat", title: "Bonsai", tag: "splat · 盆栽", mb: 35.3, up: [0, -1, 0], pos: [0.4, 0.4, 1.3], look: [0, 0.35, 0] },
+  // poses below are computed from each cloud's centroid (tools-splat-center.mjs)
+  { file: "bicycle-7k-mini.splat", title: "Bicycle Rack", tag: "splat · 街角", mb: 17.3, up: [0, -1, 0], pos: [0, 0.4, 3], look: [0, -0.27, 0.15] },
+  { file: "counter-7k.splat", title: "The Counter", tag: "splat · 室内", mb: 31.4, up: [0, -1, 0], pos: [0.04, 0.9, 4.5], look: [0.04, 0.27, 0.52] },
+  { file: "kitchen-7k.splat", title: "The Kitchen", tag: "splat · 厨房", mb: 51.4, up: [0, 0, -1], pos: [-0.2, 12, 0.31], look: [-0.2, 0.43, 0.31] },
+  { file: "playroom-7k.splat", title: "The Playroom", tag: "splat · 游戏室", mb: 52.9, up: [0, -1, 0], pos: [-0.05, -0.2, 5.5], look: [-0.05, -0.82, 1.02] },
+  { file: "room-7k.splat", title: "The Living Room", tag: "splat · 客厅", mb: 34.5, up: [0, -1, 0], pos: [0.9, 0.6, 4.5], look: [0.9, -0.8, -0.84] },
+  { file: "bonsai-7k.splat", title: "Bonsai", tag: "splat · 盆栽", mb: 35.3, up: [-0.24, 0.76, 0.61], pos: [-3.72, 1.98, -0.29], look: [-4.58, 2.11, -0.79] },
   {
     file: "garden-7k.splat",
     title: "The Garden",
@@ -1287,6 +1288,11 @@ const SPLAT_SCENES: SplatScene[] = [
 ];
 
 type SplatsViewer = import("@mkkellogg/gaussian-splats-3d").Viewer;
+
+/** scene file → served URL (respects the app base in dev) */
+function sceneAssetUrl(file: string): string {
+  return new URL(`scenes/${file}`, document.baseURI).href;
+}
 
 function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -1315,7 +1321,7 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
         viewerRef.current = viewer;
         // local scenes resolve against the app base; external ones stream
         // straight from their CDN (garden comes from HF with CORS *)
-        const sceneUrl = scene.url ?? new URL(`scenes/${scene.file}`, document.baseURI).href;
+        const sceneUrl = scene.url ?? sceneAssetUrl(scene.file);
         await viewer.addSplatScene(sceneUrl, { progressiveLoad: true, showLoadingUI: false });
         if (dead) return;
         viewer.start();
@@ -1388,6 +1394,14 @@ function PortalBand() {
                   onPointerLeave={() => hideTip()}
                   onClick={() => setPick(s)}
                 >
+                  <img
+                    className="pc-thumb"
+                    src={sceneAssetUrl(`thumbs/${s.file.replace(/\.\w+$/, "")}.jpg`)}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  />
                   <span className="pc-name">{s.title}</span>
                   <span className="pc-meta">{s.tag}</span>
                   <span className="pc-mb">{s.mb.toFixed(1)} MB</span>
