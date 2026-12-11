@@ -57,11 +57,16 @@ for (const [file, title, settle] of SCENES) {
     }
     log(`${title} loaded=${loaded}`);
     await new Promise((r) => setTimeout(r, settle));
-    // compositor-level capture: drawImage on a WebGL canvas without
-    // preserveDrawingBuffer yields black, but element screenshots don't
-    const host = await page.$(".splat-host");
-    if (!host) { log(`NO HOST ${title}`); continue; }
-    const shot = await host.screenshot({ type: "png" });
+    // document-clip capture: the fixed overlay lives at viewportY+scrollY in
+    // document coords; element.screenshot's scrollIntoView races the overlay
+    const rect = await page.evaluate(() => {
+      const h = document.querySelector(".splat-host");
+      if (!h) return null;
+      const r = h.getBoundingClientRect();
+      return { x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height };
+    });
+    if (!rect) { log(`NO HOST ${title}`); continue; }
+    const shot = await page.screenshot({ type: "png", clip: rect, captureBeyondViewport: false });
     const b64 = await page.evaluate(async (dataUrl) => {
       const img = new Image();
       await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl; });

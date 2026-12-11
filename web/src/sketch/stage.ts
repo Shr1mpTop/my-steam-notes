@@ -178,6 +178,27 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     dustPos[i * 3 + 1] = (Math.random() - 0.5) * 3000;
     dustPos[i * 3 + 2] = -30 + Math.random() * 20;
   }
+
+  /* ── pixel dungeon voxels: flat-shaded cubes with dark outlines — the
+     organic rope furniture hides in the pixel theme and these bob in ── */
+  const VOXEL_COLORS = [0x55e07a, 0xf0c848, 0x58b8e8, 0xf07060, 0xa878f0];
+  const voxelGeo = new THREE.BoxGeometry(1, 1, 1);
+  const voxelEdges = new THREE.EdgesGeometry(voxelGeo);
+  const voxelMats = VOXEL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88 }));
+  const voxelLineMat = new THREE.LineBasicMaterial({ color: 0x0b0916 });
+  const voxelGroup = new THREE.Group();
+  voxelGroup.visible = false;
+  scene.add(voxelGroup);
+  const voxels: { mesh: THREE.Mesh; baseY: number; phase: number; spin: number }[] = [];
+  for (let i = 0; i < 9; i++) {
+    const mesh = new THREE.Mesh(voxelGeo, voxelMats[i % voxelMats.length]);
+    mesh.add(new THREE.LineSegments(voxelEdges, voxelLineMat));
+    mesh.scale.setScalar(14 + Math.random() * 24);
+    mesh.position.set((Math.random() - 0.5) * 1200, (Math.random() - 0.5) * 1500, -22 - Math.random() * 8);
+    voxelGroup.add(mesh);
+    voxels.push({ mesh, baseY: mesh.position.y, phase: Math.random() * Math.PI * 2, spin: (Math.random() - 0.5) * 0.005 });
+  }
+
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
   const DUST_MAT = new THREE.PointsMaterial({ color: 0x8d8672, size: 4, transparent: true, opacity: 0.35, sizeAttenuation: false });
   const dust = new THREE.Points(dustGeo, DUST_MAT);
@@ -208,6 +229,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const applyTheme = (name: string) => {
     const txt = name === "txt";
     const forest = name === "forest";
+    const pixel = name === "pixel";
     ROPE_MAT.color.copy(txt ? COL_ROPE_TXT : forest ? COL_VINE : COL_ROPE);
     NAIL_MAT.color.copy(txt ? new THREE.Color("#38cd7e") : forest ? COL_STAKE : COL_NAIL);
     NAIL_HEAD_MAT.color.copy(
@@ -220,6 +242,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     CLIP_MAT.color.copy(txt ? COL_CLIP_TXT : forest ? COL_TENDRIL : COL_CLIP);
     DUST_MAT.color.set(txt ? 0x5cf09e : forest ? 0xaac49a : 0x8d8672);
     fireflies.visible = forest;
+    voxelGroup.visible = pixel;
+    // the organic rope furniture hides in the pixel dungeon
+    if (ropeGroup) ropeGroup.visible = !pixel;
+    for (const c of clipAnchors) c.mesh.visible = !pixel;
+    dust.visible = !pixel;
     // canopy: build once, then re-play the staggered sprout on every entry
     if (forest) {
       if (!leafGroup) buildLeaves();
@@ -685,12 +712,6 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
 
   const tick = (t: number) => {
     raf = requestAnimationFrame(tick);
-    // pixel dungeon: the organic furniture is swapped out entirely — the
-    // canvas is display:none, so freeze physics and skip the render call
-    if (document.documentElement.dataset.theme === "pixel") {
-      lastT = t;
-      return;
-    }
     if (scrollDirty || t - lastSync > 1200) {
       scrollDirty = false;
       lastSync = t;
@@ -758,6 +779,13 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
         FIREFLY_MAT.opacity = 0.5 + Math.sin(t / 700) * 0.3;
       }
       fireflyGeo.getAttribute("position").needsUpdate = true;
+    }
+    // pixel dungeon voxels bob and spin (rope furniture hides via applyTheme)
+    if (voxelGroup.visible) {
+      for (const v of voxels) {
+        v.mesh.position.y = v.baseY + (REDUCED_MOTION ? 0 : Math.sin(t / 2600 + v.phase) * 40);
+        if (!REDUCED_MOTION) v.mesh.rotation.y += v.spin;
+      }
     }
     // desk dust eases with the activity level
     activity += (activityTarget - activity) * Math.min(1, dt * 2.5);

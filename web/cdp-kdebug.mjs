@@ -24,10 +24,12 @@ for (const t of [6, 16, 30]) {
   const st = await page.evaluate(() => ({
     status: document.querySelector(".splat-hud .sh-status")?.textContent,
     canvasH: document.querySelector(".splat-host canvas")?.height,
+    rect: (() => { const h = document.querySelector(".splat-host"); const r = h?.getBoundingClientRect(); return r ? { x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height } : null; })(),
   }));
   console.log(`t=${t}s`, JSON.stringify(st));
-  const host = await page.$(".splat-host");
-  if (host) await host.screenshot({ path: `dbg-scene-${t}.png` });
+  // captureBeyondViewport:false keeps the clip viewport-relative — the
+  // fixed overlay lives in the viewport, not the document flow
+  if (st.rect) await page.screenshot({ path: `dbg-scene-${t}.png`, clip: st.rect, captureBeyondViewport: false });
 }
 await browser.close();
 console.log("done");
