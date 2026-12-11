@@ -257,6 +257,9 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     deskProps.visible = !pixel && window.innerWidth > 900;
     bottleMat.color.set(txt ? 0x0c3a24 : forest ? 0x1e3a2a : 0x23262e);
     capMat.color.set(txt ? 0x0a2a18 : forest ? 0x14291c : 0x0f1116);
+    pencilMat.color.set(txt ? 0x0c4a2a : forest ? 0x5a7a3e : 0xe8b83a);
+    pencilWoodMat.color.set(txt ? 0x0a2a18 : forest ? 0x3a5a3a : 0xd8c8a8);
+    weightMat.color.set(txt ? 0x0c3a24 : forest ? 0x24422e : 0x3a4a5a);
     // canopy: build once, then re-play the staggered sprout on every entry
     if (forest) {
       if (!leafGroup) buildLeaves();
@@ -421,9 +424,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       ropeGroup.add(nail);
     }
     // the ink bottle stands in the empty band-head rule area, right of the
-    // chapter title (narrow screens hide it — it would cover text there)
+    // chapter title (narrow screens hide it — it would cover text there);
+    // the pencil and paperweight lie along the same rule line
     if (nailMeta.length > 0 && window.innerWidth > 900) {
       placeBottle(nailMeta[0].x + 380, nailMeta[0].y + 6);
+      placePencil(nailMeta[0].x + 500, nailMeta[0].y + 9);
+      placeWeight(nailMeta[0].x + 600, nailMeta[0].y + 2);
     }
     deskGroup.add(ropeGroup);
   };
@@ -663,6 +669,37 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     bottleBody.position.y = window.innerHeight / 2 - y + 18;
     bottleNeck.position.y = window.innerHeight / 2 - y + 40;
     bottleCap.position.y = window.innerHeight / 2 - y + 46;
+  };
+
+  /* pencil: hexagonal barrel + wood tip + graphite, lying on the rule line */
+  const pencilMat = new THREE.MeshStandardMaterial({ color: 0xe8b83a, metalness: 0.15, roughness: 0.6 });
+  const pencilWoodMat = new THREE.MeshStandardMaterial({ color: 0xd8c8a8, metalness: 0.1, roughness: 0.7 });
+  const pencilLeadMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
+  const pencilGroup = new THREE.Group();
+  pencilGroup.rotation.z = Math.PI / 2;
+  const pencilBarrel = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 52, 6), pencilMat);
+  pencilBarrel.castShadow = true;
+  const pencilTip = new THREE.Mesh(new THREE.ConeGeometry(4.5, 12, 6), pencilWoodMat);
+  pencilTip.position.y = -32;
+  pencilTip.rotation.x = Math.PI;
+  const pencilLead = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5, 6), pencilLeadMat);
+  pencilLead.position.y = -40;
+  pencilLead.rotation.x = Math.PI;
+  pencilGroup.add(pencilBarrel, pencilTip, pencilLead);
+  deskProps.add(pencilGroup);
+
+  /* glass paperweight: a squashed translucent sphere */
+  const weightMat = new THREE.MeshStandardMaterial({ color: 0x3a4a5a, metalness: 0.3, roughness: 0.25, transparent: true, opacity: 0.82 });
+  const paperweight = new THREE.Mesh(new THREE.SphereGeometry(14, 18, 14), weightMat);
+  paperweight.scale.set(1, 0.62, 1);
+  paperweight.castShadow = true;
+  deskProps.add(paperweight);
+
+  const placePencil = (x: number, y: number) => {
+    pencilGroup.position.set(x - window.innerWidth / 2 - 20, window.innerHeight / 2 - y + 9, -5);
+  };
+  const placeWeight = (x: number, y: number) => {
+    paperweight.position.set(x - window.innerWidth / 2, window.innerHeight / 2 - y - 3, -5);
   };
 
   /* ── 3D paperclips: one per note / cover card ── */
