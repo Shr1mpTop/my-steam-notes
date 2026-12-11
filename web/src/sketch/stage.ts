@@ -243,6 +243,8 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     DUST_MAT.color.set(txt ? 0x5cf09e : forest ? 0xaac49a : 0x8d8672);
     fireflies.visible = forest;
     voxelGroup.visible = pixel;
+    fallGroup.visible = forest && !REDUCED_MOTION;
+    if (fallGroup.visible) for (const l of falling) l.spread = false;
     // the organic rope furniture hides in the pixel dungeon
     if (ropeGroup) ropeGroup.visible = !pixel;
     for (const c of clipAnchors) c.mesh.visible = !pixel;
@@ -587,6 +589,23 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   type LeafA = { mesh: THREE.Mesh; pi: number; ox: number; oy: number; rot: number; size: number; phase: number; growAt: number };
   let leafGroup: THREE.Group | null = null;
   let leaves: LeafA[] = [];
+  /* ── forest leaf-fall: a handful of leaves drift down the viewport,
+     swaying as they go — they respawn above the frame and cycle forever ── */
+  const fallGroup = new THREE.Group();
+  fallGroup.visible = false;
+  scene.add(fallGroup);
+  const FALL_MAT = new THREE.MeshBasicMaterial({
+    map: leafTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.9,
+  });
+  const falling: { mesh: THREE.Mesh; baseX: number; speed: number; phase: number; spread: boolean }[] = [];
+  for (let i = 0; i < 7; i++) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), FALL_MAT);
+    mesh.scale.setScalar(10 + Math.random() * 8);
+    mesh.position.z = -14 - Math.random() * 6;
+    mesh.rotation.z = Math.random() * Math.PI;
+    fallGroup.add(mesh);
+    falling.push({ mesh, baseX: (Math.random() - 0.5) * 1300, speed: 26 + Math.random() * 24, phase: Math.random() * Math.PI * 2, spread: false });
+  }
   const buildLeaves = () => {
     if (leafGroup) {
       scene.remove(leafGroup);
@@ -821,6 +840,23 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       for (const v of voxels) {
         v.mesh.position.y = v.baseY + (REDUCED_MOTION ? 0 : Math.sin(t / 2600 + v.phase) * 40);
         if (!REDUCED_MOTION) v.mesh.rotation.y += v.spin;
+      }
+    }
+    // forest leaf-fall: drift down, sway, respawn at the top
+    if (fallGroup.visible) {
+      const vh = window.innerHeight;
+      for (const l of falling) {
+        if (!l.spread) {
+          l.mesh.position.y = vh / 2 + 90 - falling.indexOf(l) * ((vh + 180) / falling.length);
+          l.spread = true;
+        }
+        l.mesh.position.y -= l.speed * dt;
+        l.mesh.position.x = l.baseX + Math.sin(t / 1300 + l.phase) * 70;
+        l.mesh.rotation.z = Math.sin(t / 1100 + l.phase) * 0.7;
+        if (l.mesh.position.y < -vh / 2 - 90) {
+          l.baseX = (Math.random() - 0.5) * 1300;
+          l.mesh.position.y = vh / 2 + 90;
+        }
       }
     }
     // desk dust eases with the activity level
