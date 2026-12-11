@@ -41,6 +41,10 @@ declare module "@mkkellogg/gaussian-splats-3d" {
     addSplatScene(path: string, options?: SplatSceneOptions): Promise<unknown>;
     addSplatBuffers(splatBuffers: unknown[], sceneOptions?: unknown[], finalBuild?: boolean, showLoadingUI?: boolean, showLoadingProgress?: boolean, replaceExisting?: boolean, preserveDerivedData?: boolean): Promise<unknown>;
     optimizeSplatData: boolean;
+    camera?: {
+      position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void };
+      lookAt(x: number, y: number, z: number): void;
+    };
     start(): void;
     stop(): void;
     dispose(): void;

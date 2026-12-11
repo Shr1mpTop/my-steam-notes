@@ -1319,6 +1319,7 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
     const host = hostRef.current;
     let dead = false;
     let viewer: SplatsViewer | null = null;
+    let cleanupOrbit: (() => void) | null = null;
     (async () => {
       try {
         const GS = await import("@mkkellogg/gaussian-splats-3d");
@@ -1354,6 +1355,43 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
         // the lib measured the host before the overlay grid settled — nudge a resize
         window.dispatchEvent(new Event("resize"));
         setStatus("drag 环绕 · wheel 缩放 · ESC 离开");
+        // cinematic auto-orbit: the camera slowly circles the scene until the
+        // user grabs it (Rodrigues rotation around the pose's up axis)
+        const camera = viewer.camera;
+        if (camera) {
+          const [tx, ty, tz] = scene.look;
+          const kx = scene.up[0], ky = scene.up[1], kz = scene.up[2];
+          const kl = Math.hypot(kx, ky, kz) || 1;
+          const kxn = kx / kl, kyn = ky / kl, kzn = kz / kl;
+          let orbiting = true;
+          let raf = 0;
+          const stopOrbit = () => { orbiting = false; };
+          host.addEventListener("pointerdown", stopOrbit, { capture: true });
+          const tickOrbit = () => {
+            raf = requestAnimationFrame(tickOrbit);
+            if (!orbiting) { cancelAnimationFrame(raf); return; }
+            const dx = camera.position.x - tx;
+            const dy = camera.position.y - ty;
+            const dz = camera.position.z - tz;
+            const a = 0.0025;
+            const c = Math.cos(a), s = Math.sin(a);
+            const kxv_x = kyn * dz - kzn * dy;
+            const kxv_y = kzn * dx - kxn * dz;
+            const kxv_z = kxn * dy - kyn * dx;
+            const kdotv = kxn * dx + kyn * dy + kzn * dz;
+            camera.position.set(
+              tx + dx * c + kxv_x * s + kxn * kdotv * (1 - c),
+              ty + dy * c + kxv_y * s + kyn * kdotv * (1 - c),
+              tz + dz * c + kxv_z * s + kzn * kdotv * (1 - c),
+            );
+            camera.lookAt(tx, ty, tz);
+          };
+          raf = requestAnimationFrame(tickOrbit);
+          cleanupOrbit = () => {
+            cancelAnimationFrame(raf);
+            host.removeEventListener("pointerdown", stopOrbit, { capture: true });
+          };
+        }
       } catch (err) {
         setStatus(`portal failed: ${String(err).slice(0, 90)}`);
       }
@@ -1365,6 +1403,7 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
     return () => {
       dead = true;
       window.removeEventListener("keydown", onKey);
+      cleanupOrbit?.();
       try {
         viewer?.stop();
         viewer?.dispose();
