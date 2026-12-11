@@ -1268,6 +1268,8 @@ const SPLAT_SCENES: SplatScene[] = [
   { file: "luigi.ply", title: "Luigi's Mansion", tag: "ply · 游戏场景", mb: 0.9, up: [0, 1, 0], pos: [0, 1.2, 5.5], look: [0, 0.6, 0] },
   { file: "bicycle-7k-mini.splat", title: "Bicycle Rack", tag: "splat · 街角", mb: 17.3, up: [0, -1, 0], pos: [0, 0.8, 3], look: [0, 0, -1] },
   { file: "counter-7k.splat", title: "The Counter", tag: "splat · 室内", mb: 31.4, up: [0, -1, 0], pos: [0, 0.2, 3], look: [0, 0, -1] },
+  { file: "kitchen-7k.splat", title: "The Kitchen", tag: "splat · 厨房", mb: 51.4, up: [0, -1, 0], pos: [0, 0.4, 3.4], look: [0, 0.2, -1] },
+  { file: "playroom-7k.splat", title: "The Playroom", tag: "splat · 游戏室", mb: 52.9, up: [0, -1, 0], pos: [0, 0.6, 3.6], look: [0, 0.2, -1] },
   { file: "room-7k.splat", title: "The Living Room", tag: "splat · 客厅", mb: 34.5, up: [0, -1, 0], pos: [0, 1, 4], look: [0, 0.2, 0] },
   { file: "bonsai-7k.splat", title: "Bonsai", tag: "splat · 盆栽", mb: 35.3, up: [0, -1, 0], pos: [0.4, 0.4, 1.3], look: [0, 0.35, 0] },
 ];
