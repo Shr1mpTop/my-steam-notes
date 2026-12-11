@@ -1315,7 +1315,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   });
 }
 
-function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => void }) {
+function SplatViewer({ scene, onClose, roamInfo }: { scene: SplatScene; onClose: () => void; roamInfo?: { index: number; total: number } }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<SplatsViewer | null>(null);
   const [status, setStatus] = useState("summoning the splats…");
@@ -1423,6 +1423,7 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
       <div className="splat-hud">
         <span className="sh-title">{scene.title}</span>
         <span className="sh-meta">{scene.tag} · {scene.mb.toFixed(1)} MB</span>
+        {roamInfo && <span className="sh-roam">漫游 {roamInfo.index}/{roamInfo.total}</span>}
         <span className="sh-status">{status}</span>
         <button className="x" onClick={onClose} aria-label="close the portal">×</button>
       </div>
@@ -1437,6 +1438,21 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
 function PortalBand() {
   const total = SPLAT_SCENES.reduce((a, s) => a + s.mb, 0);
   const [pick, setPick] = useState<SplatScene | null>(null);
+  const [roam, setRoam] = useState(false);
+  const [roamIdx, setRoamIdx] = useState(0);
+  // roam mode: cycle every scene — open, orbit ~16s, advance; ESC/X stops
+  useEffect(() => {
+    if (!roam) return;
+    // async open — synchronous setState in an effect cascades renders
+    const openTimer = setTimeout(() => setPick(SPLAT_SCENES[roamIdx % SPLAT_SCENES.length]), 60);
+    const timer = setTimeout(() => setRoamIdx((i) => (i + 1) % SPLAT_SCENES.length), 16000);
+    return () => { clearTimeout(openTimer); clearTimeout(timer); };
+  }, [roam, roamIdx]);
+  const closePortal = () => {
+    setPick(null);
+    setRoam(false);
+    setRoamIdx(0);
+  };
   return (
     <Band n="10" v="THE PORTAL">
       <div className="band-row">
@@ -1446,6 +1462,12 @@ function PortalBand() {
           hint="gaussian splatting · click to step inside a photo"
           count={`${total.toFixed(0)} MB of captured light`}
         >
+          <div className="portal-actions">
+            <button className={`roam-toggle${roam ? " on" : ""}`} onClick={() => { setRoam((r) => !r); setPick(null); }} aria-pressed={roam}>
+              {roam ? "⏸ 停止漫游" : "▶ 漫游模式"}
+            </button>
+            <span className="roam-hint">{roam ? `自动轮播 ${SPLAT_SCENES.length} 个场景 · ESC 退出` : "点卡片走入 · 或开启漫游"}</span>
+          </div>
           <div className="portal-grid">
             {SPLAT_SCENES.map((s) => {
               const lines = [s.title, `${s.tag} · ${s.mb.toFixed(1)} MB · 点击走入`];
@@ -1481,7 +1503,13 @@ function PortalBand() {
           <div className="wire-row"><span className="gm">每一张都是真实场景的辐射场 — 点开即走入照片内部 · 拖拽环绕 · 滚轮缩放</span></div>
         </Note>
       </div>
-      {pick && <SplatViewer scene={pick} onClose={() => setPick(null)} />}
+      {pick && (
+        <SplatViewer
+          scene={pick}
+          roamInfo={roam ? { index: (roamIdx % SPLAT_SCENES.length) + 1, total: SPLAT_SCENES.length } : undefined}
+          onClose={closePortal}
+        />
+      )}
     </Band>
   );
 }
