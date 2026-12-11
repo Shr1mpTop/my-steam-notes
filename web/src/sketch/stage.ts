@@ -247,6 +247,9 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     if (ropeGroup) ropeGroup.visible = !pixel;
     for (const c of clipAnchors) c.mesh.visible = !pixel;
     dust.visible = !pixel;
+    deskProps.visible = !pixel && window.innerWidth > 900;
+    bottleMat.color.set(txt ? 0x0c3a24 : forest ? 0x1e3a2a : 0x23262e);
+    capMat.color.set(txt ? 0x0a2a18 : forest ? 0x14291c : 0x0f1116);
     // canopy: build once, then re-play the staggered sprout on every entry
     if (forest) {
       if (!leafGroup) buildLeaves();
@@ -409,6 +412,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       const nail = makeNailMesh(document.documentElement.dataset.theme === "txt");
       nail.position.set(nm.x - vw / 2, window.innerHeight / 2 - nm.y, -4);
       ropeGroup.add(nail);
+    }
+    // the ink bottle stands in the empty band-head rule area, right of the
+    // chapter title (narrow screens hide it — it would cover text there)
+    if (nailMeta.length > 0 && window.innerWidth > 900) {
+      placeBottle(nailMeta[0].x + 380, nailMeta[0].y + 6);
     }
     deskGroup.add(ropeGroup);
   };
@@ -608,6 +616,31 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     scene.add(leafGroup);
   };
 
+  /* ── paper furniture: an ink bottle standing near the first nail —
+     document-anchored like the rope, tinted per theme, hidden in pixel ── */
+  const deskProps = new THREE.Group();
+  deskProps.visible = false;
+  scene.add(deskProps);
+  const bottleMat = new THREE.MeshStandardMaterial({ color: 0x23262e, metalness: 0.35, roughness: 0.5 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x0f1116, metalness: 0.6, roughness: 0.4 });
+  const bottleBody = new THREE.Mesh(new THREE.CylinderGeometry(15, 17, 36, 14), bottleMat);
+  bottleBody.position.set(0, 18, -6);
+  bottleBody.castShadow = true;
+  const bottleNeck = new THREE.Mesh(new THREE.CylinderGeometry(7, 9, 9, 12), bottleMat);
+  bottleNeck.position.set(0, 40, -6);
+  const bottleCap = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 6, 12), capMat);
+  bottleCap.position.set(0, 46, -6);
+  bottleCap.castShadow = true;
+  deskProps.add(bottleBody, bottleNeck, bottleCap);
+  const placeBottle = (x: number, y: number) => {
+    bottleBody.position.x = x - window.innerWidth / 2;
+    bottleNeck.position.x = x - window.innerWidth / 2;
+    bottleCap.position.x = x - window.innerWidth / 2;
+    bottleBody.position.y = window.innerHeight / 2 - y + 18;
+    bottleNeck.position.y = window.innerHeight / 2 - y + 40;
+    bottleCap.position.y = window.innerHeight / 2 - y + 46;
+  };
+
   /* ── 3D paperclips: one per note / cover card ── */
   type ClipA = { el: HTMLElement; mesh: THREE.Mesh; cx: number; nearDocY: number; pi: number; baseZ: number; swayZ: number; shakeZ: number };
   const clipAnchors: ClipA[] = [];
@@ -655,6 +688,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     syncClips();
     applyTheme(document.documentElement.dataset.theme ?? "paper");
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
+    deskProps.position.y = window.scrollY;
   };
 
   /* rope grab: pointer down near the rope pins the nearest particle to the
@@ -707,6 +741,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const onScrollSync = () => {
     scrollDirty = true;
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
+    deskProps.position.y = window.scrollY;
   };
   window.addEventListener("scroll", onScrollSync, { passive: true });
 
@@ -727,6 +762,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     lastT = t;
     stepRope(dt, t);
     if (ropeGroup) ropeGroup.position.y = window.scrollY;
+    deskProps.position.y = window.scrollY;
     for (let i = 0; i < clipAnchors.length; i++) {
       const c = clipAnchors[i];
       // idle micro-sway integrated explicitly so the wire-pulse shake
