@@ -184,7 +184,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
   const VOXEL_COLORS = [0x55e07a, 0xf0c848, 0x58b8e8, 0xf07060, 0xa878f0];
   const voxelGeo = new THREE.BoxGeometry(1, 1, 1);
   const voxelEdges = new THREE.EdgesGeometry(voxelGeo);
-  const voxelMats = VOXEL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88 }));
+  const voxelMats = VOXEL_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.88 }));
   const voxelLineMat = new THREE.LineBasicMaterial({ color: 0x0b0916 });
   const voxelGroup = new THREE.Group();
   voxelGroup.visible = false;
@@ -198,6 +198,11 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     voxelGroup.add(mesh);
     voxels.push({ mesh, baseY: mesh.position.y, phase: Math.random() * Math.PI * 2, spin: (Math.random() - 0.5) * 0.005 });
   }
+
+  /* ── pixel dungeon torch: a flickering warm point light the voxels bask in ── */
+  const torch = new THREE.PointLight(0xff9a4a, 0, 480, 2);
+  torch.position.set(180, 160, -6);
+  scene.add(torch);
 
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
   const DUST_MAT = new THREE.PointsMaterial({ color: 0x8d8672, size: 4, transparent: true, opacity: 0.35, sizeAttenuation: false });
@@ -248,6 +253,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     FIREFLY_MAT.opacity = night ? 0.95 : 0.8;
     FALL_MAT.color.set(night ? 0xd8ffc0 : 0xffffff);
     voxelGroup.visible = pixel;
+    torch.intensity = pixel ? 2.4 : 0;
     fallGroup.visible = forest && !REDUCED_MOTION;
     if (fallGroup.visible) for (const l of falling) l.spread = false;
     // the organic rope furniture hides in the pixel dungeon
@@ -883,12 +889,13 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
       }
       fireflyGeo.getAttribute("position").needsUpdate = true;
     }
-    // pixel dungeon voxels bob and spin (rope furniture hides via applyTheme)
+    // pixel dungeon voxels bob and spin; the torch flickers over them
     if (voxelGroup.visible) {
       for (const v of voxels) {
         v.mesh.position.y = v.baseY + (REDUCED_MOTION ? 0 : Math.sin(t / 2600 + v.phase) * 40);
         if (!REDUCED_MOTION) v.mesh.rotation.y += v.spin;
       }
+      torch.intensity = REDUCED_MOTION ? 2.2 : 1.9 + Math.sin(t / 90) * 0.35 + Math.sin(t / 37) * 0.2;
     }
     // forest leaf-fall: drift down, sway, respawn at the top
     if (fallGroup.visible) {

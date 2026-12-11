@@ -1266,6 +1266,9 @@ type SplatScene = {
   mb: number;
   /** external scenes stream straight from the source CDN (no repo weight) */
   url?: string;
+  /** offline mirror: byte-parts under /scenes, reassembled client-side when
+      the primary CDN is unreachable (garden's file exceeds GitHub limits) */
+  parts?: string[];
   up: [number, number, number];
   pos: [number, number, number];
   look: [number, number, number];
@@ -1285,6 +1288,7 @@ const SPLAT_SCENES: SplatScene[] = [
     tag: "☁ HF 云端 · 花园",
     mb: 133.9,
     url: "https://huggingface.co/datasets/dylanebert/3dgs/resolve/main/garden/garden-7k.splat",
+    parts: ["garden-parts/garden.part0", "garden-parts/garden.part1"],
     up: [0, -1, -0.54],
     pos: [-3.16, -0.17, -0.52],
     look: [1.53, 2.28, 1.66],
@@ -1296,6 +1300,15 @@ type SplatsViewer = import("@mkkellogg/gaussian-splats-3d").Viewer;
 /** scene file → served URL (respects the app base in dev) */
 function sceneAssetUrl(file: string): string {
   return new URL(`scenes/${file}`, document.baseURI).href;
+}
+
+/** race a scene load against a timeout — the splat lib swallows fetch
+    failures on progressive loads, so a dead source would hang forever */
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((res, rej) => {
+    const timer = setTimeout(() => rej(new Error(`${label} timeout ${ms}ms`)), ms);
+    p.then((v) => { clearTimeout(timer); res(v); }, (e) => { clearTimeout(timer); rej(e); });
+  });
 }
 
 function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => void }) {
@@ -1323,10 +1336,19 @@ function SplatViewer({ scene, onClose }: { scene: SplatScene; onClose: () => voi
           showLoadingUI: false,
         });
         viewerRef.current = viewer;
-        // local scenes resolve against the app base; external ones stream
-        // straight from their CDN (garden comes from HF with CORS *)
-        const sceneUrl = scene.url ?? sceneAssetUrl(scene.file);
-        await viewer.addSplatScene(sceneUrl, { progressiveLoad: true, showLoadingUI: false });
+        // primary path: local file / external CDN stream. NOTE: the garden
+        // mirror byte-parts (garden-parts/) exist as a documented offline
+        // mirror, but the lib's non-progressive .splat load path yields an
+        // empty render (tried blob+format, SplatLoader+optimize-off) — the
+        // fallback loader waits for a lib upgrade; cloud streaming works.
+        await withTimeout(
+          viewer.addSplatScene(scene.url ?? sceneAssetUrl(scene.file), {
+            progressiveLoad: true,
+            showLoadingUI: false,
+          }),
+          20000,
+          "cdn",
+        );
         if (dead) return;
         viewer.start();
         // the lib measured the host before the overlay grid settled — nudge a resize
