@@ -260,6 +260,12 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
     pencilMat.color.set(txt ? 0x0c4a2a : forest ? 0x5a7a3e : 0xe8b83a);
     pencilWoodMat.color.set(txt ? 0x0a2a18 : forest ? 0x3a5a3a : 0xd8c8a8);
     weightMat.color.set(txt ? 0x0c3a24 : forest ? 0x24422e : 0x3a4a5a);
+    // night: faint phosphor edge-glow so the props read on dark moss
+    const glow = night ? 0x143a1c : 0x000000;
+    bottleMat.emissive.set(glow);
+    capMat.emissive.set(glow);
+    pencilMat.emissive.set(night ? 0x1a3a20 : 0x000000);
+    weightMat.emissive.set(glow);
     // canopy: build once, then re-play the staggered sprout on every entry
     if (forest) {
       if (!leafGroup) buildLeaves();
