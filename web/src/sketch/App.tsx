@@ -1293,6 +1293,10 @@ const SPLAT_SCENES: SplatScene[] = [
     pos: [-3.16, -0.17, -0.52],
     look: [1.53, 2.28, 1.66],
   },
+  { file: "colosseo1.splat", title: "The Colosseum", tag: "☁ HF 云端 · 罗马斗兽场", mb: 29, url: "https://huggingface.co/datasets/pdxmusic/splats/resolve/main/colosseo1.splat", up: [0, 1, 0], pos: [0, 0.5, 3], look: [0, 0, 0] },
+  { file: "earth.splat", title: "The Earth", tag: "☁ HF 云端 · 星球", mb: 3.2, url: "https://huggingface.co/datasets/solaaaa/sample-gaussian-splats/resolve/main/Earth/earth.splat", up: [0, 1, 0], pos: [0, 0.5, 3], look: [0, 0, 0] },
+  { file: "church.splat", title: "The Church", tag: "☁ HF 云端 · 教堂", mb: 52.4, url: "https://huggingface.co/datasets/Nehc/splats/resolve/main/church.splat", up: [0, -1, 0], pos: [0, 0.8, 3.4], look: [0, 0.3, 0] },
+  { file: "angel.splat", title: "The Angel", tag: "☁ HF 云端 · 雕像", mb: 16.5, url: "https://huggingface.co/datasets/Nehc/splats/resolve/main/angel.splat", up: [0, -1, 0], pos: [-2.47, 2.9, 5.2], look: [-2.47, 1.52, 1.68] },
 ];
 
 type SplatsViewer = import("@mkkellogg/gaussian-splats-3d").Viewer;

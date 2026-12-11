@@ -1392,7 +1392,8 @@ html[data-theme="pixel"] .ink-tip { border-radius: 0; }
   margin-bottom: 3px;
   transition: filter 0.3s ease;
 }
-.portal-card:hover .pc-thumb { filter: none; }
+.portal-card:hover .pc-thumb { filter: none; transform: scale(1.05); }
+.portal-card .pc-thumb { transition: filter 0.3s ease, transform 0.3s var(--ease); }
 .portal-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
