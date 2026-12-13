@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-13T22:25:30.443741+08:00",
+  "updated_at": "2026-12-13T22:57:21.128773+08:00",
   "player": {
-    "personaname": "她饮茅台多了",
+    "personaname": "俊林叔叔阳具店",
     "online": false,
     "currently_playing": "",
     "level": 30,
-    "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg"
+    "avatarfull": ""
   },
   "milestone": {
     "total_hours": 6192.3,
@@ -3531,7 +3531,7 @@
       "dow": 5,
       "hour": 22,
       "count": 30.0,
-      "recent_count": 19.5,
+      "recent_count": 2.6,
       "all_time_count": 437.7,
       "game_minutes": 30.0,
       "online_minutes": 0.0,
@@ -6624,15 +6624,15 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-12-06T22:25:30.554456+08:00",
-    "window_end": "2026-12-13T22:25:30.554456+08:00",
+    "window_start": "2026-12-06T22:57:21.659378+08:00",
+    "window_end": "2026-12-13T22:57:21.659378+08:00",
     "members": [
       {
         "id": "self",
         "steamid": "76561198367786896",
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
-        "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
+        "profileurl": "",
         "is_self": true,
         "last_seen_at": "2026-12-13T22:25:26.053391+08:00",
         "current": {
@@ -6643,13 +6643,6 @@
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-06T22:55:28.224967+08:00",
-            "end": "2026-12-06T23:10:28.224967+08:00",
-            "status": "playing",
-            "game": "Apex Legends",
-            "gameid": "1172470"
-          },
           {
             "start": "2026-12-06T23:25:28.311765+08:00",
             "end": "2026-12-06T23:40:28.311765+08:00",
@@ -7300,7 +7293,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "How to Fish",
             "gameid": "4001890"
@@ -7500,7 +7493,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "Street Fighter™ 6",
             "gameid": "1364780"
@@ -7686,7 +7679,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "Risk of Rain 2",
             "gameid": "632360"
@@ -8082,7 +8075,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "The Walking Dead: The Telltale Definitive Series",
             "gameid": "1449690"
@@ -8450,7 +8443,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "Slay the Spire 2",
             "gameid": "2868840"
@@ -8473,13 +8466,6 @@
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-12-06T22:55:28.231804+08:00",
-            "end": "2026-12-06T23:10:28.231804+08:00",
-            "status": "playing",
-            "game": "Brotato",
-            "gameid": "1942280"
-          },
           {
             "start": "2026-12-06T23:25:28.319340+08:00",
             "end": "2026-12-06T23:40:28.319340+08:00",
@@ -8741,7 +8727,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "雀魂麻将(MahjongSoul)",
             "gameid": "1329410"
@@ -8764,13 +8750,6 @@
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-12-06T22:55:28.231804+08:00",
-            "end": "2026-12-06T23:10:28.231804+08:00",
-            "status": "playing",
-            "game": "Red Dead Redemption 2",
-            "gameid": "1174180"
-          },
           {
             "start": "2026-12-06T23:25:28.319340+08:00",
             "end": "2026-12-06T23:40:28.319340+08:00",
@@ -9221,7 +9200,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "Apex Legends",
             "gameid": "1172470"
@@ -9244,13 +9223,6 @@
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-12-06T22:55:28.231804+08:00",
-            "end": "2026-12-06T23:10:28.231804+08:00",
-            "status": "playing",
-            "game": "Apex Legends",
-            "gameid": "1172470"
-          },
           {
             "start": "2026-12-06T23:25:28.319340+08:00",
             "end": "2026-12-06T23:40:28.319340+08:00",
@@ -9491,7 +9463,7 @@
           },
           {
             "start": "2026-12-13T22:25:26.055944+08:00",
-            "end": "2026-12-13T22:25:30.554456+08:00",
+            "end": "2026-12-13T22:40:26.055944+08:00",
             "status": "playing",
             "game": "Dinkum",
             "gameid": "1062520"
@@ -10426,13 +10398,6 @@
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-06T22:55:28.231804+08:00",
-            "end": "2026-12-06T23:10:28.231804+08:00",
-            "status": "playing",
-            "game": "Broken Arrow",
-            "gameid": "1604270"
-          },
           {
             "start": "2026-12-06T23:25:28.319340+08:00",
             "end": "2026-12-06T23:40:28.319340+08:00",
@@ -11412,13 +11377,6 @@
         },
         "segments": [
           {
-            "start": "2026-12-06T22:55:28.231804+08:00",
-            "end": "2026-12-06T23:10:28.231804+08:00",
-            "status": "playing",
-            "game": "Counter-Strike 2",
-            "gameid": "730"
-          },
-          {
             "start": "2026-12-06T23:25:28.319340+08:00",
             "end": "2026-12-06T23:40:28.319340+08:00",
             "status": "playing",
@@ -12009,21 +11967,21 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-13T22:25:30.594994+08:00",
+    "updated_at": "2026-12-13T22:57:21.888834+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
       {
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
         "hours": 6192.3,
         "is_self": true
       }
     ],
     "leaderboard_2weeks": [
       {
-        "name": "她饮茅台多了",
-        "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
+        "name": "俊林叔叔阳具店",
+        "avatarfull": "",
         "hours": 71.3,
         "is_self": true
       }
