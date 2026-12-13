@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-13T23:55:31.959890+08:00",
+  "updated_at": "2026-12-14T00:26:35.685991+08:00",
   "player": {
     "personaname": "她饮茅台多了",
     "online": true,
-    "currently_playing": "Bellwright",
+    "currently_playing": "",
     "level": 30,
     "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg"
   },
@@ -3116,26 +3116,22 @@
     {
       "dow": 2,
       "hour": 0,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 230.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 2,
       "hour": 1,
-      "count": 10.5,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 275.5,
-      "game_minutes": 10.5,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 10.5
-      }
+      "games": {}
     },
     {
       "dow": 2,
@@ -3240,26 +3236,22 @@
     {
       "dow": 2,
       "hour": 23,
-      "count": 4.6,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 449.0,
-      "game_minutes": 4.6,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 4.6
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 13,
-      "count": 10.4,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 90.2,
-      "game_minutes": 10.4,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 10.4
-      }
+      "games": {}
     },
     {
       "dow": 3,
@@ -3374,171 +3366,142 @@
     {
       "dow": 4,
       "hour": 23,
-      "count": 4.6,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 615.9,
-      "game_minutes": 4.6,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 4.6
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 0,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 544.5,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 1,
-      "count": 29.9,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 450.5,
-      "game_minutes": 29.9,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 29.9
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 2,
-      "count": 30.1,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 285.1,
-      "game_minutes": 30.1,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.1
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 3,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 190.1,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 4,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 115.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 15,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 459.4,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 16,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 465.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 17,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 390.6,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 18,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 250.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 19,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 239.5,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 20,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 352.4,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 21,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 415.8,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 22,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 437.7,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 25.4,
-        "Defilade Demo": 4.6
-      }
+      "games": {}
     },
     {
       "dow": 6,
@@ -3583,25 +3546,23 @@
     {
       "dow": 6,
       "hour": 23,
-      "count": 15.1,
-      "recent_count": 15.1,
-      "all_time_count": 630.1,
-      "game_minutes": 15.1,
+      "count": 0.0,
+      "recent_count": 0.0,
+      "all_time_count": 634.6,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Bellwright": 15.1
-      }
+      "games": {}
     },
     {
       "dow": 0,
       "hour": 0,
-      "count": 25.5,
-      "recent_count": 0.0,
-      "all_time_count": 435.7,
-      "game_minutes": 25.5,
+      "count": 10.5,
+      "recent_count": 10.5,
+      "all_time_count": 446.2,
+      "game_minutes": 10.5,
       "online_minutes": 0.0,
       "games": {
-        "Apex Legends": 25.5
+        "Bellwright": 10.5
       }
     },
     {
@@ -3727,75 +3688,62 @@
     {
       "dow": 0,
       "hour": 21,
-      "count": 4.6,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 599.4,
-      "game_minutes": 4.6,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 4.6
-      }
+      "games": {}
     },
     {
       "dow": 0,
       "hour": 22,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 725.7,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 0,
       "hour": 23,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 702.7,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 1,
       "hour": 0,
-      "count": 10.5,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 348.6,
-      "game_minutes": 10.5,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 10.5
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 1,
-      "count": 15.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 159.4,
-      "game_minutes": 15.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 10.5,
-        "Apex Legends": 4.5
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 2,
-      "count": 10.5,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 36.3,
-      "game_minutes": 10.5,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 10.5
-      }
+      "games": {}
     },
     {
       "dow": 3,
@@ -3820,26 +3768,22 @@
     {
       "dow": 3,
       "hour": 22,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 520.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 23,
-      "count": 25.5,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 435.7,
-      "game_minutes": 25.5,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 25.5
-      }
+      "games": {}
     },
     {
       "dow": 4,
@@ -3894,51 +3838,42 @@
     {
       "dow": 5,
       "hour": 23,
-      "count": 30.0,
-      "recent_count": 4.5,
+      "count": 0.0,
+      "recent_count": 0.0,
       "all_time_count": 610.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Defilade Demo": 25.4,
-        "Bellwright": 4.5
-      }
+      "games": {}
     },
     {
       "dow": 6,
       "hour": 0,
-      "count": 30.0,
-      "recent_count": 30.0,
+      "count": 0.0,
+      "recent_count": 0.0,
       "all_time_count": 572.1,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Bellwright": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 6,
       "hour": 1,
-      "count": 30.0,
-      "recent_count": 30.0,
+      "count": 0.0,
+      "recent_count": 0.0,
       "all_time_count": 449.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Bellwright": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 6,
       "hour": 2,
-      "count": 30.0,
-      "recent_count": 30.0,
+      "count": 0.0,
+      "recent_count": 0.0,
       "all_time_count": 259.7,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Bellwright": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 6,
@@ -4093,51 +4028,42 @@
     {
       "dow": 1,
       "hour": 21,
-      "count": 19.5,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 430.5,
-      "game_minutes": 19.5,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 19.5
-      }
+      "games": {}
     },
     {
       "dow": 1,
       "hour": 22,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 469.9,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 1,
       "hour": 23,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 295.3,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 25.5,
-        "Valheim": 4.5
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 0,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 255.9,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 3,
@@ -4172,14 +4098,12 @@
     {
       "dow": 3,
       "hour": 21,
-      "count": 4.6,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 363.4,
-      "game_minutes": 4.6,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Valheim": 4.6
-      }
+      "games": {}
     },
     {
       "dow": 4,
@@ -4194,14 +4118,12 @@
     {
       "dow": 5,
       "hour": 5,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 78.1,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 0,
@@ -4296,26 +4218,22 @@
     {
       "dow": 5,
       "hour": 12,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 154.4,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 13,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 325.2,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 0,
@@ -4360,38 +4278,32 @@
     {
       "dow": 5,
       "hour": 10,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 61.2,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 11,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 96.5,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 14,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 429.9,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 6,
@@ -4476,14 +4388,12 @@
     {
       "dow": 6,
       "hour": 3,
-      "count": 10.4,
-      "recent_count": 10.4,
+      "count": 0.0,
+      "recent_count": 0.0,
       "all_time_count": 106.0,
-      "game_minutes": 10.4,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Bellwright": 10.4
-      }
+      "games": {}
     },
     {
       "dow": 6,
@@ -4518,110 +4428,92 @@
     {
       "dow": 3,
       "hour": 8,
-      "count": 19.6,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 19.6,
-      "game_minutes": 19.6,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 19.6
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 9,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 10,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 11,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 3,
       "hour": 12,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Apex Legends": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 6,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 7,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 8,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     },
     {
       "dow": 5,
       "hour": 9,
-      "count": 30.0,
+      "count": 0.0,
       "recent_count": 0.0,
       "all_time_count": 30.0,
-      "game_minutes": 30.0,
+      "game_minutes": 0.0,
       "online_minutes": 0.0,
-      "games": {
-        "Wallpaper Engine": 30.0
-      }
+      "games": {}
     }
   ],
   "platform": {
@@ -6626,8 +6518,8 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-12-06T23:55:32.502274+08:00",
-    "window_end": "2026-12-13T23:55:32.502274+08:00",
+    "window_start": "2026-12-07T00:26:36.018007+08:00",
+    "window_end": "2026-12-14T00:26:36.018007+08:00",
     "members": [
       {
         "id": "self",
@@ -6645,13 +6537,6 @@
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-12-07T00:25:26.946614+08:00",
-            "end": "2026-12-07T00:40:26.946614+08:00",
-            "status": "playing",
-            "game": "Apex Legends",
-            "gameid": "1172470"
-          },
           {
             "start": "2026-12-07T21:55:25.954657+08:00",
             "end": "2026-12-07T22:10:25.954657+08:00",
@@ -7263,7 +7148,7 @@
           },
           {
             "start": "2026-12-13T23:55:28.019169+08:00",
-            "end": "2026-12-13T23:55:32.502274+08:00",
+            "end": "2026-12-14T00:10:28.019169+08:00",
             "status": "playing",
             "game": "Bellwright",
             "gameid": "1812450"
@@ -7309,7 +7194,7 @@
           },
           {
             "start": "2026-12-13T23:55:28.025164+08:00",
-            "end": "2026-12-13T23:55:32.502274+08:00",
+            "end": "2026-12-14T00:10:28.025164+08:00",
             "status": "playing",
             "game": "How to Fish",
             "gameid": "4001890"
@@ -7418,7 +7303,7 @@
           },
           {
             "start": "2026-12-13T23:55:28.025164+08:00",
-            "end": "2026-12-13T23:55:32.502274+08:00",
+            "end": "2026-12-14T00:10:28.025164+08:00",
             "status": "playing",
             "game": "NBA 2K27",
             "gameid": "4356430"
@@ -7793,7 +7678,7 @@
           },
           {
             "start": "2026-12-13T23:55:28.025164+08:00",
-            "end": "2026-12-13T23:55:32.502274+08:00",
+            "end": "2026-12-14T00:10:28.025164+08:00",
             "status": "playing",
             "game": "Slay the Spire 2",
             "gameid": "2868840"
@@ -8266,7 +8151,7 @@
           },
           {
             "start": "2026-12-13T23:55:28.025164+08:00",
-            "end": "2026-12-13T23:55:32.502274+08:00",
+            "end": "2026-12-14T00:10:28.025164+08:00",
             "status": "playing",
             "game": "Anno 1800",
             "gameid": "916440"
@@ -8377,13 +8262,6 @@
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-07T00:25:26.952967+08:00",
-            "end": "2026-12-07T00:40:26.952967+08:00",
-            "status": "playing",
-            "game": "Street Fighter™ 6",
-            "gameid": "1364780"
-          },
           {
             "start": "2026-12-07T17:55:24.287727+08:00",
             "end": "2026-12-07T18:10:24.287727+08:00",
@@ -10772,13 +10650,6 @@
         },
         "segments": [
           {
-            "start": "2026-12-07T00:25:26.952967+08:00",
-            "end": "2026-12-07T00:40:26.952967+08:00",
-            "status": "playing",
-            "game": "Brotato",
-            "gameid": "1942280"
-          },
-          {
             "start": "2026-12-07T20:25:24.821257+08:00",
             "end": "2026-12-07T20:40:24.821257+08:00",
             "status": "playing",
@@ -11142,13 +11013,6 @@
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-07T00:25:26.952967+08:00",
-            "end": "2026-12-07T00:40:26.952967+08:00",
-            "status": "playing",
-            "game": "PUBG: BATTLEGROUNDS",
-            "gameid": "578080"
-          },
           {
             "start": "2026-12-07T00:55:24.941757+08:00",
             "end": "2026-12-07T01:10:24.941757+08:00",
@@ -11665,13 +11529,6 @@
         },
         "segments": [
           {
-            "start": "2026-12-07T00:25:26.952967+08:00",
-            "end": "2026-12-07T00:40:26.952967+08:00",
-            "status": "playing",
-            "game": "Apex Legends",
-            "gameid": "1172470"
-          },
-          {
             "start": "2026-12-07T16:25:24.653989+08:00",
             "end": "2026-12-07T16:40:24.653989+08:00",
             "status": "playing",
@@ -11975,7 +11832,7 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-13T23:55:32.720781+08:00",
+    "updated_at": "2026-12-14T00:26:36.155116+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
