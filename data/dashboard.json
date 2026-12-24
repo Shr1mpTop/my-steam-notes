@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T21:55:27.359252+08:00",
+  "updated_at": "2026-12-24T22:25:28.412979+08:00",
   "player": {
     "personaname": "她饮茅台多了",
     "online": false,
@@ -1665,7 +1665,7 @@
     {
       "appid": 892970,
       "name": "Valheim",
-      "playtime_2weeks_hours": 2.4,
+      "playtime_2weeks_hours": 1.9,
       "playtime_forever_hours": 33.8
     },
     {
@@ -6541,7 +6541,7 @@
       },
       {
         "name": "Valheim",
-        "hours": 2.4
+        "hours": 1.9
       },
       {
         "name": "Counter-Strike 2",
@@ -6577,8 +6577,8 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-12-17T21:55:27.477524+08:00",
-    "window_end": "2026-12-24T21:55:27.477524+08:00",
+    "window_start": "2026-12-17T22:25:28.530903+08:00",
+    "window_end": "2026-12-24T22:25:28.530903+08:00",
     "members": [
       {
         "id": "self",
@@ -6587,9 +6587,9 @@
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
         "is_self": true,
-        "last_seen_at": "2026-12-24T21:55:25.111612+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.097008+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.111612+08:00",
+          "timestamp": "2026-12-24T22:25:25.097008+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -6633,9 +6633,9 @@
         "avatarfull": "https://avatars.steamstatic.com/88c582db5d11cff9967db2673866294336eb5541_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198193795227/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "Slay the Spire 2",
           "gameid": "2868840",
@@ -6861,7 +6861,14 @@
           },
           {
             "start": "2026-12-24T21:55:25.114583+08:00",
-            "end": "2026-12-24T21:55:27.477524+08:00",
+            "end": "2026-12-24T22:10:25.114583+08:00",
+            "status": "playing",
+            "game": "Slay the Spire 2",
+            "gameid": "2868840"
+          },
+          {
+            "start": "2026-12-24T22:25:25.099894+08:00",
+            "end": "2026-12-24T22:25:28.530903+08:00",
             "status": "playing",
             "game": "Slay the Spire 2",
             "gameid": "2868840"
@@ -6875,9 +6882,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198295506047/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "Apex Legends",
           "gameid": "1172470",
@@ -7341,10 +7348,196 @@
           },
           {
             "start": "2026-12-24T21:55:25.114583+08:00",
-            "end": "2026-12-24T21:55:27.477524+08:00",
+            "end": "2026-12-24T22:10:25.114583+08:00",
             "status": "playing",
             "game": "Apex Legends",
             "gameid": "1172470"
+          },
+          {
+            "start": "2026-12-24T22:25:25.099894+08:00",
+            "end": "2026-12-24T22:25:28.530903+08:00",
+            "status": "playing",
+            "game": "Apex Legends",
+            "gameid": "1172470"
+          }
+        ]
+      },
+      {
+        "id": "76561198835815502",
+        "steamid": "76561198835815502",
+        "name": "狗剩",
+        "avatarfull": "https://avatars.steamstatic.com/66c72a56e810e1c21b29cd47ebc96366f621b880_full.jpg",
+        "profileurl": "https://steamcommunity.com/profiles/76561198835815502/",
+        "is_self": false,
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
+        "current": {
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
+          "online": true,
+          "game": "Pigeon Agents",
+          "gameid": "5538620",
+          "playing": true
+        },
+        "segments": [
+          {
+            "start": "2026-12-23T18:25:25.206711+08:00",
+            "end": "2026-12-23T18:40:25.206711+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-23T18:55:25.139468+08:00",
+            "end": "2026-12-23T19:10:25.139468+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-23T19:25:25.753014+08:00",
+            "end": "2026-12-23T19:40:25.753014+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T00:25:26.947746+08:00",
+            "end": "2026-12-24T00:40:26.947746+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T00:55:25.075330+08:00",
+            "end": "2026-12-24T01:10:25.075330+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T01:25:25.876404+08:00",
+            "end": "2026-12-24T01:40:25.876404+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T01:55:25.380500+08:00",
+            "end": "2026-12-24T02:10:25.380500+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T02:25:26.171690+08:00",
+            "end": "2026-12-24T02:40:26.171690+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T02:55:24.773189+08:00",
+            "end": "2026-12-24T03:10:24.773189+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T03:25:24.770783+08:00",
+            "end": "2026-12-24T03:40:24.770783+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T13:25:25.150663+08:00",
+            "end": "2026-12-24T13:40:25.150663+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T13:55:25.104579+08:00",
+            "end": "2026-12-24T14:10:25.104579+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T14:25:25.645720+08:00",
+            "end": "2026-12-24T14:40:25.645720+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T14:55:25.178713+08:00",
+            "end": "2026-12-24T15:10:25.178713+08:00",
+            "status": "playing",
+            "game": "World of Warships",
+            "gameid": "552990"
+          },
+          {
+            "start": "2026-12-24T15:55:25.573847+08:00",
+            "end": "2026-12-24T16:10:25.573847+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T16:25:25.147385+08:00",
+            "end": "2026-12-24T16:40:25.147385+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T16:55:25.408508+08:00",
+            "end": "2026-12-24T17:10:25.408508+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T17:25:25.215190+08:00",
+            "end": "2026-12-24T17:40:25.215190+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T17:55:25.433774+08:00",
+            "end": "2026-12-24T18:10:25.433774+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T18:25:25.346728+08:00",
+            "end": "2026-12-24T18:40:25.346728+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T20:25:25.226946+08:00",
+            "end": "2026-12-24T20:40:25.226946+08:00",
+            "status": "playing",
+            "game": "Captain of Industry",
+            "gameid": "1594320"
+          },
+          {
+            "start": "2026-12-24T21:25:25.504427+08:00",
+            "end": "2026-12-24T21:40:25.504427+08:00",
+            "status": "playing",
+            "game": "Party Animals",
+            "gameid": "1260320"
+          },
+          {
+            "start": "2026-12-24T22:25:25.099894+08:00",
+            "end": "2026-12-24T22:25:28.530903+08:00",
+            "status": "playing",
+            "game": "Pigeon Agents",
+            "gameid": "5538620"
           }
         ]
       },
@@ -7355,22 +7548,15 @@
         "avatarfull": "https://avatars.steamstatic.com/90281bcb08a9d28ef4c343c5f6b8b75f093e4a9b_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1335689384/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "Counter-Strike 2",
           "gameid": "730",
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-12-17T22:25:25.519758+08:00",
-            "end": "2026-12-17T22:40:25.519758+08:00",
-            "status": "playing",
-            "game": "Counter-Strike 2",
-            "gameid": "730"
-          },
           {
             "start": "2026-12-17T22:55:26.776861+08:00",
             "end": "2026-12-17T23:10:26.776861+08:00",
@@ -7618,10 +7804,448 @@
           },
           {
             "start": "2026-12-24T21:55:25.114583+08:00",
-            "end": "2026-12-24T21:55:27.477524+08:00",
+            "end": "2026-12-24T22:10:25.114583+08:00",
             "status": "playing",
             "game": "Counter-Strike 2",
             "gameid": "730"
+          },
+          {
+            "start": "2026-12-24T22:25:25.099894+08:00",
+            "end": "2026-12-24T22:25:28.530903+08:00",
+            "status": "playing",
+            "game": "Counter-Strike 2",
+            "gameid": "730"
+          }
+        ]
+      },
+      {
+        "id": "76561199192859169",
+        "steamid": "76561199192859169",
+        "name": "奥利奥利奥利",
+        "avatarfull": "https://avatars.steamstatic.com/4f05eabf7f40a32a42ecb6cfa5cadb8b681c4071_full.jpg",
+        "profileurl": "https://steamcommunity.com/profiles/76561199192859169/",
+        "is_self": false,
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
+        "current": {
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
+          "online": true,
+          "game": "Escape from Duckov",
+          "gameid": "3167020",
+          "playing": true
+        },
+        "segments": [
+          {
+            "start": "2026-12-20T20:55:25.368990+08:00",
+            "end": "2026-12-20T21:10:25.368990+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-20T21:25:27.664998+08:00",
+            "end": "2026-12-20T21:40:27.664998+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-20T21:55:28.757732+08:00",
+            "end": "2026-12-20T22:10:28.757732+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-20T22:25:26.056223+08:00",
+            "end": "2026-12-20T22:40:26.056223+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-20T22:55:27.817605+08:00",
+            "end": "2026-12-20T23:10:27.817605+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-21T22:25:24.462526+08:00",
+            "end": "2026-12-21T22:40:24.462526+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-21T22:55:24.309888+08:00",
+            "end": "2026-12-21T23:10:24.309888+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-21T23:25:24.619570+08:00",
+            "end": "2026-12-21T23:40:24.619570+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-21T23:55:24.301397+08:00",
+            "end": "2026-12-22T00:10:24.301397+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T00:25:24.321025+08:00",
+            "end": "2026-12-22T00:40:24.321025+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T08:55:24.572981+08:00",
+            "end": "2026-12-22T09:10:24.572981+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T09:25:24.505406+08:00",
+            "end": "2026-12-22T09:40:24.505406+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T09:55:24.752667+08:00",
+            "end": "2026-12-22T10:10:24.752667+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T10:25:24.607590+08:00",
+            "end": "2026-12-22T10:40:24.607590+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T10:55:24.783977+08:00",
+            "end": "2026-12-22T11:10:24.783977+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T11:25:25.858009+08:00",
+            "end": "2026-12-22T11:40:25.858009+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T11:55:24.700412+08:00",
+            "end": "2026-12-22T12:10:24.700412+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T12:25:25.011839+08:00",
+            "end": "2026-12-22T12:40:25.011839+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T12:55:24.974510+08:00",
+            "end": "2026-12-22T13:10:24.974510+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T13:25:24.687205+08:00",
+            "end": "2026-12-22T13:40:24.687205+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T13:55:24.600861+08:00",
+            "end": "2026-12-22T14:10:24.600861+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T14:25:25.513230+08:00",
+            "end": "2026-12-22T14:40:25.513230+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T14:55:24.748324+08:00",
+            "end": "2026-12-22T15:10:24.748324+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T15:25:24.488160+08:00",
+            "end": "2026-12-22T15:40:24.488160+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T15:55:24.519534+08:00",
+            "end": "2026-12-22T16:10:24.519534+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T16:25:26.038728+08:00",
+            "end": "2026-12-22T16:40:26.038728+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T16:55:24.653087+08:00",
+            "end": "2026-12-22T17:10:24.653087+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T17:25:24.825507+08:00",
+            "end": "2026-12-22T17:40:24.825507+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T17:55:24.614022+08:00",
+            "end": "2026-12-22T18:10:24.614022+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T18:25:25.123477+08:00",
+            "end": "2026-12-22T18:40:25.123477+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T18:55:24.404374+08:00",
+            "end": "2026-12-22T19:10:24.404374+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T19:25:25.077174+08:00",
+            "end": "2026-12-22T19:40:25.077174+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T19:55:24.838130+08:00",
+            "end": "2026-12-22T20:10:24.838130+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T20:25:25.074151+08:00",
+            "end": "2026-12-22T20:40:25.074151+08:00",
+            "status": "playing",
+            "game": "Risk of Rain 2",
+            "gameid": "632360"
+          },
+          {
+            "start": "2026-12-22T20:55:24.748119+08:00",
+            "end": "2026-12-22T21:10:24.748119+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-22T21:25:25.074454+08:00",
+            "end": "2026-12-22T21:40:25.074454+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-22T21:55:24.676105+08:00",
+            "end": "2026-12-22T22:10:24.676105+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-22T22:25:24.882254+08:00",
+            "end": "2026-12-22T22:40:24.882254+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-22T22:55:24.586045+08:00",
+            "end": "2026-12-22T23:10:24.586045+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-22T23:25:25.439558+08:00",
+            "end": "2026-12-22T23:40:25.439558+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-22T23:55:25.263641+08:00",
+            "end": "2026-12-23T00:10:25.263641+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T00:25:24.925121+08:00",
+            "end": "2026-12-23T00:40:24.925121+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T00:55:24.627605+08:00",
+            "end": "2026-12-23T01:10:24.627605+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T10:25:25.077691+08:00",
+            "end": "2026-12-23T10:40:25.077691+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T10:55:25.030573+08:00",
+            "end": "2026-12-23T11:10:25.030573+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T22:25:25.139225+08:00",
+            "end": "2026-12-23T22:40:25.139225+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T22:55:25.070613+08:00",
+            "end": "2026-12-23T23:10:25.070613+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T23:25:25.723580+08:00",
+            "end": "2026-12-23T23:40:25.723580+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-23T23:55:26.239697+08:00",
+            "end": "2026-12-24T00:10:26.239697+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T15:55:25.573847+08:00",
+            "end": "2026-12-24T16:10:25.573847+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T16:25:25.147385+08:00",
+            "end": "2026-12-24T16:40:25.147385+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T16:55:25.408508+08:00",
+            "end": "2026-12-24T17:10:25.408508+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T17:25:25.215190+08:00",
+            "end": "2026-12-24T17:40:25.215190+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T17:55:25.433774+08:00",
+            "end": "2026-12-24T18:10:25.433774+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T18:55:24.993849+08:00",
+            "end": "2026-12-24T19:10:24.993849+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T19:25:25.554959+08:00",
+            "end": "2026-12-24T19:40:25.554959+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T19:55:25.370343+08:00",
+            "end": "2026-12-24T20:10:25.370343+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T20:25:25.226946+08:00",
+            "end": "2026-12-24T20:40:25.226946+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
+          },
+          {
+            "start": "2026-12-24T22:25:25.099894+08:00",
+            "end": "2026-12-24T22:25:28.530903+08:00",
+            "status": "playing",
+            "game": "Escape from Duckov",
+            "gameid": "3167020"
           }
         ]
       },
@@ -7632,22 +8256,15 @@
         "avatarfull": "https://avatars.steamstatic.com/0594730392a4405ffc59375bb5bc3be38f3b7337_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1430963765/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-17T22:25:25.519758+08:00",
-            "end": "2026-12-17T22:40:25.519758+08:00",
-            "status": "playing",
-            "game": "Dota 2",
-            "gameid": "570"
-          },
           {
             "start": "2026-12-17T22:55:26.776861+08:00",
             "end": "2026-12-17T23:10:26.776861+08:00",
@@ -8392,9 +9009,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198287273887/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -9138,9 +9755,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e07ee377518079efd3fdc3e92f3ae07da8705b0e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198288081892/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -9155,9 +9772,9 @@
         "avatarfull": "https://avatars.steamstatic.com/6a0f301f7a7811d73c94d652237a732315cc0072_full.jpg",
         "profileurl": "https://steamcommunity.com/id/zhining2003/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -9166,200 +9783,21 @@
         "segments": []
       },
       {
-        "id": "76561198835815502",
-        "steamid": "76561198835815502",
-        "name": "狗剩",
-        "avatarfull": "https://avatars.steamstatic.com/66c72a56e810e1c21b29cd47ebc96366f621b880_full.jpg",
-        "profileurl": "https://steamcommunity.com/profiles/76561198835815502/",
-        "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
-        "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
-          "online": true,
-          "game": "",
-          "gameid": "",
-          "playing": false
-        },
-        "segments": [
-          {
-            "start": "2026-12-23T18:25:25.206711+08:00",
-            "end": "2026-12-23T18:40:25.206711+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-23T18:55:25.139468+08:00",
-            "end": "2026-12-23T19:10:25.139468+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-23T19:25:25.753014+08:00",
-            "end": "2026-12-23T19:40:25.753014+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T00:25:26.947746+08:00",
-            "end": "2026-12-24T00:40:26.947746+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T00:55:25.075330+08:00",
-            "end": "2026-12-24T01:10:25.075330+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T01:25:25.876404+08:00",
-            "end": "2026-12-24T01:40:25.876404+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T01:55:25.380500+08:00",
-            "end": "2026-12-24T02:10:25.380500+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T02:25:26.171690+08:00",
-            "end": "2026-12-24T02:40:26.171690+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T02:55:24.773189+08:00",
-            "end": "2026-12-24T03:10:24.773189+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T03:25:24.770783+08:00",
-            "end": "2026-12-24T03:40:24.770783+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T13:25:25.150663+08:00",
-            "end": "2026-12-24T13:40:25.150663+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T13:55:25.104579+08:00",
-            "end": "2026-12-24T14:10:25.104579+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T14:25:25.645720+08:00",
-            "end": "2026-12-24T14:40:25.645720+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T14:55:25.178713+08:00",
-            "end": "2026-12-24T15:10:25.178713+08:00",
-            "status": "playing",
-            "game": "World of Warships",
-            "gameid": "552990"
-          },
-          {
-            "start": "2026-12-24T15:55:25.573847+08:00",
-            "end": "2026-12-24T16:10:25.573847+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T16:25:25.147385+08:00",
-            "end": "2026-12-24T16:40:25.147385+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T16:55:25.408508+08:00",
-            "end": "2026-12-24T17:10:25.408508+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T17:25:25.215190+08:00",
-            "end": "2026-12-24T17:40:25.215190+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T17:55:25.433774+08:00",
-            "end": "2026-12-24T18:10:25.433774+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T18:25:25.346728+08:00",
-            "end": "2026-12-24T18:40:25.346728+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T20:25:25.226946+08:00",
-            "end": "2026-12-24T20:40:25.226946+08:00",
-            "status": "playing",
-            "game": "Captain of Industry",
-            "gameid": "1594320"
-          },
-          {
-            "start": "2026-12-24T21:25:25.504427+08:00",
-            "end": "2026-12-24T21:40:25.504427+08:00",
-            "status": "playing",
-            "game": "Party Animals",
-            "gameid": "1260320"
-          }
-        ]
-      },
-      {
         "id": "76561199184637765",
         "steamid": "76561199184637765",
         "name": "Veronica",
         "avatarfull": "https://avatars.steamstatic.com/a00d822111fbffeca6c71f08f656e7c679b09345_full.jpg",
         "profileurl": "https://steamcommunity.com/id/_ver0nika_/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-17T22:25:25.519758+08:00",
-            "end": "2026-12-17T22:40:25.519758+08:00",
-            "status": "playing",
-            "game": "Queen's Domain",
-            "gameid": "1799840"
-          },
           {
             "start": "2026-12-17T22:55:26.776861+08:00",
             "end": "2026-12-17T23:10:26.776861+08:00",
@@ -9803,9 +10241,9 @@
         "avatarfull": "https://avatars.steamstatic.com/88d338a8cfdfe1d2d072413cc4112ee2d710bc18_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199184830382/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -9820,22 +10258,15 @@
         "avatarfull": "https://avatars.steamstatic.com/acacec54c2cb39d998efbca9d09aa8295300b935_full.jpg",
         "profileurl": "https://steamcommunity.com/id/1918619816/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-17T22:25:25.519758+08:00",
-            "end": "2026-12-17T22:40:25.519758+08:00",
-            "status": "playing",
-            "game": "Stuck On Me",
-            "gameid": "5589670"
-          },
           {
             "start": "2026-12-17T22:55:26.776861+08:00",
             "end": "2026-12-17T23:10:26.776861+08:00",
@@ -10412,9 +10843,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ffc06397744cc94e908766d13978e684f122bcb8_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199223192140/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": true,
           "game": "",
           "gameid": "",
@@ -10479,9 +10910,9 @@
         "avatarfull": "https://avatars.steamstatic.com/9db4379c2531f5accd95570c7ac358f7169393dc_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198311844129/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10496,9 +10927,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fa8a4de374f1e716b6a7607fd74319fd0cdf936e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198311885845/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10513,9 +10944,9 @@
         "avatarfull": "https://avatars.steamstatic.com/7904882166fd95d68aa426a26ccac7753ea0f82e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198327290414/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10530,9 +10961,9 @@
         "avatarfull": "https://avatars.steamstatic.com/febdf0766bfe6668b76bcb4b3d35dd15ab3999e4_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198365517134/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10604,9 +11035,9 @@
         "avatarfull": "https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198374143385/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10629,9 +11060,9 @@
         "avatarfull": "https://avatars.steamstatic.com/76c2c57990ae1af551df7337b66debf3946cccbc_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198390929632/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10787,9 +11218,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e0fca1e09e6d16082f4c9ced7f25c2b54b52f097_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198399124819/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -10931,9 +11362,9 @@
         "avatarfull": "https://avatars.steamstatic.com/2de28b0248926290e5c47193aaae12afdcfd64a1_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198429741002/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11341,9 +11772,9 @@
         "avatarfull": "https://avatars.steamstatic.com/738345e90541ec9e092fdad6321ae639eed49e4b_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198852270175/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11366,9 +11797,9 @@
         "avatarfull": "https://avatars.steamstatic.com/cbc910b68a51cfb6b2824ef6f0039b3415b3c7ac_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198864549038/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11383,9 +11814,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ba09f9d6f89a7bc6b40bc2301f6e81ccbd181d42_full.jpg",
         "profileurl": "https://steamcommunity.com/id/2916511428/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11400,9 +11831,9 @@
         "avatarfull": "https://avatars.steamstatic.com/f46a7ef0f2d3cb1c5c83d33525b17924963b28d8_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199031439722/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11417,9 +11848,9 @@
         "avatarfull": "https://avatars.steamstatic.com/8bbefbbf3fd390ef47bc80ca022b5a79b2430835_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199037013836/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11434,9 +11865,9 @@
         "avatarfull": "https://avatars.steamstatic.com/e9d248c0e1db4982e5f91da0fd51cd7b653659fa_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199069419608/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11451,9 +11882,9 @@
         "avatarfull": "https://avatars.steamstatic.com/2ee39ef9a8b79dd93c23c2fc82c635a58c7aa94a_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199079104056/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11468,9 +11899,9 @@
         "avatarfull": "https://avatars.steamstatic.com/9fa5f109a7ae3611b68f8ecfb382962a3f90c10e_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199112121158/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11507,9 +11938,9 @@
         "avatarfull": "https://avatars.steamstatic.com/31e5c6487abc19175aeab59a3e83ad4deac393b1_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199179790448/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11524,9 +11955,9 @@
         "avatarfull": "https://avatars.steamstatic.com/0f330f09e2a9a91c1714349a3211b88226f869d5_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199180168949/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11556,9 +11987,9 @@
         "avatarfull": "https://avatars.steamstatic.com/3eef8f740583f434badd193aa6ee195e5077fd9b_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199184636102/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -11567,439 +11998,15 @@
         "segments": []
       },
       {
-        "id": "76561199192859169",
-        "steamid": "76561199192859169",
-        "name": "奥利奥利奥利",
-        "avatarfull": "https://avatars.steamstatic.com/4f05eabf7f40a32a42ecb6cfa5cadb8b681c4071_full.jpg",
-        "profileurl": "https://steamcommunity.com/profiles/76561199192859169/",
-        "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
-        "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
-          "online": false,
-          "game": "",
-          "gameid": "",
-          "playing": false
-        },
-        "segments": [
-          {
-            "start": "2026-12-20T20:55:25.368990+08:00",
-            "end": "2026-12-20T21:10:25.368990+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-20T21:25:27.664998+08:00",
-            "end": "2026-12-20T21:40:27.664998+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-20T21:55:28.757732+08:00",
-            "end": "2026-12-20T22:10:28.757732+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-20T22:25:26.056223+08:00",
-            "end": "2026-12-20T22:40:26.056223+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-20T22:55:27.817605+08:00",
-            "end": "2026-12-20T23:10:27.817605+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-21T22:25:24.462526+08:00",
-            "end": "2026-12-21T22:40:24.462526+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-21T22:55:24.309888+08:00",
-            "end": "2026-12-21T23:10:24.309888+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-21T23:25:24.619570+08:00",
-            "end": "2026-12-21T23:40:24.619570+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-21T23:55:24.301397+08:00",
-            "end": "2026-12-22T00:10:24.301397+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T00:25:24.321025+08:00",
-            "end": "2026-12-22T00:40:24.321025+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T08:55:24.572981+08:00",
-            "end": "2026-12-22T09:10:24.572981+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T09:25:24.505406+08:00",
-            "end": "2026-12-22T09:40:24.505406+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T09:55:24.752667+08:00",
-            "end": "2026-12-22T10:10:24.752667+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T10:25:24.607590+08:00",
-            "end": "2026-12-22T10:40:24.607590+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T10:55:24.783977+08:00",
-            "end": "2026-12-22T11:10:24.783977+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T11:25:25.858009+08:00",
-            "end": "2026-12-22T11:40:25.858009+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T11:55:24.700412+08:00",
-            "end": "2026-12-22T12:10:24.700412+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T12:25:25.011839+08:00",
-            "end": "2026-12-22T12:40:25.011839+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T12:55:24.974510+08:00",
-            "end": "2026-12-22T13:10:24.974510+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T13:25:24.687205+08:00",
-            "end": "2026-12-22T13:40:24.687205+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T13:55:24.600861+08:00",
-            "end": "2026-12-22T14:10:24.600861+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T14:25:25.513230+08:00",
-            "end": "2026-12-22T14:40:25.513230+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T14:55:24.748324+08:00",
-            "end": "2026-12-22T15:10:24.748324+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T15:25:24.488160+08:00",
-            "end": "2026-12-22T15:40:24.488160+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T15:55:24.519534+08:00",
-            "end": "2026-12-22T16:10:24.519534+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T16:25:26.038728+08:00",
-            "end": "2026-12-22T16:40:26.038728+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T16:55:24.653087+08:00",
-            "end": "2026-12-22T17:10:24.653087+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T17:25:24.825507+08:00",
-            "end": "2026-12-22T17:40:24.825507+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T17:55:24.614022+08:00",
-            "end": "2026-12-22T18:10:24.614022+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T18:25:25.123477+08:00",
-            "end": "2026-12-22T18:40:25.123477+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T18:55:24.404374+08:00",
-            "end": "2026-12-22T19:10:24.404374+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T19:25:25.077174+08:00",
-            "end": "2026-12-22T19:40:25.077174+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T19:55:24.838130+08:00",
-            "end": "2026-12-22T20:10:24.838130+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T20:25:25.074151+08:00",
-            "end": "2026-12-22T20:40:25.074151+08:00",
-            "status": "playing",
-            "game": "Risk of Rain 2",
-            "gameid": "632360"
-          },
-          {
-            "start": "2026-12-22T20:55:24.748119+08:00",
-            "end": "2026-12-22T21:10:24.748119+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-22T21:25:25.074454+08:00",
-            "end": "2026-12-22T21:40:25.074454+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-22T21:55:24.676105+08:00",
-            "end": "2026-12-22T22:10:24.676105+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-22T22:25:24.882254+08:00",
-            "end": "2026-12-22T22:40:24.882254+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-22T22:55:24.586045+08:00",
-            "end": "2026-12-22T23:10:24.586045+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-22T23:25:25.439558+08:00",
-            "end": "2026-12-22T23:40:25.439558+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-22T23:55:25.263641+08:00",
-            "end": "2026-12-23T00:10:25.263641+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T00:25:24.925121+08:00",
-            "end": "2026-12-23T00:40:24.925121+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T00:55:24.627605+08:00",
-            "end": "2026-12-23T01:10:24.627605+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T10:25:25.077691+08:00",
-            "end": "2026-12-23T10:40:25.077691+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T10:55:25.030573+08:00",
-            "end": "2026-12-23T11:10:25.030573+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T22:25:25.139225+08:00",
-            "end": "2026-12-23T22:40:25.139225+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T22:55:25.070613+08:00",
-            "end": "2026-12-23T23:10:25.070613+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T23:25:25.723580+08:00",
-            "end": "2026-12-23T23:40:25.723580+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-23T23:55:26.239697+08:00",
-            "end": "2026-12-24T00:10:26.239697+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T15:55:25.573847+08:00",
-            "end": "2026-12-24T16:10:25.573847+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T16:25:25.147385+08:00",
-            "end": "2026-12-24T16:40:25.147385+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T16:55:25.408508+08:00",
-            "end": "2026-12-24T17:10:25.408508+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T17:25:25.215190+08:00",
-            "end": "2026-12-24T17:40:25.215190+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T17:55:25.433774+08:00",
-            "end": "2026-12-24T18:10:25.433774+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T18:55:24.993849+08:00",
-            "end": "2026-12-24T19:10:24.993849+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T19:25:25.554959+08:00",
-            "end": "2026-12-24T19:40:25.554959+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T19:55:25.370343+08:00",
-            "end": "2026-12-24T20:10:25.370343+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
-            "start": "2026-12-24T20:25:25.226946+08:00",
-            "end": "2026-12-24T20:40:25.226946+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          }
-        ]
-      },
-      {
         "id": "76561199206700253",
         "steamid": "76561199206700253",
         "name": "最佳逃离手",
         "avatarfull": "https://avatars.steamstatic.com/ed77ac403e526c32ce2c3d4d7251340721253802_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199206700253/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -12014,9 +12021,9 @@
         "avatarfull": "https://avatars.steamstatic.com/bb00fc2cf902355cfe824b030e4ebe9b3d0e3b14_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199212735309/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -12396,9 +12403,9 @@
         "avatarfull": "https://avatars.steamstatic.com/75ac698f154245e3a21dae1e37bed893bcbebacf_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199244274077/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -12413,9 +12420,9 @@
         "avatarfull": "https://avatars.steamstatic.com/8b1bc1e6b6f881b7a319c5ec5d5f7b5f0954def4_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199244382639/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -12430,9 +12437,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ee0e6adb9c075b0b40cbedba2f8699d1c040ca6c_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199387781925/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -12700,9 +12707,9 @@
         "avatarfull": "https://avatars.steamstatic.com/289031dd2e5c0cf6a3b38afdc112d39e2ca77a3d_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199549273997/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -12717,9 +12724,9 @@
         "avatarfull": "https://avatars.steamstatic.com/43d241a322042373b3e0bb3a6d3b6a7b2246c337_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199181498419/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -13316,9 +13323,9 @@
         "avatarfull": "https://avatars.steamstatic.com/ce8bd9e4133908cbb60e42960592e74bd1154d20_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199073021692/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -13333,22 +13340,15 @@
         "avatarfull": "https://avatars.steamstatic.com/0037be44fede952e587c515b280ae1b4d94ddf91_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561199179122984/",
         "is_self": false,
-        "last_seen_at": "2026-12-24T21:55:25.114583+08:00",
+        "last_seen_at": "2026-12-24T22:25:25.099894+08:00",
         "current": {
-          "timestamp": "2026-12-24T21:55:25.114583+08:00",
+          "timestamp": "2026-12-24T22:25:25.099894+08:00",
           "online": false,
           "game": "",
           "gameid": "",
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-17T22:25:25.519758+08:00",
-            "end": "2026-12-17T22:40:25.519758+08:00",
-            "status": "playing",
-            "game": "Dinkum",
-            "gameid": "1062520"
-          },
           {
             "start": "2026-12-17T22:55:26.776861+08:00",
             "end": "2026-12-17T23:10:26.776861+08:00",
@@ -13520,7 +13520,7 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-24T21:55:27.531204+08:00",
+    "updated_at": "2026-12-24T22:25:28.586043+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
@@ -13535,14 +13535,14 @@
       {
         "name": "她饮茅台多了",
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
-        "hours": 43.1,
+        "hours": 42.7,
         "is_self": true
       }
     ],
     "me_vs_them": {
       "my_total_hours": 6206.1,
       "my_total_rank": 1,
-      "my_two_week_hours": 43.1,
+      "my_two_week_hours": 42.7,
       "my_two_week_rank": 1,
       "public_friends": 0,
       "private_friends": 0,
