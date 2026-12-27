@@ -34,7 +34,7 @@ function BrandMark() {
 }
 
 /* ── fixed top bar: wordmark + centred Chinese nav + theme + catalog ──
-   The catalog (目录) reaches all ten sections; Esc closes and returns
+   The catalog (目录) reaches all nine sections; Esc closes and returns
    focus to the button that opened it; any link inside the bar closes it. ── */
 export function TopBar({ live }: { live: string | null }) {
   const [open, setOpen] = useState(false);
@@ -119,7 +119,7 @@ export function TopBar({ live }: { live: string | null }) {
           </button>
         </div>
       </div>
-      {/* all ten sections, reachable in two taps from anywhere */}
+      {/* all nine sections, reachable in two taps from anywhere */}
       <div id="topdir" className="topdir" hidden={!open}>
         <nav aria-label="全部区块目录">
           {SECTIONS.map(dirLink)}
@@ -183,7 +183,7 @@ export function Section({ no, title, hint, tone, lcc, tall, children }: {
   );
 }
 
-/* ── footer-columns: wordmark echo + the ten sections in two columns +
+/* ── footer-columns: wordmark echo + the nine sections in two columns +
    a legal row of real facts only (source, date/timezone convention) ── */
 export function SiteFooter() {
   return (

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { FriendRow } from "./api";
 import { normGame } from "./sketchy";
 
-/* ── the ten sections: one source for the nav, the catalog and the footer ── */
+/* ── the nine sections: one source for the nav, the catalog and the footer ── */
 export const SECTIONS = [
   { no: "01", id: "s01", label: "好友时段" },
   { no: "02", id: "s02", label: "动态与在线" },
@@ -13,13 +13,12 @@ export const SECTIONS = [
   { no: "07", id: "s07", label: "共玩趋势" },
   { no: "08", id: "s08", label: "游戏架" },
   { no: "09", id: "s09", label: "共同游戏" },
-  { no: "10", id: "s10", label: "场景漫游" },
 ] as const;
 
 export type SectionDef = (typeof SECTIONS)[number];
 
-/* the words that stay in the top bar; the catalog carries all ten */
-export const COMMON: ReadonlySet<string> = new Set(["01", "02", "03", "05", "08", "10"]);
+/* the words that stay in the top bar; the catalog carries all nine */
+export const COMMON: ReadonlySet<string> = new Set(["01", "02", "03", "05", "08"]);
 
 /* ── data age, re-ticked every 30s — freshness class + HH:MM stamp.
    Callers compose their own label (the dt already says 同步, the dd must
