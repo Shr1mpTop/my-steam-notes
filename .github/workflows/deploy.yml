@@ -38,6 +38,11 @@ jobs:
       - name: Validate dashboard.json
         run: python3 -m json.tool data/dashboard.json > /dev/null
 
+      - name: Include dashboard.json in Pages artifact
+        run: |
+          mkdir -p web/dist/data
+          cp data/dashboard.json web/dist/data/dashboard.json
+
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
