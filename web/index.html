@@ -1,20 +1,40 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-type="software">
   <head>
     <meta charset="utf-8" />
+    <!-- m-enter: the hero's entrance animations are gated on this class.
+         Script runs here so a JS-capable browser animates once on load;
+         if scripts never run the class is absent and every element simply
+         renders visible — the content is never hidden behind an entrance. -->
+    <script>document.documentElement.classList.add("m-enter")</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f2efe3" />
-    <meta name="description" content="STEAM·SKETCH — the hand-drawn data desk (three.js stage)" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <title>Steam 好友动态 · STEAM·SKETCH</title>
+    <meta name="description" content="实时的 Steam 好友游戏看板：在玩状态、时段热力、双周排行、游戏库与共同游戏，数据来自 steam.db。" />
+    <meta property="og:title" content="Steam 好友动态 · STEAM·SKETCH" />
+    <meta property="og:description" content="实时的 Steam 好友游戏看板：在玩状态、时段热力、双周排行、游戏库与共同游戏，数据来自 steam.db。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://steam.zhili-he.top/" />
+    <meta property="og:image" content="https://steam.zhili-he.top/sketch-icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href="https://steam.zhili-he.top/" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="SKETCH" />
-    <title>STEAM·SKETCH</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="/sketch-icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 拉丁与数字字体，非阻塞加载：连接失败也绝不挡首屏与中文回退 -->
+    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

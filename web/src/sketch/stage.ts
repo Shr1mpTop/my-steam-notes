@@ -317,7 +317,7 @@ export function attachStage(canvas: HTMLCanvasElement): () => void {
 
   let layoutKey = "";
   const buildRope = () => {
-    const rows = [...document.querySelectorAll<HTMLElement>(".band .band-row")];
+    const rows = [...document.querySelectorAll<HTMLElement>(".section .band-row")];
     if (rows.length === 0) return;
     const vw = window.innerWidth;
     const rects = rows.map((el) => el.getBoundingClientRect());

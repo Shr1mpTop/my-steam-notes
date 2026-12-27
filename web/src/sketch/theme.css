@@ -1,6 +1,9 @@
 /* ════════════════════════════════════════════════════════════
-   STEAM·SKETCH — hand-drawn data desk
-   White grid paper · ink notes on linen ropes · three.js stage
+   STEAM·SKETCH — 好友动态数据台 · 纸墨版
+   暖纸 #f2efe3 · 面 #fffdf5 · 墨 #21201c · 次 #565149 · 朱砂 #b53629
+   拉丁/数字 Host Grotesk · 等宽 JetBrains Mono · 中文本地回退
+   结构：skip-link → topbar → main > section > .wrap → footer
+   paper 不载 three.js 舞台与边缘人物；其余四主题保留原趣味。
    ════════════════════════════════════════════════════════════ */
 
 @font-face {
@@ -22,415 +25,528 @@
 }
 
 :root {
-  --paper: #fffdf5;
-  --paper-2: #f6f2e4;
+  /* 纸墨色 */
   --desk: #f2efe3;
+  --surface: #fffdf5;
+  --surface-2: #f7f4e8;
   --ink: #21201c;
   --ink-2: #3f3c35;
   --ink-3: #565149;
-  --ink-4: #98938a;
-  --ink-line: rgba(51, 50, 46, 0.6);
+  --ink-4: #6e695c;
+  --line: rgba(33, 32, 28, 0.16);
+  --line-2: rgba(33, 32, 28, 0.32);
+  --accent: #b53629;
+  --accent-ink: #fffdf5;
+  --accent-soft: rgba(181, 54, 41, 0.12);
+  --ok: #0a7d4d;
+  --warn: #9a6d12;
+  --bad: #b53629;
+  --rank-top: #8a6410;
+  /* legacy aliases kept for older rules and inline styles */
   --mint: #0a9d55;
-  --indigo: #3d55cc;
   --amber: #a8741a;
   --coral: #cc4538;
-  --hand: "Patrick Hand", "LXGW WenKai Screen", "Caveat", var(--sans);
-  --head: "Caveat", "LXGW WenKai Screen", cursive;
-  --mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --indigo: #3d55cc;
+  --paper: var(--surface);
+  /* fonts: 中文优先本地可读字体，拉丁/数字按 Host Grotesk + JetBrains Mono */
+  --sans: "Host Grotesk", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "LXGW WenKai Screen", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+  /* 手写体只作少量点缀 */
+  --hand: "Patrick Hand", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --head: "Caveat", "PingFang SC", "Microsoft YaHei", cursive;
+  /* 形状 */
+  --r-lg: 20px;
+  --r-md: 12px;
+  --r-sm: 8px;
+  /* 布面 */
+  --wrap: 1280px;
+  --gut: 24px;
+  --topbar-h: 72px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --sketch-line: rgba(51, 50, 46, 0.78);
+  /* 主题 wash tokens（forest/night 沿用） */
+  --wash-w: rgba(122, 110, 86, 0.13);
+  --wash-w2: rgba(122, 110, 86, 0.07);
 }
+@media (min-width: 768px) { :root { --gut: 48px; } }
+@media (min-width: 1440px) { :root { --gut: 80px; } }
+@media (max-width: 767px) { :root { --topbar-h: 56px; } }
 
 * { box-sizing: border-box; }
+/* 键盘切换焦点时页面即时跟随，不用平滑滚动追赶 */
+html { scroll-behavior: auto; }
 html, body { margin: 0; overflow-x: clip; }
-
-/* the desk: CSS grid paper (the three.js stage now renders the FOREGROUND
-   furniture — ropes, 3D clips, projected shadows — above the notes) */
 body {
-  /* anchor the .desk-chars residents to the DOCUMENT: without a positioned
-     ancestor their containing block is the viewport-sized initial containing
-     block, which crams all six posters into the first screen as a collage */
   position: relative;
   min-height: 100dvh;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 27px, rgba(51, 50, 46, 0.05) 27px 28px),
-    repeating-linear-gradient(90deg, transparent 0 27px, rgba(51, 50, 46, 0.04) 27px 28px),
-    var(--desk);
+  background: var(--desk);
   color: var(--ink);
-  font-family: var(--hand);
-  font-size: 13.5px;
-  line-height: 1.42;
-  /* keep subpixel AA — antialiased makes thin handwriting fonts wash out */
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  font-feature-settings: "ss01" on;
   overflow-x: clip;
+  -webkit-font-smoothing: subpixel-antialiased;
 }
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+img { max-width: 100%; }
 pre { margin: 0; }
-::selection { background: rgba(61, 85, 204, 0.22); }
+dl, dt, dd, h1, h2, h3, h4, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+::selection { background: rgba(181, 54, 41, 0.2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 
-/* ── the stage canvas: FOREGROUND furniture (rope/nails/clips) ── */
-.stage-canvas {
-  position: fixed; inset: 0; z-index: 30;
-  pointer-events: none;
+/* ── 跳至正文：首个焦点 ── */
+.skip-link {
+  position: fixed; top: 10px; left: 10px; z-index: 130;
+  translate: 0 -300%;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  padding: 10px 16px;
+  font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 22px rgba(30, 28, 20, 0.18);
+  transition: translate 0.15s var(--ease);
 }
+.skip-link:focus { translate: 0 0; }
 
-/* ── masthead: giant ascii brand + headline ── */
-.masthead {
-  position: relative; z-index: 2;
-  display: flex; align-items: center; gap: 22px;
-  padding: 26px 30px 8px;
-  max-width: 1720px; margin: 0 auto;
+/* ── 顶栏：固定实色 + 细线（72/56） ── */
+.topbar {
+  position: fixed; inset: 0 0 auto; z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
-/* masthead mark: a tiny hand-drawn note + clip (replaces the ascii brand) */
-.mast-mark { position: relative; flex: none; width: 64px; height: 58px; }
-.mast-mark .mm-note {
-  position: absolute; inset: 6px 4px 2px 10px;
-  background: var(--paper);
-  border: 1.6px solid rgba(51, 50, 46, 0.75);
-  border-radius: 10px 12px 9px 13px / 12px 9px 13px 10px;
-  rotate: -4deg;
-  box-shadow: 0 4px 10px rgba(30, 28, 20, 0.25);
+.topbar-row {
+  height: var(--topbar-h);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
 }
-.mast-mark .mm-note::after {
-  content: ""; position: absolute; left: 16%; right: 30%; top: 34%;
-  height: 2px; background: rgba(51, 50, 46, 0.45);
-  box-shadow: 0 10px 0 rgba(51, 50, 46, 0.3), 0 20px 0 rgba(51, 50, 46, 0.2);
+.brand {
+  justify-self: start;
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 16.5px; font-weight: 650; letter-spacing: 0.04em;
+  white-space: nowrap;
 }
-.mast-mark .mm-clip {
-  position: absolute; top: -2px; left: 50%; translate: -50% 0;
-  width: 16px; height: 24px;
-  border: 2.5px solid rgba(51, 50, 46, 0.8);
-  border-radius: 8px 8px 4px 4px / 10px 10px 4px 4px;
+.brand-mark { position: relative; flex: none; width: 30px; height: 27px; }
+.brand-mark .bm-note {
+  position: absolute; inset: 3px 1px 1px 5px;
+  background: var(--surface);
+  border: 1.4px solid rgba(51, 50, 46, 0.72);
+  border-radius: 6px 8px 6px 9px / 8px 6px 9px 7px;
+  rotate: -5deg;
+  box-shadow: 0 1px 2px rgba(30, 28, 20, 0.22);
 }
-.mast-mark .mm-clip::after {
-  content: ""; position: absolute; inset: 5px 3px 8px 3px;
-  border: 2px solid rgba(51, 50, 46, 0.55);
-  border-radius: 5px 5px 3px 3px / 8px 8px 3px 3px;
+.brand-mark .bm-note::after {
+  content: ""; position: absolute; left: 18%; right: 34%; top: 32%;
+  height: 1.5px; background: rgba(51, 50, 46, 0.45);
+  box-shadow: 0 4px 0 rgba(51, 50, 46, 0.28), 0 8px 0 rgba(51, 50, 46, 0.18);
 }
-.mast-title { display: grid; gap: 2px; min-width: 0; }
-.mast-title .h1 {
-  font-family: var(--head); font-size: 44px; font-weight: 700;
-  line-height: 0.9; letter-spacing: 0.01em; color: var(--ink);
+.brand-mark .bm-clip {
+  position: absolute; top: -1px; left: 50%; translate: -50% 0;
+  width: 10px; height: 14px;
+  border: 2px solid rgba(51, 50, 46, 0.78);
+  border-radius: 5px 5px 2px 2px / 7px 7px 2px 2px;
 }
-.mast-title .h2 {
-  font-family: var(--hand); font-size: 15px; color: var(--ink-3);
+.topnav {
+  display: flex; align-items: center; gap: 2px;
+  justify-self: center;
 }
-.mast-spacer { flex: 1; }
-.mast-meta {
-  flex: none; text-align: right; display: grid; gap: 2px;
-  font-family: var(--hand); font-size: 13px; color: var(--ink-3);
+.topnav-link {
+  position: relative;
+  padding: 11px 13px;
+  font-size: 14.5px; font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+  transition: color 0.18s var(--ease), background-color 0.18s var(--ease);
 }
-.mast-meta b { color: var(--ink); font-weight: 400; font-size: 16px; }
-/* the "N playing now · G games" summary: tooltip carries the full list */
-.mast-meta .mast-now { cursor: help; }
-/* data-age ink stamp: green when fresh, amber warming, rust stale */
-.mast-meta .fresh { justify-self: end; font-weight: 700; }
-.mast-meta .fresh-ok { color: var(--mint); }
-.mast-meta .fresh-warm { color: #a8741a; }
-.mast-meta .fresh-stale { color: #b5442f; }
-html[data-theme="txt"] .mast-meta .fresh-ok { color: var(--mint); }
-html[data-theme="txt"] .mast-meta .fresh-warm { color: #e0b34f; }
-html[data-theme="txt"] .mast-meta .fresh-stale { color: #ff8a6b; }
-
-/* ── theme toggle: compact two-state chip at the end of the mast-meta
-   column (below the freshness stamp). Paper state = warm paper chip +
-   ink line; pressed CRT state = black chip + phosphor outline/glow.
-   Stable min-width/height so the masthead never jumps when the label
-   swaps 纸面 ⇄ CRT; keyboard T key and aria-pressed preserved. ── */
-.txt-toggle {
+.topnav-link:hover { color: var(--ink); background: var(--surface-2); }
+.topnav-link[aria-current] { color: var(--ink); }
+.topnav-link[aria-current]::after {
+  content: ""; position: absolute; left: 13px; right: 13px; bottom: 5px;
+  height: 2px; border-radius: 1px;
+  background: var(--accent);
+}
+.topbar-actions {
   justify-self: end;
-  margin-top: 4px;
-  min-width: 66px; height: 26px;
-  padding: 2px 10px 3px;
-  text-align: center;
-  font-family: var(--hand); font-size: 12.5px; line-height: 1.2; letter-spacing: 0.05em;
+  display: flex; align-items: center; gap: 10px;
+}
+/* 目录 / 主题触点：44px 触区 */
+.nav-toggle, .theme-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px; font-weight: 600;
   color: var(--ink-2);
-  background: var(--paper);
-  border: 1.3px solid rgba(51, 50, 46, 0.55);
-  border-radius: 7px 10px 8px 11px / 10px 8px 11px 9px;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+  transition: background-color 0.18s var(--ease), color 0.18s var(--ease), translate 0.18s var(--ease);
+}
+.nav-toggle:hover, .theme-chip:hover { background: var(--surface-2); color: var(--ink); }
+.nav-toggle:active, .theme-chip:active { translate: 0 1px; }
+.nav-toggle--m { display: none; }
+.nav-caret {
+  display: inline-block; width: 0; height: 0; margin-left: 7px;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  translate: 0 1px;
+  transition: rotate 0.2s var(--ease);
+}
+.nav-toggle[aria-expanded="true"] .nav-caret { rotate: 180deg; translate: 0 -1px; }
+/* 全部十区的目录：栏下一枚面板，Esc / 点外 / 选中即收 */
+.topdir {
+  position: absolute; top: 100%; left: 50%;
+  translate: -50% 0;
+  width: min(680px, 100%);
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  box-shadow: 0 22px 44px rgba(30, 28, 20, 0.16);
+  animation: dir-in 0.18s var(--ease) backwards;
+}
+@keyframes dir-in { from { opacity: 0; translate: -50% -6px; } }
+.topdir nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.topdir-link {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  font-size: 14px; font-weight: 500; color: var(--ink-2);
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+.topdir-link b { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent); }
+.topdir-link:hover { background: var(--surface-2); color: var(--ink); }
+
+/* ── 按钮：主操作朱砂，轻抬按压 ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  font-size: 15.5px; font-weight: 600; letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: translate 0.18s var(--ease), box-shadow 0.18s var(--ease), background-color 0.18s var(--ease), color 0.18s var(--ease);
 }
-.txt-toggle:hover {
-  background: var(--paper-2);
-  color: var(--ink);
-  border-color: rgba(51, 50, 46, 0.85);
-}
-.txt-toggle:focus-visible {
-  outline: 2px solid var(--mint);
-  outline-offset: 2px;
-}
-.txt-toggle.on {
-  color: var(--mint);
-  background: #000;
-  border-color: rgba(63, 255, 127, 0.55);
-  box-shadow: 0 0 9px rgba(63, 255, 127, 0.18), inset 0 0 6px rgba(63, 255, 127, 0.08);
-}
-.txt-toggle.on:hover {
-  color: var(--txt-hi);
-  border-color: rgba(63, 255, 127, 0.85);
-}
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { translate: 0 -2px; box-shadow: 0 8px 16px rgba(181, 54, 41, 0.26); }
+.btn-primary:active { translate: 0 1px; box-shadow: none; }
 
-/* ── playing-stat stamp: ONE 380ms ink-stamp on the masthead stat when the
-   playing count CHANGES (the dispatching effect already dedups by value —
-   identical polls never fire). Mint ink that settles back into var(--ink)
-   on paper, phosphor in CRT (both via the tokens); a 1.16 scale blip is
-   the only transform. Reduced-motion: JS never adds the class — the new
-   value simply appears. ── */
-.mast-meta .mast-playing {
-  display: inline-block;
-  transform-origin: left center;
-}
-.mast-playing-stamp {
-  animation: playing-stamp 0.38s var(--ease) 1;
-}
-@keyframes playing-stamp {
-  0% { color: var(--mint); transform: scale(1.16); text-shadow: 0 0 6px var(--mint); }
-  55% { color: var(--mint); transform: scale(1.05); text-shadow: 0 0 3px var(--mint); }
-  100% { color: var(--ink); transform: scale(1); text-shadow: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mast-playing-stamp { animation: none !important; }
-}
+.wrap { width: min(100% - 2 * var(--gut), var(--wrap)); margin-inline: auto; }
 
-/* ── desk characters: large pencil portraits melted into the paper as
-   faint watermarks — never picture frames. Per-material treatment (the
-   sources differ; no one-size chain):
-     .dc-paper  white-bg graphite jpgs (gta5/henry/mirage/steve)
-     .dc-canvas wide textured-paper poster (Valkyrie, grey-beige bg)
-     .dc-cut    transparent-bg png (动力小子) — alpha IS the silhouette:
-                tone only, no mask (a mask would eat the spread pose)
-   FILTER ORDER matters: contrast BEFORE brightness. contrast pivots at
-   0.5, so applied last it would drag clamped whites back down to ~0.9
-   and the whole sheet reads as a grey rectangle under multiply; with
-   brightness last, lifted whites clamp at 1.0 → multiply(1 × paper) =
-   paper → true invisible. MASK GEOMETRY: the ellipse must sit INSIDE
-   the frame, not around it — edges land at d≈0.76–0.94 of the radius,
-   inside the fade ramp (the previous 115%/120% ellipses exceeded the
-   box, put every edge at d≈0.43–0.61 = solid, and faded nothing).
-   Weight stays under headings/notes; captions keep own opacity. */
-.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.desk-chars .dc { position: absolute; margin: 0; }
-.desk-chars .dc img {
-  display: block; height: 100%; width: auto;
+/* main 与页尾位于远山/边缘人物/舞台之上（弹层与导航的层序不受影响） */
+main { display: block; position: relative; z-index: 2; }
+
+/* ── hero—triptych：3 / 6 / 3，一屏 100svh 含顶栏 ── */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  /* main 自带堆叠上下文后，multiply 需要不透明纸底，否则骑士 jpg 变白块 */
+  background: var(--desk);
+  display: grid;
+  align-content: center;
+  padding-top: var(--topbar-h);
+  padding-bottom: 36px;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: center;
+}
+.hero-copy { grid-column: span 3; min-width: 0; }
+.hero-h1 {
+  font-size: 52px;
+  line-height: 1.06;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  margin-bottom: 22px;
+}
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+.hs { display: grid; gap: 2px; min-width: 0; }
+.hs dt { font-size: 12.5px; color: var(--ink-3); }
+.hs dd {
+  font-family: var(--mono);
+  font-size: 21px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.hs-u { font-size: 12px; font-weight: 400; color: var(--ink-3); margin-left: 2px; }
+.hs-sync dd { font-family: var(--sans); font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.fresh-ok { color: var(--ok); }
+.fresh-warm { color: var(--warn); }
+.fresh-stale { color: var(--bad); }
+
+/* 中央版画：朱砂盘 + 制图刻线 + henry 骑马 multiply 融纸 + 今日合计刻度 */
+.hero-art {
+  position: relative;
+  grid-column: span 6;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 76px;
+}
+.art-disc {
+  position: absolute; top: -1%; right: 3%;
+  height: 52%; max-height: 340px; aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
   mix-blend-mode: multiply;
+  opacity: 0.9;
 }
-/* white-bg graphite: whites clamp to paper-white, mids lift to faded
-   pencil, crop lines melt (bottom edge d≈0.94 → α≈0.12, corners → 0,
-   faces at d≈0.45 stay ≈0.95) */
-.desk-chars .dc-paper img {
-  opacity: 0.3;
-  filter: grayscale(1) sepia(0.25) contrast(0.82) brightness(1.22);
-  -webkit-mask-image: radial-gradient(66% 62% at 50% 42%, #000 40%, rgba(0, 0, 0, 0.5) 72%, transparent 100%);
-  mask-image: radial-gradient(66% 62% at 50% 42%, #000 40%, rgba(0, 0, 0, 0.5) 72%, transparent 100%);
-}
-/* textured wide poster: harder curve so the fibre texture clamps away
-   (bg 0.79 → 1.0), deep edge fade over the empty left half and the
-   bottom leg crop; ellipse pinned to the figure side (66% 45%) */
-.desk-chars .dc-canvas img {
-  opacity: 0.24;
-  filter: grayscale(1) sepia(0.22) contrast(0.75) brightness(1.4);
-  -webkit-mask-image: radial-gradient(52% 66% at 66% 45%, #000 40%, rgba(0, 0, 0, 0.55) 68%, transparent 96%);
-  mask-image: radial-gradient(52% 66% at 66% 45%, #000 40%, rgba(0, 0, 0, 0.55) 68%, transparent 96%);
-}
-/* transparent png: full silhouette kept — no mask; slightly bolder than
-   the paper class since there is no sheet tone to fade */
-.desk-chars .dc-cut img {
-  opacity: 0.3;
-  filter: grayscale(1) sepia(0.28) contrast(0.85) brightness(1.15);
-}
-.desk-chars .dc figcaption {
-  position: absolute; top: calc(100% + 2px);
-  margin: 0; opacity: 0.6;
-  font-family: var(--head); font-size: 17px; color: var(--ink-2);
-}
-/* pin the name to the poster's INNER (reading-side) edge — the page-side
-   may bleed off-viewport, the caption must never be clipped by it */
-.desk-chars .dc-l figcaption { right: 4px; }
-.desk-chars .dc-r figcaption { left: 4px; }
-/* ── resident wake-up: a currently-played game lifts its marginal ──
-   resident (GAME_RESIDENTS in App.tsx): a graduated ink bump while active
-   (base per kind + 0.025 per EXTRA friend playing the matched game — the
-   figure passes the final value as --dc-a; JS clamps the extra at +0.10,
-   so paper tops out at 0.52, canvas 0.44, cut 0.48), plus ONE 0.6s
-   opacity breath on a lit/unlit CHANGE (dc-wake, added imperatively when
-   the count map's key set changes; identical polls and pure count changes
-   never replay it). Wake keyframes breathe from the SAME variable —
-   boosted residents never snap — and the breath is opacity-only so each
-   kind's tonal filter chain survives. Reduced-motion: JS never adds
-   dc-wake; the graduated static weight remains. CRT ignores --dc-a and
-   pins its own fixed low-phosphor 0.55. */
-.desk-chars .dc img { transition: opacity 0.45s var(--ease); }
-.desk-chars .dc-active img { opacity: var(--dc-a, 0.42); }
-.desk-chars .dc-wake img { animation: dc-wake 0.6s var(--ease) 1; }
-@keyframes dc-wake { 0%, 100% { opacity: var(--dc-a, 0.42); } 35% { opacity: calc(var(--dc-a, 0.42) + 0.16); } }
-/* ≤1100px keeps the whole layer hidden in BOTH themes — !important so the
-   CRT active-resident rule below can never resurface it on phones */
-@media (max-width: 1100px) { .desk-chars { display: none !important; } }
-/* ── CRT: residents stay on the desk as phosphor line-art ──
-   (the game→resident wake link stays readable across themes). The per-kind
-   paper filter chain is replaced wholesale: grayscale → contrast+lift
-   (slams the white / textured backgrounds to pure white) → invert (pencil
-   strokes become light, backgrounds drop to black) → sepia + hue-rotate
-   phosphor green → brightness trim → SCREEN blend over the black page, so
-   any near-black residue stays invisible. The per-kind radial masks still
-   dissolve the crop edges.
-   AMENDED (was "unmatched fully hidden"): every resident now sits as an
-   ultra-faint 0.10 ghost so the CRT desk never looks empty when no game
-   matches (cleared test data made the layer vanish entirely); game-matched
-   residents surface at the 0.26 active weight, captions in the --txt-3
-   tier. Weight stays far below titles either way. ── */
-html[data-theme="txt"] .desk-chars { display: block; }
-html[data-theme="txt"] .desk-chars .dc img {
-  mix-blend-mode: screen;
-  opacity: 0.1;
-  filter: grayscale(1) contrast(1.7) brightness(1.2) invert(1) sepia(1) hue-rotate(76deg) saturate(1.3) brightness(0.8);
-}
-html[data-theme="txt"] .desk-chars .dc figcaption { opacity: 0.25; }
-html[data-theme="txt"] .desk-chars .dc-active img {
-  opacity: 0.26;
-}
-html[data-theme="txt"] .desk-chars .dc-active figcaption { color: var(--txt-3); opacity: 0.75; }
-html[data-theme="txt"] .desk-chars .dc-wake img { animation: none; } /* CRT: static silhouette — the paper-tuned breath would snap */
-
-/* ── ink range: the 60-day play curve as a hand-drawn mountain range
-   fixed behind the whole desk (data as landscape). z0 = behind residents
-   (z1) and cards (z2); hachure/zigzag strokes keep the grid paper visible
-   between lines. CRT: phosphor tokens + screen blend, dimmed. ── */
-.ink-range {
-  position: fixed; inset: 0; z-index: 0;
-  /* SVG is a replaced element: without explicit CSS width/height the box
-     falls back to the width/height ATTRIBUTES (0 until measured) → the
-     draw effect never passes its w<8 guard → an invisible empty layer */
-  width: 100vw; height: 100vh;
+.art-lines {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  stroke: rgba(33, 32, 28, 0.26);
+  fill: none;
+  stroke-width: 1;
   pointer-events: none;
+}
+.art-lines line, .art-lines path { vector-effect: non-scaling-stroke; }
+.art-print {
+  position: relative;
+  width: min(86%, 460px);
+  /* 显式宽高属性会被浏览器当作表现提示：不加 height:auto 会拉成 460×700 */
+  height: auto;
+  max-height: calc(100svh - 238px);
+  object-fit: contain;
+  align-self: center;
+  mix-blend-mode: multiply;
+  filter: grayscale(0.08) sepia(0.12) contrast(1.02);
+  opacity: 0.97;
+}
+.art-scale {
+  position: absolute; left: 2%; right: 2%; bottom: 0;
+  display: grid; gap: 6px;
+}
+.art-cap {
+  font-family: var(--mono);
+  font-size: 11px; letter-spacing: 0.02em;
   color: var(--ink-3);
 }
-.ink-range text {
-  font-family: var(--hand); font-size: 13px; fill: currentColor;
+.art-bars {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 3px;
+  align-items: end;
+  height: 44px;
 }
-html[data-theme="txt"] .ink-range {
-  color: var(--txt-3);
-  mix-blend-mode: screen;
-  opacity: 0.5;
+.art-bars i {
+  display: block;
+  height: var(--h, 0%);
+  min-height: 2px;
+  background: var(--ink);
+  opacity: 0.66;
+  border-radius: 2px 2px 0 0;
+}
+.art-bars i.zero { min-height: 1px; opacity: 0.16; }
+.art-bars i.now { background: var(--accent); opacity: 1; }
+.art-ticks {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--ink-4);
 }
 
-/* ── bands: notes hanging from linen ropes ── */
-.band {
-  position: relative; z-index: 2;
-  max-width: 1720px; margin: 0 auto;
-  padding: 26px 30px 30px;
-  /* scrollytelling reveal: bands fade/riser in as they enter the viewport */
-  opacity: 0; translate: 0 22px;
-  transition: opacity 0.55s var(--ease), translate 0.55s var(--ease);
+/* 右栏：正在玩 + 主操作 */
+.hero-side { grid-column: span 3; min-width: 0; display: grid; gap: 14px; align-content: start; }
+.hero-side-h { font-size: 14px; font-weight: 650; letter-spacing: 0.05em; color: var(--ink-3); }
+.playing-list {
+  display: grid;
+  align-content: start;
+  border-top: 1px solid var(--line);
+  max-height: 292px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
 }
-.band.vis { opacity: 1; translate: 0 0; }
-/* scroll beacon: the band under the viewport centre lights its head */
-.band.live .band-no { color: var(--mint); }
-.band.live .band-head { color: var(--ink); }
-.band-head {
-  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-  font-family: var(--head); font-size: 24px; font-weight: 700;
-  color: var(--ink); margin: 0 4px 4px;
-}
-.band-head .bh-title { flex: 0 0 auto; min-width: 0; }
-.band-head .bh-rule { flex: 1 1 3em; min-width: 2em; height: 1px; background: rgba(51, 50, 46, 0.3); }
-@media (max-width: 700px) {
-  .band-head { font-size: 20px; }
-  .band-head .bh-rule { display: none; }
-  .band-head .bh-title .ch { white-space: normal; }
-}
-.band-head .no { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
-.band-head .count { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
-.band-head .hint { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
-/* per-character handwritten entrance, gated on .vis so it plays at reveal */
-.band.vis .band-head .ch {
-  display: inline-block; white-space: pre;
-  animation: ch-in 0.4s var(--ease) backwards;
-  animation-delay: calc(var(--bd, 0ms) + var(--i, 0) * 26ms);
-}
-@keyframes ch-in { from { opacity: 0; translate: 0 6px; } }
-.band-head .count { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
-.band-head .hint { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
-
-/* notes hang in a loose row under their rope — widths are deliberately
-   uneven; hang offsets + sway make it a collage, not a grid */
-.band-row {
-  display: flex; gap: 26px; align-items: flex-start;
-  padding: 0 4px;
-}
-.note {
-  position: relative;
-  padding: 16px 18px 18px;
+.playing-list li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
   min-width: 0;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 21px, rgba(51, 50, 46, 0.05) 21px 22px),
-    var(--paper);
-  rotate: var(--rot, 0deg);
-  translate: 0 var(--dy, 0px);
-  box-shadow: 0 1px 2px rgba(30, 28, 20, 0.25), 0 14px 26px rgba(30, 28, 20, 0.28);
-  transition: translate 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
-.note:hover {
-  translate: 0 calc(var(--dy, 0px) - 5px);
-  box-shadow: 0 2px 3px rgba(30, 28, 20, 0.25), 0 20px 34px rgba(30, 28, 20, 0.36);
+.pl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.pl-n { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--accent); flex: none; }
+.pl-state { font-size: 13.5px; color: var(--ink-3); border-bottom-style: solid; }
+.pl-state.bad { color: var(--bad); }
+.hero-side .btn { justify-self: start; }
+
+/* hero 入场：一次；m-enter 由文档头脚本挂上，脚本失效即静态可见 */
+html.m-enter .hero [data-e] {
+  animation: enter-up 0.55s var(--ease) backwards;
+  animation-delay: calc(var(--ei, 0) * 90ms + 60ms);
 }
-.note.sway { animation: note-sway 5.5s ease-in-out infinite alternate; }
-@keyframes note-sway {
-  from { rotate: calc(var(--rot, 0deg) - 0.35deg); }
-  to { rotate: calc(var(--rot, 0deg) + 0.35deg); }
+@keyframes enter-up { from { opacity: 0; translate: 0 14px; } }
+
+/* ── 正文区块：main > section > .wrap，一区一题 ── */
+.section {
+  position: relative;
+  display: grid;
+  align-content: start;
+  /* 顶部留出顶栏 + 余量：原生锚点与截图都能看全标题 */
+  padding-top: calc(var(--topbar-h) + 24px);
+  padding-bottom: 32px;
+  scroll-margin-top: 0;
 }
-/* rough-frame: ALWAYS absolutely positioned inside its relative parent —
-   a bare inline svg renders 300x150 in flow (the "floating empty frame" bug) */
-.rough-frame {
-  position: absolute; inset: 0; width: 100%; height: 100%;
+.sec-tall { min-height: calc(100svh - var(--topbar-h)); align-content: center; }
+/* 短数据区（02/03/09）适度抬底：顶对齐不满屏，避免大片空白也不隔屏 */
+.section:not(.sec-tall) { min-height: 68svh; }
+.sec-head {
+  margin-bottom: 26px;
+}
+.sec-title {
+  display: flex; align-items: baseline; gap: 12px;
+  font-size: clamp(24px, 3vw, 30px); font-weight: 650; letter-spacing: -0.01em; line-height: 1.2;
+}
+.sec-no {
+  font-family: var(--mono);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.sec-hint { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.section.live .sec-no { color: var(--accent); }
+.section.live .sec-title { color: var(--ink); }
+/* 04/05 轻微纸面换色（surface-pairs）；10 分隔线 line-carries-colour */
+.sec-surface { background: var(--surface); border-top: 1px solid var(--line); }
+.sec-surface-end { border-bottom: 1px solid var(--line); }
+.lcc-line {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.9s var(--ease);
   pointer-events: none;
 }
-.note .rough-frame { overflow: visible; }
-.cover-note .rough-frame, .dossier .rough-frame { overflow: hidden; }
+.lcc-line[data-on] { transform: scaleY(1); }
+
+/* ── 区内栏：对齐的单/双/三栏 ── */
+.band-row {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  min-width: 0;
+}
+.band-row[data-cols="a"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
+.band-row[data-cols="b"] { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.band-row[data-cols="c"] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.band-row[data-cols="d"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.band-row[data-cols="e"] { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.band-row[data-cols="f"] { grid-template-columns: minmax(0, 1fr); }
+
+/* ── 面板（note）：净面 + 细线，无倾斜无摇晃 ── */
+.note {
+  position: relative;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: translate 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.note:hover { translate: 0 -2px; box-shadow: 0 10px 24px rgba(30, 28, 20, 0.1); }
+.note--frame { border-color: var(--line-2); }
+.app-frame { border-color: var(--line-2); }
+.rough-frame { display: none; }
 .note-title {
   display: flex; align-items: baseline; gap: 10px;
-  font-family: var(--head); font-size: 27px; font-weight: 700;
-  color: var(--ink); margin-bottom: 10px;
+  font-size: 16px; font-weight: 650;
+  margin-bottom: 12px;
 }
-.note-title small { font-family: var(--hand); font-size: 13px; color: var(--ink-3); font-weight: 400; }
-.note-title .count { margin-left: auto; font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
+.note-title small { order: 3; font-size: 12.5px; font-weight: 400; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* count 与标题同行；过长时 flex-wrap 让它自己换行 */
+.note-title .count { order: 2; margin-left: auto; flex: none; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
-/* paper notes stay readable while the CRT toggle is off by default */
-.note pre { overflow: hidden; }
-
-/* ── self-ava: the Steam avatar as a small paper identity stamp ──
-   the source is a bright 184×184 bitmap; uncapped it floods the Self
-   Desk note. Cap it to a 64px passport photo: stable square crop,
-   hand-drawn ink frame (same radius/ink family as .mm-note/.note),
-   ink-wash tone from the .cover-img treatment so the yellow bg sits
-   INTO the paper. Floats left; the hero stats row is a BFC and wraps
-   in the remaining width, so total hours / 2 weeks / library stay
-   clear on every viewport. In txt-mode the global phosphor img filter
-   (0,1,2) outranks this rule (0,1,0) — same cascade as .cover-img. */
+/* ── 个人概览 ── */
 .self-ava {
   float: left;
   width: 64px; height: 64px;
   object-fit: cover;
   margin: 2px 14px 4px 2px;
-  border: 1.6px solid rgba(51, 50, 46, 0.72);
-  border-radius: 10px 12px 9px 13px / 12px 9px 13px 10px;
-  box-shadow: 0 2px 6px rgba(30, 28, 20, 0.22);
-  filter: sepia(0.18) saturate(0.82) contrast(0.97) brightness(1.02);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  filter: sepia(0.14) saturate(0.85) contrast(0.98);
 }
 
-/* ── presence heat grid: 24 cells per row, ink opacity = playtime ── */
-.heat { display: grid; gap: 3px; }
+/* ── 数据小节（stat） ── */
+.stat { display: grid; gap: 2px; position: relative; min-width: 0; }
+.stat .n {
+  font-family: var(--mono);
+  font-size: 21px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.stat .l { font-size: 12.5px; color: var(--ink-3); }
+.stat-row { display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+/* 01 的三格统计：并排三列（此前缺失样式导致竖摞留白） */
+.heat-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 22px;
+  margin: 0 0 12px;
+}
+
+/* ── 04 真实摘要：word-highlight（墨色点入，内容始终可读） ── */
+.sum-line {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+.sum-line .wh {
+  font-style: normal; font-weight: 650;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--ink-3);
+  transition: color 0.6s var(--ease);
+}
+.sum-line.on .wh { color: var(--accent); }
+
+/* ── 热力矩阵 ── */
+.heat { display: grid; gap: 3px; min-width: 0; }
 .heat-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.heat-row.head { opacity: 0.75; }
-.heat-row.ref .hc { border-radius: 1px; }
-.heat-row.ref { opacity: 0.6; }
+.heat-row.head { opacity: 1; }
+.heat-row.ref { opacity: 0.68; }
 .heat-row .hn {
   flex: none; width: 132px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: var(--hand); font-size: 14px; color: var(--ink);
+  display: flex; align-items: center; gap: 6px;
+  overflow: hidden;
+  font-size: 13.5px;
 }
+.hn-btn {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; min-width: 0;
+  min-height: 44px;
+  text-align: left;
+  font: inherit;
+  padding: 4px 8px;
+  margin: -2px -8px;
+  border-radius: var(--r-sm);
+  transition: background-color 0.15s var(--ease);
+}
+.hn-btn:hover { background: var(--surface-2); }
+.hn-btn:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 1px var(--accent); }
+.heat-row .hn .nm-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; }
+.heat-row .hn .hava {
+  flex: none; width: 20px; height: 20px; object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  filter: sepia(0.12) saturate(0.85) contrast(0.98);
+}
+/* 浅色纸面上加深到 4.5:1；暗色主题在各自块内改回亮色 */
+.heat-row .hn .now { flex: none; font-family: var(--mono); font-size: 10px; color: #09633e; }
 .heat-cells {
   flex: 1; min-width: 0;
   display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;
@@ -442,100 +558,34 @@ html[data-theme="txt"] .ink-range {
 }
 .heat-cells.ruler { gap: 2px; }
 .heat-cells .hl {
-  font-family: var(--mono); font-size: 10px; color: var(--ink-2);
-  text-align: left; line-height: 1.4;
+  font-family: var(--mono); font-size: 13px;
+  color: var(--ink-2);
+  text-align: left; line-height: 1.3;
+  white-space: nowrap;
 }
 .heat-cells.mini .hc { height: 11px; }
-.dossier .heat-row .hn { width: 34px; font-family: var(--head); font-size: 15px; }
+.heat-row .ht {
+  flex: none; width: 62px; text-align: right;
+  font-family: var(--mono); font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.heat-row .ht.hhd { font-size: 13px; color: var(--ink-2); }
+.ledger { min-width: 0; }
+.ledger.is-me .heat-row .hn { color: var(--mint); }
 
-/* heat legend under the grid */
+/* 图例：颜色 = 游戏 · 深浅 = 相对时长（当日四分位） */
 .heat-legend {
-  display: flex; align-items: center; gap: 5px;
-  margin-top: 8px;
-  font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 2px 0 10px;
+  font-size: 13px;
+  color: var(--ink-3);
 }
-.heat-legend .hc { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
-.heat-legend .lg-hint { margin-right: 10px; }
-.heat-legend span:not(.hc) { color: var(--ink-2); padding: 0 2px; }
+.heat-legend .lg-cell { width: 18px; height: 10px; border-radius: 2px; background: var(--ink); }
+.heat-legend .lg-cap { font-size: 13px; color: var(--ink-2); }
+.heat-legend .lg-sub { font-size: 11.5px; color: var(--ink-4); margin-left: 8px; }
 
-/* mobile ladder rows: grid, but the template must match what the row
-   actually CONTAINS — rows come in 4 shapes and sequential auto-placement
-   shoves names into the 2ch rank track ("A…" truncation bug):
-     rk nm bar val (ladder) · rk nm val (capped board) · rk bar val (weekday)
-     nm bar val (genres/vault/world/…) · nm val (movers, $/hour)
-   :has() picks the right track list per shape; dossier rows join too.
-   NOTE: .note prefix = specificity over the later base .ladder-row rule */
-@media (max-width: 480px) {
-  .note .ladder-row,
-  .dossier .ladder-row {
-    display: grid;
-    grid-template-columns: 2.5ch minmax(0, 1fr) minmax(4em, 1.4fr) max-content;
-    gap: 2px 8px;
-    align-items: baseline;
-  }
-  .note .ladder-row .rk { width: auto; }
-  /* no rank → name takes track 1 */
-  .note .ladder-row:not(:has(> .rk)),
-  .dossier .ladder-row:not(:has(> .rk)) {
-    grid-template-columns: minmax(0, 1fr) minmax(4em, 1.4fr) max-content;
-  }
-  /* no bar → value hugs the right edge */
-  .note .ladder-row:not(:has(> .cbar)):has(> .rk) {
-    grid-template-columns: 2.5ch minmax(0, 1fr) max-content;
-  }
-  .note .ladder-row:not(:has(> .cbar)):not(:has(> .rk)) {
-    grid-template-columns: minmax(0, 1fr) max-content;
-  }
-  /* no name → weekday rhythm (rk bar val) */
-  .note .ladder-row:not(:has(> .nm)):has(> .rk) {
-    grid-template-columns: 3ch minmax(4em, 1fr) max-content;
-  }
-  .note .ladder-row .nm { font-size: 13.5px; }
-  .note .ladder-row .hrs { font-size: 11px; text-align: right; }
-  /* the self-highlight bar must not bleed past the slim note padding */
-  .note .ladder-row.me { margin: 0 -6px; padding: 3px 6px; }
-}
-
-/* css progress bar (replaces char ink bars) */
-.cbar {
-  flex: 1; min-width: 0; height: 10px;
-  background: rgba(51, 50, 46, 0.14);
-  border-radius: 5px; overflow: hidden;
-}
-.cbar i {
-  display: block; height: 100%;
-  background: var(--ink);
-  border-radius: 5px;
-  transition: width 0.4s var(--ease);
-}
-
-/* svg sparkline (replaces char sparkline) */
-.spark { width: 100%; height: 52px; display: block; color: var(--ink); overflow: visible; }
-
-/* idle friends fold-out */
-.idle-toggle {
-  font-family: var(--hand); font-size: 14px; color: var(--ink-3);
-  background: transparent; border: none; border-bottom: 1px dashed rgba(51,50,46,0.4);
-  cursor: pointer; padding: 2px 0; margin-top: 4px;
-}
-.idle-toggle:hover { color: var(--ink); }
-
-/* hero strip at the top of the presence heat note */
-.heat-stats {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-  gap: 10px 18px; margin: 0 0 12px;
-}
-@media (max-width: 480px) {
-  /* three-up on phones; labels wrap instead of clipping ("Σ playtime · to…") */
-  .heat-stats { grid-template-columns: repeat(3, 1fr); gap: 8px 10px; }
-  .heat-stats .hero .l {
-    max-width: none; overflow: visible; text-overflow: clip; white-space: normal;
-    font-size: 12px; line-height: 1.3;
-  }
-}
-
-/* ── day filmstrip: one stamp per retained day — no arrows, no dropdown;
-   scrolls horizontally when the retention window outgrows the note ── */
+/* 日期条：roving tabindex + 条内定位 */
 .daystrip {
   display: flex; gap: 6px;
   overflow-x: auto;
@@ -546,132 +596,472 @@ html[data-theme="txt"] .ink-range {
 .daystrip::-webkit-scrollbar { display: none; }
 .daychip {
   flex: none;
-  font-family: var(--hand); font-size: 14.5px; color: var(--ink-2);
+  min-height: 44px;
+  display: inline-flex; align-items: center;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--ink);
   background: transparent;
-  border: 1.3px solid rgba(51, 50, 46, 0.55);
-  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
-  padding: 2px 12px 3px;
-  cursor: pointer;
+  border: 1px solid rgba(33, 32, 28, 0.42);
+  border-radius: var(--r-sm);
   white-space: nowrap;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
 }
-.daychip:hover { background: rgba(51, 50, 46, 0.08); color: var(--ink); }
-.daychip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.daychip.nodata { opacity: 0.5; border-style: dashed; }
+.daychip:hover { background: var(--surface-2); color: var(--ink); }
+.daychip:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 1px var(--accent); }
+.daychip.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+/* 无数据日不再降透明度：深墨次色 + 虚线边，保持 4.5:1 */
+.daychip.nodata { color: var(--ink-2); border-style: dashed; }
 
-/* ═══════════════════════════════════════════════════════════════════
-   蜡笔盒 · CRAYON BOX — color belongs to GAMES, not to the page.
-   Each game name hashes to a stable hue (sketchy.ts crayon()) and rides
-   the --gc / --gc-line custom properties set inline at each consumer:
-   heat cells (which game filled that hour), game chips, the telegraph.
-   The page itself stays a plain ink sketch; the only wash is neutral
-   wet-paper sepia, identical on every note.
-   ═══════════════════════════════════════════════════════════════════ */
-:root {
-  --wash-w: rgba(122, 110, 86, 0.13);
-  --wash-w2: rgba(122, 110, 86, 0.07);
-}
+/* 键盘焦点落到视口外时，浏览器滚动定位避开顶栏 */
+main a, main button { scroll-margin-top: calc(var(--topbar-h) + 12px); }
 
-/* the wash: neutral wet-paper blot bleeding off the top-right corner,
-   layered radial blots under the ink frame (multiply = soak into the
-   paper). Notes and the friendship dossier share the treatment; the
-   dossier variant tucks its bleed inside the modal box — overflow:auto
-   would grow scrollbars. */
-.note::before,
-.dossier::before {
-  content: "";
-  position: absolute; top: -26px; right: -30px;
-  width: 235px; height: 165px;
-  background:
-    radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
-    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%),
-    radial-gradient(36% 42% at 84% 76%, var(--wash-w) 0%, transparent 82%);
-  transform: rotate(-3deg);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-.dossier::before { top: -14px; right: 10px; width: 200px; height: 140px; }
-
-/* edge sedimentation: a shared turbulence-displacement filter roughens
-   the wash silhouettes — the blot granulates instead of a clean gradient */
-.note::before,
-.dossier::before { filter: url(#wc-grain); }
-@media (max-width: 700px) {
-  /* small screens skip the displacement: cheaper raster, washes dimmer */
-  .note::before,
-  .dossier::before { filter: none; }
-}
-@media (max-width: 480px) {
-  .note::before { top: -16px; right: -18px; width: 150px; height: 110px; }
-}
-
-/* ── day ledger rows: Σ column + per-person game chips — the
-   "what + how long" answer lives on the page, not in a tooltip ── */
-.heat-row .hn { display: flex; align-items: center; gap: 6px; }
-.heat-row .hn .nm-t {
-  flex: 1 1 auto; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-style: normal;
-}
-.heat-row .hn .hava {
-  flex: none; width: 20px; height: 20px; object-fit: cover;
-  border: 1.2px solid rgba(51, 50, 46, 0.62);
-  border-radius: 6px 8px 7px 9px / 8px 7px 9px 6px;
-  background: rgba(51, 50, 46, 0.06);
-  filter: sepia(0.15) saturate(0.85) contrast(0.98);
-}
-.heat-row .hn .now { flex: none; font-family: var(--mono); font-size: 10px; color: var(--mint); }
-.heat-row .ht {
-  flex: none; width: 62px; text-align: right;
-  font-family: var(--mono); font-size: 12px; color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.heat-row .ht.hhd { font-family: var(--hand); font-size: 12.5px; color: var(--ink-3); }
-.ledger { min-width: 0; }
+/* 当日全场 + 行内游戏 chips：文字用墨色，游戏色留在圆点上 */
+.day-tally { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 2px 0 12px; }
+.day-tally .dt-hd { font-size: 13px; color: var(--ink-2); margin-right: 4px; }
 .day-games {
-  display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: 4px 6px;
-  /* align the chips with the heat cells: name track 132px + row gap 10px */
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px;
   padding-left: 142px;
   min-width: 0;
 }
 .day-games .dg, .day-tally .dg {
-  font-family: var(--hand); font-size: 12.5px; color: var(--gc, var(--ink));
-  border: 1.1px dashed var(--gc-line, rgba(51, 50, 46, 0.45));
-  border-radius: 7px 10px 8px 11px / 10px 8px 11px 7px;
-  padding: 0 7px 1px;
+  font-size: 13px;
+  color: var(--ink);
+  border: 1px solid var(--gc-line, var(--line));
+  border-radius: var(--r-sm);
+  padding: 1px 8px;
   max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   cursor: default;
 }
+.day-games .dg::before, .day-tally .dg::before {
+  content: ""; display: inline-block;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gc, var(--ink-4));
+  margin-right: 6px; translate: 0 -1px;
+}
+.day-games .dg.more::before, .day-tally .dg.more::before { background: var(--ink-4); }
 .day-games .dg b, .day-tally .dg b {
   font-family: var(--mono); font-size: 10.5px; font-weight: 400;
-  color: var(--ink-2); margin-left: 6px;
+  color: var(--ink-3); margin-left: 6px;
+  font-variant-numeric: tabular-nums;
 }
-.day-games .dg.more, .day-tally .dg.more { border-style: solid; color: var(--ink-3); }
+.day-games .dg.more, .day-tally .dg.more { color: var(--ink-3); }
 
-/* the day-at-a-glance tally strip above the matrix */
-.day-tally {
-  display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: 4px 6px;
-  margin: 2px 0 12px;
+/* 折叠空闲好友 */
+.idle-toggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--ink-3);
+  border-bottom: 1px dashed var(--line-2);
+  transition: color 0.15s var(--ease);
 }
-.day-tally .dt-hd { font-family: var(--hand); font-size: 13px; color: var(--ink-3); margin-right: 4px; }
+.idle-toggle:hover { color: var(--ink); }
 
-@media (max-width: 480px) {
-  /* chips track the narrowed mobile name column (.note .heat-row .hn 88px) */
-  .day-games { padding-left: 98px; }
-  .day-games .dg { max-width: 150px; }
-  .heat-row .ht { width: 46px; font-size: 11px; }
+/* ── 排行 / 榜行 ── */
+.ladder-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; min-width: 0; }
+.ladder-row .rk { font-family: var(--mono); font-size: 11px; color: var(--ink-3); width: 22px; flex: none; font-variant-numeric: tabular-nums; }
+.ladder-row .rk.top { color: var(--rank-top); font-weight: 700; }
+.ladder-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.ladder-row .nm.dim { color: var(--ink-3); font-style: italic; }
+.ladder-row .nm a:hover { text-decoration: underline; text-decoration-color: var(--line-2); }
+.ladder-row .hrs { font-family: var(--mono); font-size: 12.5px; color: var(--ink); flex: none; font-variant-numeric: tabular-nums; }
+.ladder-row .hrs.weak { color: var(--ink-3); }
+.ladder-row.me { background: var(--accent-soft); margin: 0 -8px; padding: 4px 8px; border-radius: var(--r-sm); }
+.ladder-row.me .nm { font-weight: 650; }
+/* 02/03 行内真实头像（avatarfull 184×184） */
+.ladder-row .nm.has-ava { display: flex; align-items: center; gap: 9px; }
+.ladder-row .nm.has-ava .nm-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ladder-row .hava { flex: none; width: 28px; height: 28px; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+/* 05 最贵游戏：长名可折行，价格保持右缘，条形图独占一行 */
+.ladder-row.wrap-row { flex-wrap: wrap; row-gap: 3px; padding: 6px 0; }
+.ladder-row.wrap-row .nm { flex: 1 1 100%; white-space: normal; overflow-wrap: anywhere; }
+.ladder-row.wrap-row .hrs { margin-left: auto; }
+.cbar { flex: 1; min-width: 0; height: 8px; background: rgba(33, 32, 28, 0.1); border-radius: 4px; overflow: hidden; }
+.cbar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; transition: width 0.4s var(--ease); }
+
+/* ── 动态行 ── */
+.wire-row {
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14px;
+  min-width: 0;
+}
+.wire-row .tm { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; font-variant-numeric: tabular-nums; }
+.wire-row .who { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wire-row .who.me { color: var(--indigo); font-weight: 600; }
+.wire-row .gm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gc, var(--ink-2)); font-family: var(--mono); font-size: 12.5px; }
+.wire-row.news-row { align-items: flex-start; }
+.wire-row.news-row .nb { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.wire-row.news-row .who { max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wire-row.news-row .gm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; line-height: 1.4; }
+
+/* svg 曲线 */
+.spark { width: 100%; height: 56px; display: block; color: var(--ink); overflow: visible; }
+
+/* 07 共玩时刻：日期+小时在首行、时长在右；对象与游戏第二行 */
+.coplay-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.coplay-row .cr-when { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.coplay-row .cr-hrs { grid-column: 2; grid-row: 1; font-family: var(--mono); font-size: 12px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.coplay-row .cr-line { grid-column: 1 / -1; min-width: 0; font-size: 13.5px; line-height: 1.5; }
+.coplay-row .cr-who { font-weight: 600; overflow-wrap: anywhere; }
+.coplay-row .cr-game { color: var(--gc, var(--ink-2)); font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+
+/* ── 游戏架：封面墙（无倾斜、无散点） ── */
+.shelf-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  grid-auto-flow: dense;
+  align-items: start;
+}
+.cover-note {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 7px 7px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: translate 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.cover-l { grid-column: span 4; }
+.cover-m { grid-column: span 3; }
+.cover-s { grid-column: span 2; }
+.cover-note:hover { translate: 0 -2px; box-shadow: 0 10px 22px rgba(30, 28, 20, 0.12); }
+.cover-note .cover-img {
+  width: 100%; aspect-ratio: 460 / 215; object-fit: cover; display: block;
+  border-radius: var(--r-sm);
+  filter: sepia(0.16) saturate(0.86) contrast(0.97);
+  transition: filter 0.25s ease;
+  background: var(--surface-2);
+}
+.cover-note:hover .cover-img { filter: none; }
+.cover-note.no-img::before {
+  content: "封面暂缺";
+  display: grid; place-items: center;
+  aspect-ratio: 460 / 215;
+  font-size: 13.5px;
+  color: var(--ink-3);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-sm);
+}
+.cover-note .cover-meta { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+.cover-note .cover-meta .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.cover-note .cover-meta .hrs { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; font-variant-numeric: tabular-nums; }
+/* 小卡两行：游戏名可折两行，时长独占一行（长名不再与时长挤压） */
+.cover-s .cover-meta { display: grid; gap: 2px; }
+.cover-s .cover-meta .nm {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  white-space: normal; overflow: hidden;
+}
+/* 「在玩」印：朱砂 */
+.cover-note .cover-live {
+  position: absolute; top: 6px; right: 6px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--accent);
+  pointer-events: none;
+}
+.cover-note .cover-live i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.cover-note.live-cover { border-color: var(--line-2); }
+.cover-note.live-wake .cover-live { animation: live-stamp 0.5s var(--ease) 1; }
+@keyframes live-stamp {
+  0% { opacity: 0; scale: 1.6; }
+  55% { opacity: 1; scale: 0.94; }
+  100% { opacity: 1; scale: 1; }
 }
 
-/* ── TEXT MODE — phosphor CRT terminal. One class flips the whole
-   sketch page to green-on-black; ropes/notes stay sketchy. ── */
+/* ── 场景漫游 ── */
+.portal-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.roam-toggle {
+  min-height: 40px;
+  display: inline-flex; align-items: center;
+  padding: 0 14px;
+  font-size: 13.5px; font-weight: 500;
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+.roam-toggle:hover { background: var(--surface-2); color: var(--ink); }
+.roam-toggle.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.roam-hint { font-size: 12.5px; color: var(--ink-3); }
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.portal-card {
+  display: grid; gap: 2px; justify-items: start; text-align: left;
+  min-width: 0;
+  padding: 10px 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: background-color 0.18s var(--ease), translate 0.18s var(--ease);
+}
+.portal-card:hover { background: var(--surface-2); translate: 0 -2px; }
+.portal-card .pc-thumb {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  filter: sepia(0.16) saturate(0.9) contrast(0.98);
+  margin-bottom: 4px;
+  transition: filter 0.25s ease;
+}
+.portal-card:hover .pc-thumb { filter: none; }
+/* 文字海报：黑帧/缺失缩略图的清晰回退，呼应版画的朱砂盘 */
+.portal-card .pc-poster {
+  width: 100%; aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  margin-bottom: 4px;
+  text-align: center;
+}
+.portal-card .pc-poster::before {
+  content: ""; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent); opacity: 0.9;
+}
+.portal-card .pc-poster b { font-size: 14.5px; font-weight: 650; color: var(--ink); letter-spacing: 0.02em; }
+.portal-card .pc-poster i { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+.portal-card.no-thumb .pc-thumb { display: none; }
+.portal-card.no-thumb::before {
+  content: attr(data-title);
+  width: 100%; aspect-ratio: 16 / 9; display: grid; place-content: center;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  margin-bottom: 4px;
+  font-size: 14.5px; font-weight: 650; color: var(--ink);
+}
+.portal-card .pc-name { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.portal-card .pc-meta { font-size: 12px; color: var(--ink-3); }
+.portal-card .pc-mb { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* 光场全屏查看器（暗台，HUD 奶油） */
+.splat-overlay {
+  position: fixed; inset: 0; z-index: 70;
+  background: rgba(8, 7, 5, 0.9);
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px; padding: 14px;
+  animation: mask-in 0.25s var(--ease) backwards;
+}
+.splat-hud { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.splat-hud .sh-title { font-size: 20px; font-weight: 650; color: rgba(255, 253, 245, 0.95); }
+.splat-hud .sh-meta { font-size: 13px; color: rgba(255, 253, 245, 0.55); }
+.splat-hud .sh-status { font-size: 12.5px; color: rgba(120, 255, 160, 0.9); }
+.splat-hud .sh-roam {
+  font-family: var(--mono); font-size: 11px;
+  color: rgba(255, 253, 245, 0.75);
+  border: 1px dashed rgba(255, 253, 245, 0.35);
+  border-radius: 4px;
+  padding: 1px 7px;
+}
+.splat-hud .x {
+  margin-left: auto;
+  min-width: 44px; min-height: 44px;
+  font-size: 20px; line-height: 1;
+  color: rgba(255, 253, 245, 0.92);
+  border: 1px solid rgba(255, 253, 245, 0.5);
+  border-radius: var(--r-sm);
+  transition: background-color 0.15s var(--ease);
+}
+.splat-hud .x:hover { background: rgba(255, 253, 245, 0.12); }
+.splat-host {
+  position: relative; min-height: 0;
+  border: 1px solid rgba(255, 253, 245, 0.3);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: #000;
+}
+.splat-host canvas { position: absolute; inset: 0; }
+.splat-host > div { position: absolute; inset: 0; }
+
+/* ── 墨滴提示层 ── */
+.ink-tip {
+  position: fixed; z-index: 95; pointer-events: none;
+  max-width: 300px; padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  box-shadow: 0 12px 26px rgba(30, 28, 20, 0.24);
+  font-size: 13px; line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.ink-tip .hd { font-weight: 650; font-size: 13.5px; }
+
+/* ── 好友档案弹层 ── */
+.mask {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(33, 32, 28, 0.45);
+  display: grid; place-items: center;
+  animation: mask-in 0.22s var(--ease) backwards;
+}
+@keyframes mask-in { from { opacity: 0; } }
+.dossier {
+  position: relative;
+  width: min(560px, 92vw); max-height: 82dvh; overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  box-shadow: 0 28px 56px rgba(30, 28, 20, 0.3);
+  padding: 18px 20px 20px;
+  animation: dossier-in 0.26s var(--ease) backwards;
+}
+@keyframes dossier-in { from { opacity: 0; transform: translateY(12px); } }
+.dossier-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.dossier-ava { width: 46px; height: 46px; border-radius: var(--r-sm); object-fit: cover; border: 1px solid var(--line); }
+.dossier .nm { font-size: 20px; font-weight: 650; line-height: 1.2; }
+.dossier .nm a:hover { text-decoration: underline; text-decoration-color: var(--line-2); }
+.dossier .st { font-size: 13px; color: var(--ink-3); }
+.dossier .st .on { color: var(--mint); font-weight: 600; }
+.dossier .x {
+  position: absolute; top: 10px; right: 10px;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  font-size: 20px; line-height: 1;
+  color: var(--ink-3);
+  border-radius: var(--r-sm);
+}
+.dossier .x:hover { color: var(--ink); background: var(--surface-2); }
+.dossier-body { display: grid; gap: 6px; }
+.dossier-sec { font-size: 13px; font-weight: 650; letter-spacing: 0.02em; color: var(--ink-3); margin-top: 10px; }
+.dossier .heat-row .hn { width: 40px; font-size: 13px; }
+
+/* ── 页尾：字标呼应 + 十区导航 ── */
+.footer { border-top: 1px solid var(--line); background: var(--surface); }
+.footer { position: relative; z-index: 2; }
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding-block: 44px 28px;
+}
+.footer-lede { margin-top: 10px; font-size: 14px; color: var(--ink-3); }
+.footer-col h3 { font-size: 12.5px; font-weight: 650; letter-spacing: 0.1em; color: var(--ink-4); margin-bottom: 10px; }
+.footer-col ul { display: grid; gap: 6px; }
+.footer-col a { font-size: 14px; color: var(--ink-3); transition: color 0.15s var(--ease); }
+.footer-col a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); }
+.footer-col a b { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent); margin-right: 6px; }
+.footer-legal {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-block: 14px 26px;
+  font-size: 12.5px;
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+.footer-legal .rule { flex: 1; height: 1px; background: var(--line); }
+
+/* ── 非纸面主题的台面图层（stage / 远山 / 边缘人物 / 墨屑） ── */
+/* 舞台在内容后方（z1 < 区块 z2）：绳索夹子永不盖字 */
+.stage-canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.ink-confetti { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.ink-range {
+  position: fixed; inset: 0; z-index: 0;
+  width: 100vw; height: 100vh;
+  pointer-events: none;
+  color: var(--ink-3);
+  /* 桌面也压到极低：远山是质地，不是前景 */
+  opacity: 0.16;
+}
+.ink-range text { font-family: var(--hand); font-size: 13px; fill: currentColor; }
+.desk-chars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.desk-chars .dc { position: absolute; margin: 0; }
+.desk-chars .dc img { display: block; height: 100%; width: auto; mix-blend-mode: multiply; transition: opacity 0.45s var(--ease); }
+.desk-chars .dc-paper img {
+  opacity: 0.3;
+  filter: grayscale(1) sepia(0.25) contrast(0.82) brightness(1.22);
+  -webkit-mask-image: radial-gradient(66% 62% at 50% 42%, #000 40%, rgba(0, 0, 0, 0.5) 72%, transparent 100%);
+  mask-image: radial-gradient(66% 62% at 50% 42%, #000 40%, rgba(0, 0, 0, 0.5) 72%, transparent 100%);
+}
+.desk-chars .dc-canvas img {
+  opacity: 0.24;
+  filter: grayscale(1) sepia(0.22) contrast(0.75) brightness(1.4);
+  -webkit-mask-image: radial-gradient(52% 66% at 66% 45%, #000 40%, rgba(0, 0, 0, 0.55) 68%, transparent 96%);
+  mask-image: radial-gradient(52% 66% at 66% 45%, #000 40%, rgba(0, 0, 0, 0.55) 68%, transparent 96%);
+}
+.desk-chars .dc-cut img { opacity: 0.3; filter: grayscale(1) sepia(0.28) contrast(0.85) brightness(1.15); }
+.desk-chars .dc figcaption {
+  position: absolute; top: calc(100% + 2px);
+  font-family: var(--head); font-size: 17px;
+  opacity: 0.6; color: var(--ink-2);
+}
+.desk-chars .dc-l figcaption { right: 4px; }
+.desk-chars .dc-r figcaption { left: 4px; }
+.desk-chars .dc-active img { opacity: var(--dc-a, 0.42); }
+.desk-chars .dc-wake img { animation: dc-wake 0.6s var(--ease) 1; }
+@keyframes dc-wake { 0%, 100% { opacity: var(--dc-a, 0.42); } 35% { opacity: calc(var(--dc-a, 0.42) + 0.16); } }
+@media (max-width: 1100px) { .desk-chars { display: none !important; } }
+
+/* ── 非纸面主题：面板倾斜（摇晃只在桌面播放，见下方媒体查询） ── */
+html[data-theme="txt"] .note,
+html[data-theme="forest"] .note,
+html[data-theme="night"] .note,
+html[data-theme="pixel"] .note {
+  rotate: var(--rot, 0deg);
+  translate: 0 var(--dy, 0px);
+}
+@keyframes note-sway {
+  from { rotate: calc(var(--rot, 0deg) - 0.35deg); }
+  to { rotate: calc(var(--rot, 0deg) + 0.35deg); }
+}
+html[data-theme="txt"] .note:hover,
+html[data-theme="forest"] .note:hover,
+html[data-theme="night"] .note:hover,
+html[data-theme="pixel"] .note:hover { translate: 0 calc(var(--dy, 0px) - 5px); }
+/* 手机收起主题倾斜/摇晃（过度动效），桌面窄屏亦静 */
+@media (max-width: 900px) {
+  html[data-theme="txt"] .note,
+  html[data-theme="forest"] .note,
+  html[data-theme="night"] .note,
+  html[data-theme="pixel"] .note { rotate: none; translate: none; }
+  html[data-theme="txt"] .note:hover,
+  html[data-theme="forest"] .note:hover,
+  html[data-theme="night"] .note:hover,
+  html[data-theme="pixel"] .note:hover { translate: 0 -2px; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  html[data-theme="txt"] .note.sway,
+  html[data-theme="forest"] .note.sway,
+  html[data-theme="night"] .note.sway,
+  html[data-theme="pixel"] .note.sway { animation: note-sway 5.5s ease-in-out infinite alternate; }
+}
+/* 手绘框仅非纸面主题可见 */
+html[data-theme="txt"] .rough-frame,
+html[data-theme="forest"] .rough-frame,
+html[data-theme="night"] .rough-frame { display: block; }
+/* 非纸面 hero 铺对应主题的不透明底色，远山/人物不透出文字区 */
+html[data-theme="txt"] .hero,
+html[data-theme="forest"] .hero,
+html[data-theme="night"] .hero,
+html[data-theme="pixel"] .hero { background: var(--desk); }
+
+/* ═══════════════════════════════════════════════════════════
+   磷光 CRT（txt）— 整页反转到绿色终端；管子开合动画保留
+   ═══════════════════════════════════════════════════════════ */
 html[data-theme="txt"] {
-  /* flip the TOKENS — every var(--ink*) consumer goes phosphor at once.
-     Hierarchy by BRIGHTNESS: hi = titles, ink = data, 3 = annotations.
-     (raised one step vs the first pass: scanlines eat ~30% luminance,
-      so the dimmest tiers need more headroom to stay legible on #000) */
   --mint: #3fff7f;
+  --accent: #3fff7f;
+  --accent-ink: #000;
+  --accent-soft: rgba(63, 255, 127, 0.14);
   --txt-hi: #f2fff6;
   --txt-2: #9dffc0;
   --txt-3: #70e99e;
@@ -679,93 +1069,139 @@ html[data-theme="txt"] {
   --ink-2: #66ea94;
   --ink-3: #57d989;
   --ink-4: #47c077;
-  --paper: #000;
-  --ink-line: rgba(63, 255, 127, 0.5);
+  --line: rgba(63, 255, 127, 0.3);
+  --line-2: rgba(63, 255, 127, 0.5);
+  --surface: #000;
+  --surface-2: #04140a;
+  --desk: #000;
+  --ok: #3fff7f;
+  --warn: #e0b34f;
+  --bad: #ff8a6b;
+  --rank-top: #eec871;
 }
-html[data-theme="txt"] body { background: #000; }
-
-/* dim bitmaps (avatars, covers) so photos sink into the phosphor theme.
-   NOTE: the .cover-note .cover-img arm must outrank the light-mode ink-wash
-   filter (0,2,0) — the old bare `img` selector silently lost that fight and
-   shelf covers stayed full-colour on black */
+html[data-theme="txt"] body { background: #000; text-shadow: 0 0 6px rgba(63, 255, 127, 0.22); }
+html[data-theme="txt"] ::selection { background: rgba(63, 255, 127, 0.28); }
+html[data-theme="txt"] :focus-visible { outline-color: var(--mint); }
+/* 手绘框反相成磷光线 */
+html[data-theme="txt"] .rough-frame { filter: invert(1) sepia(1) hue-rotate(66deg) saturate(1.6); opacity: 0.4; }
+/* 顶栏 / 目录 */
+html[data-theme="txt"] .topbar { background: #000; border-bottom-color: rgba(63, 255, 127, 0.35); }
+html[data-theme="txt"] .brand-mark .bm-note { background: #000; border-color: rgba(63, 255, 127, 0.6); }
+html[data-theme="txt"] .brand-mark .bm-note::after { background: rgba(63, 255, 127, 0.5); box-shadow: 0 4px 0 rgba(63, 255, 127, 0.3), 0 8px 0 rgba(63, 255, 127, 0.18); }
+html[data-theme="txt"] .brand-mark .bm-clip { border-color: rgba(63, 255, 127, 0.7); }
+html[data-theme="txt"] .topdir { background: #000; border-color: rgba(63, 255, 127, 0.4); box-shadow: 0 0 18px rgba(63, 255, 127, 0.12); }
+html[data-theme="txt"] .skip-link { background: #000; border-color: rgba(63, 255, 127, 0.5); color: var(--txt-2); }
+/* 面板与数据 */
+html[data-theme="txt"] .note { background: #000; box-shadow: 0 0 18px rgba(63, 255, 127, 0.1); }
+html[data-theme="txt"] .sec-title, html[data-theme="txt"] .note-title,
+html[data-theme="txt"] .stat .n, html[data-theme="txt"] .hs dd { color: var(--txt-hi); text-shadow: 0 0 7px rgba(63, 255, 127, 0.3); }
+html[data-theme="txt"] .sec-hint, html[data-theme="txt"] .note-title small,
+html[data-theme="txt"] .note-title .count, html[data-theme="txt"] .stat .l,
+html[data-theme="txt"] .hs dt, html[data-theme="txt"] .hs-u { color: var(--txt-3); text-shadow: none; }
+html[data-theme="txt"] .heat-cells .hc { background: var(--txt-2); }
+html[data-theme="txt"] .cbar { background: rgba(63, 255, 127, 0.14); }
+html[data-theme="txt"] .cbar i { background: var(--txt-2); }
+html[data-theme="txt"] .ladder-row .nm { color: var(--txt-2); }
+html[data-theme="txt"] .ladder-row .rk, html[data-theme="txt"] .ladder-row .hrs { color: var(--txt-2); }
+html[data-theme="txt"] .ladder-row.me { background: rgba(63, 255, 127, 0.12); }
+html[data-theme="txt"] .ladder-row.me .nm { color: var(--mint); }
+html[data-theme="txt"] .wire-row .who { color: var(--txt-2); }
+html[data-theme="txt"] .wire-row .who.me { color: var(--mint); }
+html[data-theme="txt"] .wire-row .tm { color: var(--txt-3); }
+html[data-theme="txt"] .wire-row .gm { color: var(--mint); }
+html[data-theme="txt"] .wire-row { border-bottom-color: rgba(63, 255, 127, 0.18); }
+html[data-theme="txt"] .heat-legend { color: var(--txt-3); }
+html[data-theme="txt"] .heat-legend .lg-cap { color: var(--txt-2); }
+html[data-theme="txt"] .heat-legend .lg-cell { background: var(--txt-2); }
+html[data-theme="txt"] .heat-legend .lg-sub, html[data-theme="txt"] .art-cap { color: var(--txt-3); }
+html[data-theme="txt"] .daychip, html[data-theme="txt"] .roam-toggle { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.5); }
+html[data-theme="txt"] .daychip:hover, html[data-theme="txt"] .roam-toggle:hover { background: rgba(63, 255, 127, 0.12); color: var(--txt-hi); }
+html[data-theme="txt"] .daychip.on, html[data-theme="txt"] .roam-toggle.on { background: var(--mint); color: #000; border-color: var(--mint); }
+html[data-theme="txt"] .day-games .dg, html[data-theme="txt"] .day-tally .dg { border-color: rgba(63, 255, 127, 0.4); color: var(--txt-2); }
+html[data-theme="txt"] .day-games .dg b, html[data-theme="txt"] .day-tally .dg b { color: var(--txt-3); }
+html[data-theme="txt"] .idle-toggle { color: var(--txt-3); border-bottom-color: rgba(63, 255, 127, 0.4); }
+html[data-theme="txt"] .heat-row .hn .now { color: var(--mint); }
+html[data-theme="txt"] .heat-row .ht { color: var(--txt-3); }
+html[data-theme="txt"] .sum-line .wh { color: var(--txt-3); }
+html[data-theme="txt"] .sum-line.on .wh { color: var(--mint); }
+html[data-theme="txt"] .lcc-line { background: var(--mint); }
+html[data-theme="txt"] .sec-surface { background: #000; border-color: rgba(63, 255, 127, 0.25); }
+html[data-theme="txt"] .btn-primary { background: #000; color: var(--mint); border-color: rgba(63, 255, 127, 0.6); box-shadow: 0 0 10px rgba(63, 255, 127, 0.12); }
+html[data-theme="txt"] .btn-primary:hover { background: var(--mint); color: #000; box-shadow: none; }
+html[data-theme="txt"] .nav-toggle, html[data-theme="txt"] .theme-chip { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.5); background: #000; }
+html[data-theme="txt"] .nav-toggle:hover, html[data-theme="txt"] .theme-chip:hover { color: var(--txt-hi); background: rgba(63, 255, 127, 0.12); }
+/* 封面墙 / 漫游 */
 html[data-theme="txt"] img,
 html[data-theme="txt"] .cover-note .cover-img {
   filter: grayscale(1) brightness(0.78) contrast(1.12) sepia(1) hue-rotate(76deg) saturate(1.3);
 }
-/* hover: keep the monochrome but let it glow up instead of revealing colour */
-html[data-theme="txt"] .cover-note:hover .cover-img {
-  filter: grayscale(1) brightness(0.95) contrast(1.08) sepia(1) hue-rotate(76deg) saturate(1.4);
-}
-html[data-theme="txt"] .mast-title .h1 { color: var(--txt-hi); }
-html[data-theme="txt"] .mast-title .h2 { color: var(--txt-3); }
-html[data-theme="txt"] .mast-meta { color: var(--txt-3); }
-html[data-theme="txt"] .mast-meta b { color: var(--txt-hi); }
-html[data-theme="txt"] .band-head { color: var(--txt-hi); }
-html[data-theme="txt"] .band-head .count,
-html[data-theme="txt"] .band-head .hint { color: var(--txt-3); }
-html[data-theme="txt"] .note, html[data-theme="txt"] .cover-note { background: #000; border-color: rgba(63, 255, 127, 0.4); box-shadow: 0 0 18px rgba(63, 255, 127, 0.12), 0 14px 26px rgba(0, 0, 0, 0.6); }
-html[data-theme="txt"] .note-title { color: var(--txt-hi); }
-html[data-theme="txt"] .note-title small,
-html[data-theme="txt"] .note-title .count { color: var(--txt-3); }
-html[data-theme="txt"] .heat-cells .hc { background: var(--txt-2); }
-html[data-theme="txt"] .cbar { background: rgba(63, 255, 127, 0.15); }
-html[data-theme="txt"] .cover-note { border-color: rgba(63, 255, 127, 0.4); }
+html[data-theme="txt"] .cover-note:hover .cover-img { filter: grayscale(1) brightness(0.95) contrast(1.08) sepia(1) hue-rotate(76deg) saturate(1.4); }
+html[data-theme="txt"] .cover-note { background: #000; }
 html[data-theme="txt"] .cover-note .cover-meta .nm { color: var(--txt-2); }
 html[data-theme="txt"] .cover-note .cover-meta .hrs { color: var(--txt-3); }
-html[data-theme="txt"] .cbar i { background: var(--txt-2); }
-html[data-theme="txt"] .ladder-row .nm { color: var(--txt-2); }
-html[data-theme="txt"] .ladder-row .rk,
-html[data-theme="txt"] .ladder-row .hrs { color: var(--txt-2); }
-/* weekday glyphs (日一二…) read as primary, not decoration */
-html[data-theme="txt"] .ladder-row .rk { color: var(--txt-hi); font-size: 13px; }
-html[data-theme="txt"] .ladder-row .rk.top { color: #eec871; }
-html[data-theme="txt"] .ladder-row.me .nm { color: var(--mint); }
-html[data-theme="txt"] .wire-row .who { color: var(--txt-2); }
-html[data-theme="txt"] .wire-row .who.me { color: var(--mint); }
-html[data-theme="txt"] .wire-row .gm { color: var(--mint); }
-html[data-theme="txt"] .wire-row .tm { color: var(--txt-3); }
-html[data-theme="txt"] .hero .n { color: var(--txt-hi); }
-html[data-theme="txt"] .hero .l { color: var(--txt-3); }
-html[data-theme="txt"] .note-title { color: var(--txt-hi); }
-html[data-theme="txt"] .note-title small,
-html[data-theme="txt"] .note-title .count { color: var(--txt-3); }
-/* CRT scanlines over everything (bloom in after the tube warms up) */
+html[data-theme="txt"] .cover-note .cover-live { border-color: rgba(63, 255, 127, 0.45); box-shadow: 0 0 8px rgba(63, 255, 127, 0.12); }
+html[data-theme="txt"] .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127, 0.5); }
+html[data-theme="txt"] .portal-card { border-color: rgba(63, 255, 127, 0.35); }
+html[data-theme="txt"] .portal-card:hover { background: rgba(63, 255, 127, 0.08); }
+html[data-theme="txt"] .pc-name { color: var(--txt-hi); }
+html[data-theme="txt"] .pc-meta { color: var(--txt-3); }
+html[data-theme="txt"] .pc-mb { color: var(--ink-4); }
+html[data-theme="txt"] .pc-thumb { border-color: rgba(63, 255, 127, 0.3); background: #020a05; }
+/* 弹层 / 提示 / 页尾 / 边缘人物 */
+html[data-theme="txt"] .mask { background: rgba(0, 0, 0, 0.62); }
+html[data-theme="txt"] .dossier { background: #000; border-color: rgba(63, 255, 127, 0.5); box-shadow: 0 0 24px rgba(63, 255, 127, 0.14); }
+html[data-theme="txt"] .dossier .nm, html[data-theme="txt"] .dossier-sec { color: var(--txt-hi); }
+html[data-theme="txt"] .dossier .st, html[data-theme="txt"] .dossier .x { color: var(--txt-3); }
+html[data-theme="txt"] .ink-tip { background: #000; border-color: rgba(63, 255, 127, 0.5); color: var(--txt-2); }
+html[data-theme="txt"] .ink-tip .hd { color: var(--txt-hi); }
+html[data-theme="txt"] .footer { background: #000; border-top-color: rgba(63, 255, 127, 0.3); }
+html[data-theme="txt"] .footer-lede, html[data-theme="txt"] .footer-col a { color: var(--txt-3); }
+html[data-theme="txt"] .footer-col h3, html[data-theme="txt"] .footer-legal { color: var(--txt-3); }
+html[data-theme="txt"] .footer-col a:hover { color: var(--txt-hi); }
+html[data-theme="txt"] .ink-confetti { filter: grayscale(1) invert(1) sepia(1) hue-rotate(66deg) saturate(2.2); opacity: 0.85; }
+html[data-theme="txt"] .ink-range { color: var(--txt-3); mix-blend-mode: screen; opacity: 0.4; }
+/* 暗底上共玩对象/游戏名换亮色（crayon 实色在黑底偏暗） */
+html[data-theme="txt"] .coplay-row .cr-game { color: var(--mint); }
+html[data-theme="night"] .coplay-row .cr-game,
+html[data-theme="pixel"] .coplay-row .cr-game { color: var(--gc-b, var(--gc, var(--ink))); }
+/* 暗底上的版画：multiply 会吞画 → 反相 + 提亮，刻线换浅色 */
+html[data-theme="txt"] .art-print,
+html[data-theme="night"] .art-print,
+html[data-theme="pixel"] .art-print {
+  mix-blend-mode: screen;
+  filter: invert(1) grayscale(1) contrast(1.08) brightness(1.02);
+}
+html[data-theme="txt"] .art-print { filter: invert(1) grayscale(1) sepia(1) hue-rotate(66deg) saturate(1.5) brightness(0.85); }
+html[data-theme="txt"] .art-lines { stroke: rgba(159, 255, 192, 0.28); }
+html[data-theme="night"] .art-lines { stroke: rgba(207, 230, 196, 0.25); }
+html[data-theme="pixel"] .art-lines { stroke: rgba(232, 224, 200, 0.3); }
+html[data-theme="txt"] .note-hot .rough-frame { animation-name: wire-hot-phosphor; }
+@keyframes wire-hot-phosphor {
+  0% { filter: invert(1) sepia(1) hue-rotate(66deg) saturate(1.6); }
+  22% { filter: invert(1) sepia(1) hue-rotate(66deg) saturate(1.6) drop-shadow(0 0 7px rgba(63, 255, 127, 0.65)) drop-shadow(0 0 16px rgba(63, 255, 127, 0.25)); }
+  55% { filter: invert(1) sepia(1) hue-rotate(66deg) saturate(1.6) drop-shadow(0 0 4px rgba(63, 255, 127, 0.38)); }
+  100% { filter: invert(1) sepia(1) hue-rotate(66deg) saturate(1.6); }
+}
+/* CRT 扫描线 + 管子开合（保留原趣味） */
 html[data-theme="txt"]::after {
   content: ""; position: fixed; inset: 0; z-index: 80; pointer-events: none;
   background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
   animation: txt-scanlines-in 0.5s ease-out 0.3s backwards;
 }
 @keyframes txt-scanlines-in { from { opacity: 0; } }
-html[data-theme="txt"] body { text-shadow: 0 0 6px rgba(63, 255, 127, 0.25); }
-
-/* ── MODE MORPH — CRT tube power on / off ─────────────────────
-   An infra overlay on html::before, transparent at rest. The class flip
-   itself never animates (colors snap underneath); the overlay's opaque
-   first frames HIDE that snap, then play the tube drama on top:
-     · sketch → CRT : crt-power-on  (black → bright line → floods → fade)
-     · CRT → sketch : crt-power-off (flood → collapse to line → dot → out)
-   Power-off is fired from txt.ts via the transient `txt-off` class. */
 html::before {
   content: ""; position: fixed; inset: 0; z-index: 120; pointer-events: none;
   opacity: 0;
   background-image:
-    /* bright phosphor core line */
     linear-gradient(180deg, transparent 0, transparent calc(50% - 2px), #f2fff6 calc(50% - 2px), #f2fff6 calc(50% + 2px), transparent calc(50% + 2px), transparent 100%),
-    /* soft green bloom around the core */
     linear-gradient(180deg, transparent 0, transparent calc(50% - 34px), rgba(63, 255, 127, 0.16) calc(50% - 12px), rgba(150, 255, 180, 0.5) calc(50% - 2px), rgba(150, 255, 180, 0.5) calc(50% + 2px), rgba(63, 255, 127, 0.16) calc(50% + 12px), transparent calc(50% + 34px), transparent 100%),
-    /* dead tube black */
     linear-gradient(180deg, #000, #000);
   background-repeat: no-repeat;
   background-position: 50% 50%, 50% 50%, 0 0;
   background-size: 100% 0, 100% 0, 100% 100%;
 }
-html.txt-off::before {
-  animation: crt-power-off 0.78s cubic-bezier(0.3, 0.4, 0.2, 1) both;
-}
-/* keep this rule AFTER txt-off so a rapid off→on re-toggle resumes power-on */
-html[data-theme="txt"]::before {
-  animation: crt-power-on 0.92s cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
+html.txt-off::before { animation: crt-power-off 0.78s cubic-bezier(0.3, 0.4, 0.2, 1) both; }
+html[data-theme="txt"]::before { animation: crt-power-on 0.92s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
 @keyframes crt-power-on {
   0%   { opacity: 1; background-size: 100% 2px, 100% 6px, 100% 100%; }
   16%  { opacity: 1; background-size: 100% 3px, 100% 30px, 100% 100%; }
@@ -783,514 +1219,104 @@ html[data-theme="txt"]::before {
   82%  { opacity: 0.85; background-size: 4px 2px, 36px 18px, 100% 100%; }
   100% { opacity: 0; background-size: 2px 1px, 20px 10px, 100% 100%; }
 }
-/* reduced motion: skip the drama, keep the instant switch */
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme="txt"]::before,
-  html.txt-off::before,
-  html[data-theme="txt"]::after { animation-duration: 1ms; animation-delay: 0s; }
-}
 
-/* ── txt-mode readability & texture fixes ──
-   everything below repaints light-mode INK decorations (rgba(51,50,46,*)
-   lines, tape, doodles) that go near-invisible on #000, lifts the dimmest
-   annotation tiers, and tunes the phosphor bloom on display type */
-
-/* black-background ink decorations → phosphor */
-html[data-theme="txt"] .mast-mark .mm-note {
-  border-color: rgba(63, 255, 127, 0.6);
-  box-shadow: 0 0 12px rgba(63, 255, 127, 0.2), 0 4px 10px rgba(0, 0, 0, 0.6);
-}
-html[data-theme="txt"] .mast-mark .mm-note::after {
-  background: rgba(63, 255, 127, 0.5);
-  box-shadow: 0 10px 0 rgba(63, 255, 127, 0.3), 0 20px 0 rgba(63, 255, 127, 0.18);
-}
-html[data-theme="txt"] .mast-mark .mm-clip { border-color: rgba(63, 255, 127, 0.75); }
-html[data-theme="txt"] .mast-mark .mm-clip::after { border-color: rgba(63, 255, 127, 0.45); }
-html[data-theme="txt"] .band-head .bh-rule { background: rgba(63, 255, 127, 0.35); }
-html[data-theme="txt"] .wire-row { border-bottom-color: rgba(63, 255, 127, 0.18); }
-html[data-theme="txt"] .wire-footer .rule { background: rgba(63, 255, 127, 0.3); }
-/* day filmstrip + chips under phosphor */
-html[data-theme="txt"] .daychip { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
-html[data-theme="txt"] .roam-toggle { color: var(--txt-2); border-color: rgba(63, 255, 127, 0.55); }
-html[data-theme="txt"] .roam-toggle.on { background: var(--mint); color: #000; border-color: var(--mint); }
-html[data-theme="txt"] .daychip:hover { background: rgba(63, 255, 127, 0.14); color: var(--txt-hi); }
-html[data-theme="txt"] .daychip.on { background: var(--mint); color: #000; border-color: var(--mint); }
-/* crayon colors + washes are a light-mode ink thing — phosphor stays pure */
-html[data-theme="txt"] .note::before,
-html[data-theme="txt"] .dossier::before { display: none; }
-html[data-theme="txt"] .day-games .dg, html[data-theme="txt"] .day-tally .dg { border-color: rgba(63, 255, 127, 0.45); color: var(--txt-2); }
-html[data-theme="txt"] .day-games .dg b, html[data-theme="txt"] .day-tally .dg b { color: var(--txt-3); }
-html[data-theme="txt"] .heat-row .hn .now { color: var(--mint); }
-html[data-theme="txt"] .heat-row .ht { color: var(--txt-3); }
-html[data-theme="txt"] .heat-row .ht.hhd { color: var(--txt-3); }
-html[data-theme="txt"] .day-tally .dt-hd { color: var(--txt-3); }
-/* fold-out toggle + friends-not-playing hint */
-html[data-theme="txt"] .idle-toggle { color: var(--txt-3); border-bottom-color: rgba(63, 255, 127, 0.45); }
-html[data-theme="txt"] .idle-toggle:hover { color: var(--txt-hi); }
-/* wire-footer + heat legend/labels: the dimmest annotations on the page */
-html[data-theme="txt"] .wire-footer { color: var(--txt-3); }
-html[data-theme="txt"] .heat-legend { color: var(--txt-3); }
-html[data-theme="txt"] .heat-legend span:not(.hc) { color: var(--txt-2); }
-html[data-theme="txt"] .heat-cells .hl { color: var(--txt-2); }
-html[data-theme="txt"] .heat-row.ref { opacity: 0.68; }
-/* .band.live .band-head (0,3,0) beats plain txt-mode (0,2,1) → keep titles lit */
-html[data-theme="txt"] .band.live .band-head { color: var(--txt-hi); }
-/* ladder top ranks: --amber stays dark ochre in txt-mode → warm it up */
-html[data-theme="txt"] .ladder-row .rk.top { color: #eec871; }
-/* selection goes phosphor too */
-html[data-theme="txt"] ::selection { background: rgba(63, 255, 127, 0.28); }
-
-/* phosphor bloom on display type: white-hot core + green halo */
-html[data-theme="txt"] .mast-title .h1,
-html[data-theme="txt"] .note-title { text-shadow: 0 0 6px rgba(63, 255, 127, 0.4), 0 0 20px rgba(63, 255, 127, 0.2); }
-html[data-theme="txt"] .hero .n { text-shadow: 0 0 7px rgba(63, 255, 127, 0.4), 0 0 22px rgba(63, 255, 127, 0.22); }
-html[data-theme="txt"] .band-head { text-shadow: 0 0 6px currentColor, 0 0 18px rgba(63, 255, 127, 0.18); }
-
-/* friend dossier: white paper card → black phosphor card */
-html[data-theme="txt"] .mask { background: rgba(0, 0, 0, 0.62); }
-html[data-theme="txt"] .dossier {
-  background: #000;
-  border-color: rgba(63, 255, 127, 0.55);
-  box-shadow: 0 0 24px rgba(63, 255, 127, 0.14), 0 24px 48px rgba(0, 0, 0, 0.7);
-}
-html[data-theme="txt"] .dossier .nm,
-html[data-theme="txt"] .dossier-sec { color: var(--txt-hi); }
-html[data-theme="txt"] .dossier .st { color: var(--txt-3); }
-html[data-theme="txt"] .dossier .x { color: var(--txt-3); }
-html[data-theme="txt"] .dossier .x:hover { color: var(--txt-hi); }
-
-/* news rows: game name on its own line, title wraps to two lines —
-   no more double truncation in a single row */
-.wire-row.news-row { align-items: flex-start; }
-.wire-row.news-row .nb { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.wire-row.news-row .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wire-row.news-row .gm {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; white-space: normal; line-height: 1.35;
-}
-
-/* ── wire-hot: one-shot breath on the Telegraph hand-drawn frame when a
-   genuinely new session event lands (WireBand holds the class for 1.2s;
-   the lastTs dedup means first-history and repeated heartbeats never
-   fire it). Ink halo in paper mode, phosphor halo in CRT — a border
-   signal that hugs the sketchy strokes, never a card-wide flash.
-   Reduced-motion: JS never sets the class, and the animation is
-   force-disabled here as belt-and-braces. */
-.note-hot .rough-frame {
-  animation: wire-hot-ink 1.2s var(--ease) 1;
-}
-@keyframes wire-hot-ink {
-  0%   { filter: drop-shadow(0 0 0 rgba(33, 32, 28, 0)); }
-  22%  { filter: drop-shadow(0 0 6px rgba(33, 32, 28, 0.6)) drop-shadow(0 0 14px rgba(33, 32, 28, 0.22)); }
-  55%  { filter: drop-shadow(0 0 4px rgba(33, 32, 28, 0.38)); }
-  100% { filter: drop-shadow(0 0 0 rgba(33, 32, 28, 0)); }
-}
-html[data-theme="txt"] .note-hot .rough-frame {
-  animation-name: wire-hot-phosphor;
-}
-@keyframes wire-hot-phosphor {
-  0%   { filter: drop-shadow(0 0 0 rgba(63, 255, 127, 0)); }
-  22%  { filter: drop-shadow(0 0 7px rgba(63, 255, 127, 0.65)) drop-shadow(0 0 16px rgba(63, 255, 127, 0.25)); }
-  55%  { filter: drop-shadow(0 0 4px rgba(63, 255, 127, 0.38)); }
-  100% { filter: drop-shadow(0 0 0 rgba(63, 255, 127, 0)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .note-hot .rough-frame { animation: none !important; }
-}
-
-/* ── ink tooltip layer ── */
-.ink-tip {
-  position: fixed; z-index: 95; pointer-events: none;
-  max-width: 300px; padding: 8px 12px;
-  background: var(--paper);
-  border: 1.4px solid var(--ink-line);
-  border-radius: 8px 10px 7px 11px / 10px 7px 11px 8px;
-  box-shadow: 0 10px 22px rgba(30, 28, 20, 0.4);
-  font-family: var(--hand); font-size: 13.5px; line-height: 1.5;
-  color: var(--ink);
-  white-space: pre-line;
-}
-.ink-tip .hd { font-family: var(--head); font-size: 17px; color: var(--ink); }
-html[data-theme="txt"] .ink-tip { background: #000; border-color: rgba(63, 255, 127, 0.5); color: var(--txt-2); }
-html[data-theme="txt"] .ink-tip .hd { color: var(--txt-hi); }
-
-/* ── wire rows type in ── */
-.wire-row { animation: wire-in 0.3s var(--ease) backwards; }
-@keyframes wire-in { from { opacity: 0; translate: -8px 0; } }
-
-/* ── friend dossier overlay ── */
-.mask {
-  position: fixed; inset: 0; z-index: 60;
-  background: rgba(51, 50, 46, 0.42);
-  display: grid; place-items: center;
-  animation: mask-in 0.25s var(--ease) backwards;
-}
-@keyframes mask-in { from { opacity: 0; } }
-.dossier {
-  position: relative;
-  width: min(560px, 92vw); max-height: 82dvh; overflow: auto;
-  background: #fffdf6;
-  border: 1.6px solid rgba(51, 50, 46, 0.7);
-  border-radius: 14px 12px 16px 11px / 12px 16px 11px 14px;
-  box-shadow: 0 24px 48px rgba(30, 28, 20, 0.45), 0 4px 10px rgba(30, 28, 20, 0.3);
-  padding: 18px 20px 20px;
-  animation: dossier-in 0.3s var(--ease) backwards;
-}
-@keyframes dossier-in { from { opacity: 0; transform: translateY(14px) rotate(-0.6deg); } }
-.dossier-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.dossier-ava { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
-.dossier .nm { font-family: var(--head); font-size: 27px; font-weight: 700; color: var(--ink); line-height: 1; }
-.dossier .st { font-family: var(--hand); font-size: 13.5px; color: var(--ink-3); }
-.dossier .st .on { color: var(--mint); }
-.dossier .x {
-  position: absolute; top: 10px; right: 12px;
-  font-size: 20px; color: var(--ink-3); line-height: 1;
-}
-.dossier .x:hover { color: var(--ink); }
-.dossier-body { display: grid; gap: 6px; }
-.dossier-sec {
-  font-family: var(--head); font-size: 18px; font-weight: 700;
-  color: var(--ink); margin-top: 6px;
-}
-
-/* ── the shelf: pencil-sketch cover cards ── */
-/* cover cards are <a>, not .note — give their rough svg the full styling */
-.cover-note .rough-frame {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  pointer-events: none; overflow: hidden;
-}
-/* ── the shelf: playtime-sized cards, dense mosaic packing ── */
-.band-row.shelf-row {
-  display: grid; grid-template-columns: repeat(12, 1fr);
-  gap: 18px 16px; grid-auto-flow: dense; align-items: start;
-}
-.cover-note {
-  position: relative;
-  display: block; text-decoration: none; color: inherit;
-  padding: 7px 7px 9px;
-  background: #fffdf6;
-  border: 1.4px solid rgba(51, 50, 46, 0.7);
-  border-radius: 10px 12px 9px 13px / 12px 9px 13px 10px;
-  box-shadow: 0 10px 18px rgba(30, 28, 20, 0.3), 0 2px 4px rgba(30, 28, 20, 0.25);
-  transition: translate 0.25s var(--ease), box-shadow 0.25s var(--ease), filter 0.3s ease;
-}
-.cover-l { grid-column: span 4; }
-.cover-m { grid-column: span 3; }
-.cover-s { grid-column: span 2; }
-/* weak-network fallback: hand-drawn empty polaroid instead of a broken icon */
-.cover-note.no-img::before {
-  content: "cover away";
-  display: grid; place-items: center;
-  aspect-ratio: 460 / 215;
-  font-family: var(--hand); font-size: 15px; color: var(--ink-3);
-  border: 1.2px dashed rgba(51, 50, 46, 0.35);
-  border-radius: 4px;
-}
-@media (max-width: 900px) {
-  .band-row.shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
-  .cover-l { grid-column: span 3; }
-  .cover-m, .cover-s { grid-column: span 2; }
-}
-@media (max-width: 480px) {
-  /* minmax(0,1fr): plain 1fr lets the covers' intrinsic 460px width blow
-     the tracks past the viewport — clamp the track minimum instead */
-  .band-row.shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* hero covers span the row, the rest sit two-up (span 2 everywhere = 1/row) */
-  .cover-l { grid-column: span 2; }
-  .cover-m, .cover-s { grid-column: span 1; }
-  .cover-note { min-width: 0; }
-  .cover-note .cover-img { min-width: 0; }
-}
-/* ── LIVE stamp: a friend is playing this game right now ──
-   small hand-inked tag in the cover's top-right (title/hours live in the
-   bottom meta and the stamp never covers them), mint on paper / phosphor
-   in CRT via var(--mint); the cover itself lifts 2px with a crisper ink
-   border (the later :hover rule still lifts further). .live-wake = one
-   0.5s stamp-in applied ONLY to newly lit covers on a signature change —
-   identical polls never replay it. Reduced-motion: static tag, no
-   keyframe. Positioned inside the cover box → mosaic never overflows. */
-.cover-note .cover-live {
-  position: absolute; top: 5px; right: 5px; z-index: 2;
-  display: inline-flex; align-items: center; gap: 3px;
-  padding: 1px 5px 1px 4px;
-  background: var(--paper);
-  border: 1.2px solid rgba(51, 50, 46, 0.55);
-  border-radius: 7px 9px 6px 8px / 8px 6px 9px 7px;
-  font-family: var(--hand); font-size: 9.5px; letter-spacing: 0.06em; line-height: 1.3;
-  white-space: nowrap; /* LIVE · N grows leftward from the right anchor */
-  color: var(--mint);
-  box-shadow: 0 1px 3px rgba(30, 28, 20, 0.25);
-  pointer-events: none;
-}
-.cover-note .cover-live i {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--mint);
-  box-shadow: 0 0 0 1px rgba(51, 50, 46, 0.25);
-}
-.cover-note.live-cover {
-  translate: 0 -2px;
-  border-color: rgba(51, 50, 46, 0.9);
-  box-shadow: 0 12px 20px rgba(30, 28, 20, 0.32), 0 2px 4px rgba(30, 28, 20, 0.28);
-}
-html[data-theme="txt"] .cover-note .cover-live {
-  border-color: rgba(63, 255, 127, 0.45);
-  box-shadow: 0 0 8px rgba(63, 255, 127, 0.12);
-}
-html[data-theme="txt"] .cover-note .cover-live i { box-shadow: 0 0 6px rgba(63, 255, 127, 0.5); }
-.cover-note.live-wake .cover-live { animation: live-stamp 0.5s var(--ease) 1; }
-@keyframes live-stamp {
-  0% { opacity: 0; scale: 1.6; }
-  55% { opacity: 1; scale: 0.94; }
-  100% { opacity: 1; scale: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cover-note.live-wake .cover-live { animation: none !important; }
-}
-.cover-note:hover {
-  translate: 0 -4px;
-  filter: none;
-  box-shadow: 0 16px 28px rgba(30, 28, 20, 0.4), 0 3px 6px rgba(30, 28, 20, 0.3);
-}
-.cover-note .cover-img {
-  width: 100%; aspect-ratio: 460 / 215; object-fit: cover; display: block;
-  border-radius: 4px;
-  filter: sepia(0.18) saturate(0.85) contrast(0.96) brightness(1.01); /* ink-wash: keeps a whisper of colour */
-  transition: filter 0.3s ease;
-}
-.cover-note:hover .cover-img { filter: none; } /* hover reveals the colour */
-.cover-note .cover-meta {
-  display: flex; align-items: baseline; gap: 6px; margin-top: 6px;
-}
-.cover-note .cover-meta .nm {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 13.5px; color: var(--ink);
-}
-.cover-note .cover-meta .hrs { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
-
-/* ── leaderboard ── */
-.ladder-row { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; min-width: 0; }
-.ladder-row .rk { font-family: var(--mono); font-size: 11px; color: var(--ink-3); width: 20px; flex: none; }
-.ladder-row .rk.top { color: var(--amber); font-weight: 700; }
-.ladder-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.ladder-row .hrs { font-family: var(--mono); font-size: 12px; color: var(--ink); flex: none; }
-.ladder-row .nm.dim { color: var(--ink-3); font-style: italic; }
-.ladder-row .hrs.weak { color: var(--ink-3); }
-.ladder-row.me { background: rgba(255, 214, 90, 0.4); margin: 0 -8px; padding: 3px 8px; border-radius: 4px; }
-.ladder-row.me .hrs, .ladder-row.me .cbar + .hrs { background: var(--paper); padding: 0 5px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(51, 50, 46, 0.14); }
-.ladder-row.me .nm { color: var(--ink); font-weight: 700; }
-html[data-theme="txt"] .ladder-row.me { background: rgba(63, 255, 127, 0.14); }
-
-/* ── wire / telegraph ── */
-.wire-row {
-  display: flex; align-items: baseline; gap: 9px;
-  padding: 3px 0; border-bottom: 1px dashed rgba(51, 50, 46, 0.18);
-  font-size: 14px; min-width: 0;
-}
-.wire-row .tm { font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex: none; }
-.wire-row .who { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wire-row .who.me { color: var(--indigo); }
-.wire-row .gm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gc, var(--ink-2)); font-family: var(--mono); font-size: 12.5px; }
-@media (max-width: 700px) {
-  .wire-row .gm { padding-left: 1.1em; text-indent: -1.1em; }
-}
-
-/* ── char bars ── */
-.char-bar { font-family: var(--mono); letter-spacing: 0; }
-
-/* ── hero figures ── */
-.hero { display: grid; gap: 0; position: relative; }
-/* 030 — hand-hatched light rays behind a hero number on hover */
-.hero::before {
-  content: ""; position: absolute; inset: -16px -20px;
-  background: repeating-conic-gradient(from 8deg, rgba(51, 50, 46, 0.16) 0deg 3.5deg, transparent 3.5deg 13deg);
-  border-radius: 50%;
-  -webkit-mask-image: radial-gradient(closest-side, #000 26%, transparent 74%);
-  mask-image: radial-gradient(closest-side, #000 26%, transparent 74%);
-  opacity: 0; transition: opacity 0.35s var(--ease);
-  pointer-events: none;
-}
-.hero:hover::before {
-  opacity: 1;
-  animation: rays-spin 16s linear infinite;
-}
-@keyframes rays-spin { to { transform: rotate(360deg); } }
-html[data-theme="txt"] .hero::before {
-  background: repeating-conic-gradient(from 8deg, rgba(63, 255, 127, 0.2) 0deg 3.5deg, transparent 3.5deg 13deg);
-}
-.hero .n { font-family: var(--head); font-size: 54px; font-weight: 700; line-height: 0.9; color: var(--ink); }
-.hero .l { font-family: var(--hand); font-size: 14px; color: var(--ink-3); }
-.hero-row { display: flex; gap: 34px; align-items: flex-end; flex-wrap: wrap; }
-
-/* ── three.js stage canvas (front furniture z30) ── */
-.stage-canvas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
-.masthead, .band { position: relative; z-index: 2; }
-
-/* ── footer wire ── */
-.wire-footer {
-  max-width: 1720px; margin: 0 auto; padding: 6px 30px 34px;
-  font-family: var(--hand); font-size: 12.5px; color: var(--ink-3);
-  display: flex; gap: 8px; align-items: baseline;
-}
-.wire-footer .rule { flex: 1; height: 1px; background: rgba(51, 50, 46, 0.25); }
-
-/* ── band rail: fixed quick-nav, live dot follows the viewport centre ── */
-.band-rail {
-  position: fixed; right: 12px; top: 50%; translate: 0 -50%; z-index: 45;
-  display: grid; gap: 6px;
-}
-.band-rail button {
-  font-family: var(--mono); font-size: 10px; text-align: center;
-  color: var(--ink-3);
-  background: rgba(255, 253, 246, 0.88);
-  border: 1.2px solid rgba(51, 50, 46, 0.5);
-  border-radius: 7px 9px 6px 10px / 9px 6px 10px 7px;
-  width: 34px; height: 24px; cursor: pointer;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-.band-rail button:hover { color: var(--ink); border-color: var(--ink); }
-.band-rail button.live { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-html[data-theme="txt"] .band-rail button { background: rgba(0, 0, 0, 0.72); color: var(--txt-3); border-color: rgba(63, 255, 127, 0.4); }
-html[data-theme="txt"] .band-rail button.live { background: var(--mint); color: #000; border-color: var(--mint); }
-/* ── mobile chapter dock (≤1100px): the desktop side rail reflows into a
-   bottom horizontal number dock — same 9 buttons, same live state, no
-   second nav. ≥32×32 tap targets; 9×32 + gaps + padding fits a 320px
-   viewport exactly. body reserves the dock's height so it never covers
-   the wire-footer; safe-area inset lifts it on notched phones. ── */
-@media (max-width: 1100px) {
-  .band-rail {
-    position: fixed;
-    top: auto; right: 4px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 4px;
-    translate: none;
-    display: flex; gap: 2px; justify-content: space-between;
-    padding: 4px;
-    background: rgba(255, 253, 246, 0.93);
-    border: 1.3px solid rgba(51, 50, 46, 0.5);
-    border-radius: 11px 14px 10px 13px / 13px 10px 14px 11px;
-    box-shadow: 0 3px 10px rgba(30, 28, 20, 0.22);
-  }
-  .band-rail button {
-    flex: 1 1 32px; min-width: 32px; height: 32px;
-    display: grid; place-items: center;
-    padding: 0; font-size: 11px;
-    border-radius: 7px 9px 6px 10px / 9px 6px 10px 7px;
-  }
-  /* active chapter reads in the existing mint — the html[data-theme="txt"] chip
-     rule (higher specificity) is out-ranked for .live explicitly */
-  .band-rail button.live,
-  html[data-theme="txt"] .band-rail button.live {
-    background: var(--mint); border-color: var(--mint); color: #000;
-  }
-  html[data-theme="txt"] .band-rail {
-    background: rgba(0, 0, 0, 0.82);
-    border-color: rgba(63, 255, 127, 0.4);
-    box-shadow: 0 0 10px rgba(63, 255, 127, 0.1);
-  }
-  /* reserve the dock's height so it never covers the wire-footer */
-  body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
-}
-
-/* ── reduced motion: kill the party, keep the data ── */
-@media (prefers-reduced-motion: reduce) {
-  .note.sway,
-  .band.vis .band-head .ch,
-  .wire-row,
-  .mask,
-  .splat-overlay,
-  .dossier,
-  .hero:hover::before { animation: none !important; }
-  .band { opacity: 1; translate: none; transition: none; }
-  .hero::before { display: none; }
-}
-
-@media (max-width: 900px) {
-  .masthead { flex-wrap: wrap; gap: 10px; }
-  .band-row { flex-direction: column; gap: 18px; }
-  /* inline width props win over plain CSS — !important required here */
-  .band-row > .note { width: 100% !important; }
-  .band-head { flex-wrap: wrap; font-size: 21px; }
-  .note-title { flex-wrap: wrap; font-size: 24px; }
-  .note-title small { flex-basis: 100%; }
-  .note-title .count { display: none; }
-  .hero .n { font-size: 46px; }
-  .band-row.shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
-  .cover-l { grid-column: span 3; }
-  .cover-m, .cover-s { grid-column: span 2; }
-}
-
-@media (max-width: 480px) {
-  .masthead { padding-left: 14px; padding-right: 14px; }
-  .band { padding: 16px 10px 18px; }
-  .note { padding: 10px 10px 12px; }
-  /* scoped to notes so the dossier keeps its narrow 今/周 label track */
-  .note .heat-row .hn { width: 88px !important; font-size: 12.5px; }
-  .heat-cells { gap: 1px; }
-  .heat-cells .hc { height: 10px; border-radius: 1px; }
-  .mast-title .h1 { font-size: 34px; }
-  .hero .n { font-size: 40px; }
-  .band-row.shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cover-l { grid-column: span 2; }
-  .cover-m, .cover-s { grid-column: span 1; }
-  .dossier { width: 94vw; padding: 14px 14px 16px; }
-  .wire-footer { padding-left: 12px; padding-right: 12px; flex-wrap: wrap; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   森林 FOREST — the desk grows: lichen parchment, canopy ink, fern
-   sprigs on every note. Washes soak green via the --wash tokens; the
-   three.js rope re-born as a living vine (stage.ts flips materials).
-   ═══════════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════
+   森林 FOREST — 苔绿羊皮纸 + 蕨叶（经 wc-grain 滤镜）
+   ═══════════════════════════════════════════════════════════ */
 html[data-theme="forest"] {
-  --paper: #edf0d8;
-  --paper-2: #e2e7c9;
+  --surface: #edf0d8;
+  --surface-2: #e2e7c9;
   --desk: #e6ead0;
   --ink: #24382a;
   --ink-2: #3a5442;
   --ink-3: #546e58;
   --ink-4: #7d9079;
-  --ink-line: rgba(36, 56, 42, 0.6);
+  --line: rgba(36, 56, 42, 0.22);
+  --line-2: rgba(36, 56, 42, 0.42);
+  --accent: #a84a32;
+  --accent-ink: #f4f0dc;
+  --accent-soft: rgba(168, 74, 50, 0.14);
   --mint: #1f7a4d;
-  --indigo: #4a5e8f;
   --amber: #9c7d1f;
   --coral: #b05a3e;
+  --indigo: #4a5e8f;
   --wash-w: rgba(64, 96, 62, 0.17);
   --wash-w2: rgba(64, 96, 62, 0.09);
-  --sketch-line: rgba(36, 56, 42, 0.78);
+  --rank-top: #8a6410;
 }
-html[data-theme="forest"] body {
-  background:
-    repeating-linear-gradient(0deg, transparent 0 27px, rgba(36, 56, 42, 0.05) 27px 28px),
-    repeating-linear-gradient(90deg, transparent 0 27px, rgba(36, 56, 42, 0.04) 27px 28px),
-    var(--desk);
-}
-/* fern sprigs ride the wash layer — first background layer paints on top,
-   everything stays behind the note text (same pseudo as the wash) */
 html[data-theme="forest"] .note::before,
 html[data-theme="forest"] .dossier::before {
+  content: "";
+  position: absolute; top: -20px; right: -22px;
+  width: 190px; height: 150px;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Cpath d='M6 38 Q16 26 22 8' stroke='%232a4131' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M11 29 q6 1 9 -3 M13 22 q5 1 8 -3 M16 15 q4 0 6 -3 M19 10 q3 0 4 -3 M8 33 q5 2 9 -1 M10 26 q4 1 7 -2 M14 19 q4 1 7 -2' stroke='%232a4131' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"),
     radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
-    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%),
-    radial-gradient(36% 42% at 84% 76%, var(--wash-w) 0%, transparent 82%);
-  background-position: top right, 0 0, 0 0, 0 0;
+    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%);
+  background-position: top right, 0 0, 0 0;
   background-repeat: no-repeat;
-  background-size: 64px 64px, 100% 100%, 100% 100%, 100% 100%;
+  background-size: 56px 56px, 100% 100%, 100% 100%;
+  filter: url(#wc-grain);
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
-/* the desk sprouts when the forest takes over (or on load into forest);
-   reduced-motion kills it via the existing .note.sway/.dossier none rules */
-@keyframes sprout-in {
-  from { opacity: 0; scale: 0.94; translate: 0 12px; }
+html[data-theme="forest"] .note { overflow: visible; }
+html[data-theme="forest"] .dossier { overflow: auto; }
+html[data-theme="forest"] .dossier::before { display: none; }
+
+/* ═══════════════════════════════════════════════════════════
+   夜林 NIGHT — 森林入夜：苔近黑，墨泛月色
+   ═══════════════════════════════════════════════════════════ */
+html[data-theme="night"] {
+  --surface: #171d17;
+  --surface-2: #1b231b;
+  --desk: #121712;
+  --ink: #cfe6c4;
+  --ink-2: #9fbc94;
+  --ink-3: #77936e;
+  --ink-4: #55684f;
+  --line: rgba(207, 230, 196, 0.16);
+  --line-2: rgba(207, 230, 196, 0.34);
+  --accent: #d0654f;
+  --accent-ink: #171d17;
+  --accent-soft: rgba(208, 101, 79, 0.16);
+  --mint: #55e07a;
+  --amber: #d8b74a;
+  --coral: #d0705e;
+  --indigo: #8a95f0;
+  --wash-w: rgba(8, 16, 9, 0.45);
+  --wash-w2: rgba(8, 16, 9, 0.28);
+  --rank-top: #d8b74a;
 }
-html[data-theme="forest"] .note.sway {
-  animation: sprout-in 0.55s var(--ease) backwards, note-sway 5.5s ease-in-out infinite alternate;
+html[data-theme="night"] .note::before,
+html[data-theme="night"] .dossier::before {
+  content: "";
+  position: absolute; top: -20px; right: -22px;
+  width: 190px; height: 150px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Cpath d='M6 38 Q16 26 22 8' stroke='%23cfe6c4' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M11 29 q6 1 9 -3 M13 22 q5 1 8 -3 M16 15 q4 0 6 -3 M19 10 q3 0 4 -3 M8 33 q5 2 9 -1 M10 26 q4 1 7 -2 M14 19 q4 1 7 -2' stroke='%23cfe6c4' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"),
+    radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
+    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%);
+  background-position: top right, 0 0, 0 0;
+  background-repeat: no-repeat;
+  background-size: 56px 56px, 100% 100%, 100% 100%;
+  filter: url(#wc-grain);
+  mix-blend-mode: screen;
+  opacity: 0.7;
+  pointer-events: none;
 }
-html[data-theme="forest"] .dossier {
-  animation: sprout-in 0.55s var(--ease) backwards, dossier-in 0.3s var(--ease) backwards;
-}
-/* ═══════════════════════════════════════════════════════════════════
-   像素地牢 PIXEL DUNGEON — retro pixel theme: night-stone tiles, chunky
-   double frames, palette-quantized bitmaps, one fused pixel font for
-   everything. Data untouched — only the drawing changes.
-   ═══════════════════════════════════════════════════════════════════ */
+html[data-theme="night"] .dossier::before { display: none; }
+/* 蜡笔在暗底换亮色 */
+html[data-theme="night"] .heat-cells .hc { background: var(--gc-b, var(--gc, var(--ink))); }
+html[data-theme="night"] .day-games .dg, html[data-theme="night"] .day-tally .dg { color: var(--gc-b, var(--ink)); }
+html[data-theme="night"] .wire-row .gm { color: var(--gc-b, var(--ink-2)); }
+/* 暗底上的「正在玩」箭头恢复亮色（浅色规则加深了它） */
+html[data-theme="night"] .heat-row .hn .now,
+html[data-theme="pixel"] .heat-row .hn .now { color: var(--mint); }
+
+/* ═══════════════════════════════════════════════════════════
+   像素地牢 PIXEL — 方角粗框 + 融合像素字体 + 量化位图
+   ═══════════════════════════════════════════════════════════ */
 @font-face {
   font-family: "Fusion Pixel";
   src: url("./fonts/fusion-pixel-12px-zh_hans.woff2") format("woff2");
@@ -1299,221 +1325,213 @@ html[data-theme="forest"] .dossier {
   font-display: swap;
 }
 html[data-theme="pixel"] {
-  --paper: #1b1730;
-  --paper-2: #241f3d;
+  --surface: #1b1730;
+  --surface-2: #241f3d;
   --desk: #12101e;
   --ink: #e8e0c8;
   --ink-2: #bdb49f;
   --ink-3: #948b77;
   --ink-4: #6e6757;
-  --ink-line: rgba(232, 224, 200, 0.55);
+  --line: rgba(232, 224, 200, 0.24);
+  --line-2: rgba(232, 224, 200, 0.5);
+  --accent: #f07060;
+  --accent-ink: #1b1730;
+  --accent-soft: rgba(240, 112, 96, 0.16);
   --mint: #55e07a;
-  --indigo: #8a95f0;
   --amber: #f0c848;
   --coral: #f07060;
-  --wash-w: rgba(6, 5, 12, 0.42);
-  --wash-w2: rgba(6, 5, 12, 0.26);
-  --sketch-line: rgba(232, 224, 200, 0.8);
+  --indigo: #8a95f0;
   --hand: "Fusion Pixel", "Cascadia Mono", monospace;
   --head: "Fusion Pixel", monospace;
   --mono: "Fusion Pixel", "Cascadia Mono", monospace;
+  --rank-top: #f0c848;
 }
 html[data-theme="pixel"] body {
-  /* dungeon stone floor: 28px tiles + mortar seams + faint checker */
   background:
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 28px),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 28px),
     repeating-conic-gradient(rgba(255, 255, 255, 0.012) 0% 25%, transparent 0% 50%) 0 0 / 28px 28px,
     var(--desk);
 }
-/* the sketch frame is an organic artifact — the dungeon draws chunky ones */
-html[data-theme="pixel"] .rough-frame { display: none; }
 html[data-theme="pixel"] .note,
-html[data-theme="pixel"] .cover-note {
-  background: var(--paper);
+html[data-theme="pixel"] .cover-note,
+html[data-theme="pixel"] .dossier {
+  background: var(--surface);
   border-radius: 0;
   border: 3px solid var(--ink);
   box-shadow: 0 0 0 3px #0b0916, 7px 7px 0 3px rgba(0, 0, 0, 0.6);
 }
-html[data-theme="pixel"] .dossier {
-  border-radius: 0;
-  border: 3px solid var(--ink);
-  box-shadow: 0 0 0 3px #0b0916, 10px 10px 0 3px rgba(0, 0, 0, 0.65);
-  background: var(--paper);
-}
-/* every bitmap becomes a quantized sprite */
-html[data-theme="pixel"] img {
-  image-rendering: pixelated;
-  filter: url(#px-posterize) saturate(1.08) contrast(1.04);
-}
-html[data-theme="pixel"] .stage-canvas { display: block; }
-/* crayon heat cells = dungeon tiles */
-html[data-theme="pixel"] .heat-cells .hc { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
-html[data-theme="pixel"] .heat-legend .hc { border-radius: 0; }
-/* zero every hand-drawn radius — squares only in the dungeon */
-html[data-theme="pixel"] .cbar,
-html[data-theme="pixel"] .cbar i,
-html[data-theme="pixel"] .daychip,
-html[data-theme="pixel"] .day-games .dg,
-html[data-theme="pixel"] .day-tally .dg,
-html[data-theme="pixel"] .band-rail button,
-html[data-theme="pixel"] .hava,
-html[data-theme="pixel"] .self-ava,
-html[data-theme="pixel"] .dossier-ava,
-html[data-theme="pixel"] .ladder-row.me,
-html[data-theme="pixel"] .portal-card,
-html[data-theme="pixel"] .roam-toggle,
-html[data-theme="pixel"] .splat-hud .sh-roam,
-  html[data-theme="pixel"] .pc-thumb,
-html[data-theme="pixel"] .splat-hud .x,
-html[data-theme="pixel"] .splat-host,
-html[data-theme="pixel"] .mm-note,
-html[data-theme="pixel"] .mm-clip,
-html[data-theme="pixel"] .idle-toggle,
-html[data-theme="pixel"] .day-select { border-radius: 0; }
+html[data-theme="pixel"] .dossier { box-shadow: 0 0 0 3px #0b0916, 10px 10px 0 3px rgba(0, 0, 0, 0.65); }
+html[data-theme="pixel"] img { image-rendering: pixelated; filter: url(#px-posterize) saturate(1.08) contrast(1.04); }
+html[data-theme="pixel"] .heat-cells .hc { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); background: var(--gc-b, var(--gc, var(--ink))); }
+html[data-theme="pixel"] .heat-legend .lg-cell { border-radius: 0; }
+html[data-theme="pixel"] .cbar, html[data-theme="pixel"] .cbar i,
+html[data-theme="pixel"] .daychip, html[data-theme="pixel"] .day-games .dg,
+html[data-theme="pixel"] .day-tally .dg, html[data-theme="pixel"] .hava,
+html[data-theme="pixel"] .self-ava, html[data-theme="pixel"] .dossier-ava,
+html[data-theme="pixel"] .ladder-row.me, html[data-theme="pixel"] .portal-card,
+html[data-theme="pixel"] .roam-toggle, html[data-theme="pixel"] .pc-thumb,
+html[data-theme="pixel"] .splat-hud .x, html[data-theme="pixel"] .splat-host,
+html[data-theme="pixel"] .btn, html[data-theme="pixel"] .nav-toggle,
+html[data-theme="pixel"] .theme-chip, html[data-theme="pixel"] .topdir,
+html[data-theme="pixel"] .topdir-link, html[data-theme="pixel"] .ink-tip,
+html[data-theme="pixel"] .hn-btn, html[data-theme="pixel"] .playing-list li,
+html[data-theme="pixel"] .cover-live, html[data-theme="pixel"] .skip-link { border-radius: 0; }
 html[data-theme="pixel"] .cbar { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
-html[data-theme="pixel"] .note-title small { letter-spacing: 0.02em; }
-/* quest-log flavour: dashed pixel rule + number plate chapter marks */
-html[data-theme="pixel"] .band-head { letter-spacing: 0.05em; }
-html[data-theme="pixel"] .band-head .bh-rule {
-  height: 3px;
-  background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 11px);
-  opacity: 0.55;
-}
-html[data-theme="pixel"] .band-no {
-  border: 2px solid var(--ink);
-  padding: 1px 5px;
-}
-html[data-theme="pixel"] .ink-tip { border-radius: 0; }
-/* ── band 10: the portal — gaussian splatting gallery ── */
-/* roam mode: the gallery becomes a self-driving screensaver */
-.portal-actions { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.roam-toggle {
-  font-family: var(--hand); font-size: 14.5px; color: var(--ink-2);
-  background: transparent;
-  border: 1.3px solid rgba(51, 50, 46, 0.55);
-  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
-  padding: 2px 12px 3px;
-  cursor: pointer;
-  transition: background 0.2s var(--ease), color 0.2s var(--ease);
-}
-.roam-toggle:hover { background: rgba(51, 50, 46, 0.08); color: var(--ink); }
-.roam-toggle.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.roam-hint { font-family: var(--hand); font-size: 12.5px; color: var(--ink-3); }
-/* gallery thumbnails: rendered frames per scene, ink-washed into the paper */
-.portal-card .pc-thumb {
-  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
-  border-radius: 5px;
-  border: 1px solid rgba(51, 50, 46, 0.35);
-  filter: sepia(0.18) saturate(0.9) contrast(0.98);
-  background: rgba(51, 50, 46, 0.08);
-  margin-bottom: 3px;
-  transition: filter 0.3s ease;
-}
-.portal-card:hover .pc-thumb { filter: none; transform: scale(1.05); }
-.portal-card .pc-thumb { transition: filter 0.3s ease, transform 0.3s var(--ease); }
-.portal-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 8px;
-}
-.portal-card {
-  display: grid; gap: 2px; justify-items: start; text-align: left;
-  font-family: var(--hand); color: var(--ink);
-  background: transparent;
-  border: 1.3px solid rgba(51, 50, 46, 0.5);
-  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
-  padding: 8px 10px;
-  cursor: pointer;
-  transition: background 0.2s var(--ease), translate 0.2s var(--ease);
-  min-width: 0;
-}
-.portal-card:hover { background: rgba(51, 50, 46, 0.07); translate: 0 -2px; }
-.portal-card .pc-name {
-  font-family: var(--head); font-size: 19px; font-weight: 700;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
-}
-.portal-card .pc-meta { font-size: 12px; color: var(--ink-3); }
-.portal-card .pc-mb { font-family: var(--mono); font-size: 10.5px; color: var(--ink-4); }
-
-/* the fullscreen splat viewer — always a dark stage, HUD stays cream so
-   it reads on every theme (the host border rides --ink-line for the flip) */
-.splat-overlay {
-  position: fixed; inset: 0; z-index: 70;
-  background: rgba(8, 7, 5, 0.9);
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
-  gap: 10px; padding: 14px;
-  animation: mask-in 0.25s var(--ease) backwards;
-}
-.splat-hud { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; font-family: var(--hand); }
-.splat-hud .sh-title { font-family: var(--head); font-size: 26px; font-weight: 700; color: rgba(255, 253, 245, 0.95); }
-.splat-hud .sh-meta { font-size: 13px; color: rgba(255, 253, 245, 0.55); }
-.splat-hud .sh-status { font-size: 12px; color: rgba(120, 255, 160, 0.9); }
-.splat-hud .sh-roam {
-  font-family: var(--mono); font-size: 11px; color: rgba(255, 253, 245, 0.75);
-  border: 1px dashed rgba(255, 253, 245, 0.35);
-  border-radius: 4px;
-  padding: 1px 7px;
-}
-.splat-hud .x {
-  margin-left: auto; font-family: var(--head); font-size: 26px; line-height: 1;
-  color: rgba(255, 253, 245, 0.92); background: transparent;
-  border: 1.3px solid rgba(255, 253, 245, 0.5);
-  border-radius: 8px 11px 9px 12px / 11px 9px 12px 8px;
-  padding: 2px 12px 4px; cursor: pointer;
-}
-.splat-hud .x:hover { background: rgba(255, 253, 245, 0.12); }
-.splat-host {
-  position: relative; min-height: 0;
-  border: 1.5px solid var(--ink-line);
-  border-radius: 6px;
-  overflow: hidden;
-  background: #000;
-}
-.splat-host canvas { position: absolute; inset: 0; }
-.splat-host > div { position: absolute; inset: 0; }
-/* ═══════════════════════════════════════════════════════════════════
-   夜林 NIGHT FOREST — the forest at night: moss goes near-black, ink
-   turns moonlit, ferns catch the light, and the fireflies + falling
-   leaves finally glow against the dark. Same furniture as forest.
-   ═══════════════════════════════════════════════════════════════════ */
-html[data-theme="night"] {
-  --paper: #171d17;
-  --paper-2: #1b231b;
-  --desk: #121712;
-  --ink: #cfe6c4;
-  --ink-2: #9fbc94;
-  --ink-3: #77936e;
-  --ink-4: #55684f;
-  --ink-line: rgba(207, 230, 196, 0.5);
-  --mint: #55e07a;
-  --indigo: #8a95f0;
-  --amber: #d8b74a;
-  --coral: #d0705e;
-  --wash-w: rgba(8, 16, 9, 0.45);
-  --wash-w2: rgba(8, 16, 9, 0.28);
-  --sketch-line: rgba(207, 230, 196, 0.75);
-}
-html[data-theme="night"] body {
-  background:
-    repeating-linear-gradient(0deg, transparent 0 27px, rgba(207, 230, 196, 0.035) 27px 28px),
-    repeating-linear-gradient(90deg, transparent 0 27px, rgba(207, 230, 196, 0.03) 27px 28px),
-    var(--desk);
-}
-/* moonlit fern sprigs (light stroke variant of the forest fern) */
-html[data-theme="night"] .note::before,
-html[data-theme="night"] .dossier::before {
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Cpath d='M6 38 Q16 26 22 8' stroke='%23cfe6c4' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M11 29 q6 1 9 -3 M13 22 q5 1 8 -3 M16 15 q4 0 6 -3 M19 10 q3 0 4 -3 M8 33 q5 2 9 -1 M10 26 q4 1 7 -2 M14 19 q4 1 7 -2' stroke='%23cfe6c4' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"),
-    radial-gradient(52% 62% at 60% 36%, var(--wash-w) 0%, transparent 76%),
-    radial-gradient(42% 55% at 26% 64%, var(--wash-w2) 0%, transparent 80%),
-    radial-gradient(36% 42% at 84% 76%, var(--wash-w) 0%, transparent 82%);
-  background-position: top right, 0 0, 0 0, 0 0;
-  background-repeat: no-repeat;
-  background-size: 64px 64px, 100% 100%, 100% 100%, 100% 100%;
-}
-/* crayon bright variants for the dark themes */
-html[data-theme="night"] .heat-cells .hc { background: var(--gc-b, var(--gc, var(--ink))); }
-html[data-theme="pixel"] .heat-cells .hc { background: var(--gc-b, var(--gc, var(--ink))); }
-html[data-theme="night"] .day-games .dg, html[data-theme="night"] .day-tally .dg { color: var(--gc-b, var(--ink)); }
+html[data-theme="pixel"] .sec-no { border: 2px solid var(--ink); padding: 1px 6px; letter-spacing: 0.06em; }
+html[data-theme="pixel"] .sec-surface { border-top-width: 3px; }
+html[data-theme="pixel"] .sec-surface-end { border-bottom-width: 3px; }
 html[data-theme="pixel"] .day-games .dg, html[data-theme="pixel"] .day-tally .dg { color: var(--gc-b, var(--ink)); }
-html[data-theme="night"] .wire-row .gm { color: var(--gc-b, var(--ink-2)); }
+html[data-theme="pixel"] .ink-confetti { filter: saturate(1.3) contrast(1.1); }
+
+/* ═══════════════════════════════════════════════════════════
+   响应式
+   ═══════════════════════════════════════════════════════════ */
+/* 861–1080：保留三栏，压缩画高与字号，首屏含按钮 */
+@media (max-width: 1080px) {
+  .hero-h1 { font-size: clamp(34px, 3.4vw, 44px); }
+  .hero-stats { gap: 12px 14px; }
+  .hs dd { font-size: 18px; }
+  .hero-art { padding-bottom: 84px; }
+  .art-print { height: min(56vh, 520px); width: auto; max-width: 100%; object-fit: contain; }
+  .playing-list { max-height: 220px; }
+  .topnav { display: none; }
+  .topbar-row { grid-template-columns: auto 1fr; }
+  .topbar-actions { grid-column: 2; }
+  .nav-toggle--m { display: inline-flex; }
+  .topdir { width: min(560px, calc(100% - 24px)); }
+  .topdir nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 手机/平板禁用远山：不参与构图也不占地 */
+  .ink-range { display: none; }
+  .section { padding-bottom: 44px; }
+  .sec-tall { min-height: calc(100svh - var(--topbar-h)); }
+  .band-row[data-cols] { grid-template-columns: minmax(0, 1fr); }
+  .shelf-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
+  .cover-l { grid-column: span 3; }
+  .cover-m, .cover-s { grid-column: span 2; }
+  .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .footer-brand { grid-column: 1 / -1; }
+}
+/* ≤860：hero 纵向三行（标题+统计 / 主画 / 正在玩+按钮）占满一屏，
+   画高随视口收缩，底部刻度独占约 85px，按钮 100%×48 落在首屏内 */
+@media (max-width: 860px) {
+  /* 固定一屏：高度锁 100svh（矮屏 620 兜底），上下留 20px，画行自适应收缩 */
+  .hero { height: 100svh; min-height: 620px; align-content: stretch; padding-top: calc(var(--topbar-h) + 20px); padding-bottom: 20px; }
+  .hero-grid {
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .hero-copy, .hero-art, .hero-side { grid-column: 1 / -1; }
+  .hero-h1 { font-size: clamp(30px, 7.4vw, 40px); margin-bottom: 14px; }
+  .hero-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+  .hs dd { font-size: 16px; }
+  .hs dt { font-size: 11.5px; }
+  .hs-u { font-size: 10.5px; }
+  .hs-sync dd { font-size: 11px; }
+  .hero-art { grid-row: 2; min-height: 0; min-width: 0; padding-bottom: 88px; align-items: stretch; }
+  .art-print { height: 100%; max-height: 100%; width: 100%; object-fit: contain; }
+  /* 圆盘小一号、靠右，不压整张脸 */
+  .art-disc { height: 38%; max-width: 62%; max-height: none; top: 0; right: 4%; }
+  .art-scale { bottom: 8px; }
+  .hero-side {
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 14px;
+  }
+  .hero-side-h { align-self: center; }
+  .playing-list { grid-column: 2; max-height: 78px; }
+  .hero-side .btn { grid-column: 1 / -1; width: 100%; min-height: 48px; justify-self: stretch; }
+}
+@media (max-width: 700px) {
+  /* 一行 h1：br 藏起，前置空格补位 */
+  .hero-h1 { font-size: clamp(28px, 8.6vw, 38px); }
+  .hero-h1 br { display: none; }
+  /* 顶栏收窄：间隙、内距、隐纸图标，导航保持可用 */
+  .brand-mark { display: none; }
+  .brand { font-size: 14px; }
+  .topbar-row { gap: 8px; }
+  .nav-toggle, .theme-chip { padding: 0 10px; }
+  .sec-title { font-size: 24px; }
+  .sec-no { font-size: 11px; }
+  .sec-hint { font-size: 13px; }
+  .note { padding: 14px 14px 16px; }
+  .note-title { flex-wrap: wrap; }
+  .note-title small { flex-basis: 100%; }
+  .stat .n { font-size: 18px; }
+  .stat-row { gap: 18px; }
+  .ladder-row .nm { font-size: 13.5px; }
+  .ladder-row .hrs { font-size: 11.5px; }
+  .note .ladder-row .hava { width: 22px; height: 22px; }
+  .footer-grid { grid-template-columns: minmax(0, 1fr); padding-block: 32px 22px; gap: 20px; }
+}
+@media (max-width: 480px) {
+  .art-bars { height: 36px; }
+  .playing-list { max-height: 78px; }
+  .note { padding: 12px 12px 14px; border-radius: var(--r-sm); }
+  /* 热力矩阵在窄屏可读 */
+  .note .heat-row .hn { width: 88px; }
+  .heat-cells { gap: 1px; }
+  .heat-cells .hc { height: 10px; border-radius: 1px; }
+  .heat-row .ht { width: 46px; font-size: 11px; }
+  .day-games { padding-left: 98px; }
+  .day-games .dg { max-width: 150px; }
+  .heat-legend { font-size: 12px; gap: 5px; }
+  .shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cover-l { grid-column: span 2; }
+  .cover-m, .cover-s { grid-column: span 1; }
+  /* 手机小卡统一两行元信息 */
+  .cover-note .cover-meta { display: grid; gap: 2px; }
+  .cover-note .cover-meta .nm {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    white-space: normal; overflow: hidden;
+  }
+  .dossier { width: 94vw; padding: 14px 14px 16px; }
+  .footer-legal { padding-inline: 0; }
+  .topdir nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .brand { font-size: 12.5px; letter-spacing: 0.02em; }
+  .topbar-row { gap: 6px; }
+  .nav-toggle, .theme-chip { padding: 0 8px; font-size: 13px; }
+  .topdir { width: calc(100% - 16px); padding: 10px; }
+  .topdir-link { padding: 9px 8px; font-size: 13px; }
+  /* 320 下超长游戏名放开两行 clamp：整名折行，时长仍独占一行 */
+  .cover-note .cover-meta { grid-template-columns: minmax(0, 1fr); }
+  .cover-note .cover-meta .nm {
+    display: block;
+    -webkit-line-clamp: unset;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+}
+
+/* ── reduced motion：真正静止，内容全部可见 ── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  html.m-enter .hero [data-e] { animation: none; }
+  .btn, .btn-primary:active, .nav-toggle:active, .theme-chip:active { translate: none; }
+  .note, .note:hover { translate: none; rotate: none; }
+  html[data-theme="txt"] .note,
+  html[data-theme="forest"] .note,
+  html[data-theme="night"] .note,
+  html[data-theme="pixel"] .note { translate: none !important; rotate: none !important; animation: none !important; transition: none; }
+  .section[data-band] { opacity: 1 !important; translate: none !important; transition: none !important; }
+  .lcc-line { transform: none; transition: none; }
+  /* 无 JS 观察者时摘要直接成墨 */
+  .sum-line .wh { transition: none; color: var(--accent); }
+  .cover-note.live-wake .cover-live { animation: none; }
+  .desk-chars .dc-wake img { animation: none; }
+  .note-hot .rough-frame { animation: none !important; }
+  .mask, .splat-overlay, .dossier, .topdir, .wire-row { animation: none !important; }
+  html[data-theme="txt"]::before,
+  html.txt-off::before,
+  html[data-theme="txt"]::after { animation-duration: 1ms; animation-delay: 0s; }
+  .cbar i { transition: none; }
+}

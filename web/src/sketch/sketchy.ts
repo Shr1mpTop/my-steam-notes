@@ -37,6 +37,12 @@ export function dispName(name: string | null | undefined): string {
   return s;
 }
 
+/** normalise a Steam title for LIVE matching: trim, lowercase, collapse
+ *  whitespace, drop trademark/copyright ornaments — nothing else, so the
+ *  match stays EXACT (equality, never fuzzy contains) */
+export const normGame = (s: string): string =>
+  s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[®™©]/g, "").trim();
+
 /** crayon box: every game name hashes to a stable hue (golden-angle spread
  *  keeps similar names apart) — the same game draws with the same crayon
  *  everywhere on the desk: chips, heat cells, telegraph. Deterministic, so

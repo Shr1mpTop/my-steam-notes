@@ -273,7 +273,7 @@ export interface FriendHourlyMatrixResp {
  * Poll engine
  * ------------------------------------------------------------------ */
 
-interface PollState<T> {
+export interface PollState<T> {
   data: T | null;
   error: string | null;
   updatedAt: number;
