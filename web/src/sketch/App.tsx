@@ -1181,119 +1181,289 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   );
 }
 
-/* ── 02 动态与在线 — the wire (telegraph) + presence ── */
+/* ── 02 动态与在线 — the wire (telegraph) + presence ──
+   C1（PLAN §4 s02）：同身份+同款才合并（本人哨兵 me / 好友 steamid），
+   起止按早至晚正序、跨日补日期、次数写「采样 N 次」不推算连续时长；
+   单源断开保留另一个源；默认 6 条、原生 details 展开至 12 条；
+   在线分钟直报，全场同值时换成对齐数列，不再用经验阈值与 ≥。 */
+
+/* one wire event: identity is the collector's own sentinel or the friend's
+   steamid — display names repeat across accounts, the merge key must not */
+type WireEvent = {
+  who: string;
+  me: boolean;
+  id: string;
+  game: string;
+  gameKey: string;
+  start: number;
+  end: number;
+  count: number;
+  isLatest: boolean;
+  now: boolean;
+};
+
+type WireRow = { ts: number; me: boolean; id: string; name: string; game: string; gameid: string };
+
+/* validate one wire source before any merge. A row with a game is an event;
+   a row without one still counts toward that identity's newest sample, so
+   someone who already quit is never labelled 正在玩. A broken source stays
+   a shape problem — never an empty "nothing happened". */
+function parseWireSource(raw: unknown, key: "polls" | "friend_polls"): Shape<WireRow[]> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r[key])) return { value: null, problem: `缺少 ${key} 数组` };
+  const rows: WireRow[] = [];
+  for (const item of r[key]) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "采样行格式异常" };
+    const x = item as Record<string, unknown>;
+    if (typeof x.timestamp !== "string") return { value: null, problem: "采样缺少时间戳" };
+    const ts = new Date(x.timestamp).getTime();
+    if (!Number.isFinite(ts)) return { value: null, problem: "采样时间戳无法解析" };
+    const game = typeof x.gameextrainfo === "string" ? x.gameextrainfo.trim() : "";
+    const gameid = typeof x.gameid === "string" ? x.gameid : "";
+    if (key === "polls") {
+      rows.push({ ts, me: true, id: "me", name: "我", game, gameid });
+    } else {
+      const nm = typeof x.personaname === "string" ? x.personaname : "";
+      const sid = typeof x.steamid === "string" ? x.steamid : "";
+      if (!nm && !sid) return { value: null, problem: "采样缺少身份" };
+      rows.push({ ts, me: false, id: sid || nm, name: nm || sid, game, gameid });
+    }
+  }
+  return { value: rows, problem: null };
+}
+
+/* merge ADJACENT same-identity same-game samples only (polling repeats one
+   session every 30 s — the reader wants events, not heartbeats). Samples
+   sort oldest→newest first, so a run keeps start ≤ end in real order.
+   `isLatest` marks the run that still is that identity's newest sample —
+   whether it may read 正在玩 is decided against the ticking clock, so a
+   run whose last sample is hours old can never pose as current. */
+function buildWireEvents(a: WireRow[] | null, b: WireRow[] | null): WireEvent[] {
+  const rows = [...(a ?? []), ...(b ?? [])].sort((x, y) => x.ts - y.ts);
+  const lastSeen = new Map<string, number>();
+  for (const e of rows) {
+    const prev = lastSeen.get(e.id);
+    if (prev === undefined || e.ts > prev) lastSeen.set(e.id, e.ts);
+  }
+  const runs: WireEvent[] = [];
+  for (const e of rows) {
+    if (!e.game) continue;
+    const gameKey = e.gameid || normGame(e.game);
+    const last = runs[runs.length - 1];
+    if (last && last.id === e.id && last.gameKey === gameKey) {
+      last.end = e.ts;
+      last.count += 1;
+      continue;
+    }
+    runs.push({ who: e.name, me: e.me, id: e.id, game: e.game, gameKey, start: e.ts, end: e.ts, count: 1, isLatest: false, now: false });
+  }
+  for (const ev of runs) ev.isLatest = lastSeen.get(ev.id) === ev.end;
+  return runs.sort((x, y) => y.end - x.end || y.start - x.start);
+}
+
+/* start–end ascending; the date rides along once the run is not today or
+   crosses midnight (跨日补日期) */
+function wireSpan(ev: WireEvent): string {
+  const dayOf = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: CN_TZ });
+  const clock = (t: number) => fmtClock(new Date(t).toISOString());
+  const mmdd = (t: number) => {
+    const d = dayOf(t);
+    return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+  };
+  const today = todayIso();
+  const startDay = dayOf(ev.start);
+  const endDay = dayOf(ev.end);
+  if (ev.count === 1) return startDay === today ? clock(ev.start) : `${mmdd(ev.start)} ${clock(ev.start)}`;
+  const span = `${clock(ev.start)}–${clock(ev.end)}`;
+  if (startDay === endDay) return startDay === today ? span : `${mmdd(ev.start)} ${span}`;
+  return `${mmdd(ev.start)} ${clock(ev.start)}–${mmdd(ev.end)} ${clock(ev.end)}`;
+}
+
+type PresenceRow = { name: string; avatar: string; minutes: number; game: string };
+
+/* presence rows validate before ranking: a bad minutes value is a format
+   problem, never a 0 placeholder */
+function parsePresenceToday(raw: unknown): Shape<PresenceRow[]> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.today)) return { value: null, problem: "缺少 today 数组" };
+  const rows: PresenceRow[] = [];
+  for (const item of r.today) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "在线行格式异常" };
+    const x = item as Record<string, unknown>;
+    if (typeof x.name !== "string") return { value: null, problem: "在线行缺少 name" };
+    if (typeof x.minutes !== "number" || !Number.isFinite(x.minutes) || x.minutes < 0) return { value: null, problem: "在线分钟无效" };
+    rows.push({
+      name: x.name,
+      avatar: typeof x.avatar === "string" ? x.avatar : "",
+      minutes: x.minutes,
+      game: typeof x.game === "string" ? x.game : "",
+    });
+  }
+  return { value: rows, problem: null };
+}
+
+/* 实报分钟：不足一小时写「42 分」，跨小时写「1 h 22 分」，不四舍五入 */
+function presenceMin(minutes: number): string {
+  const m = Math.round(minutes);
+  if (m >= 60) return `${Math.floor(m / 60)} h ${m % 60} 分`;
+  return `${m} 分`;
+}
+
+/* one wire row on the rail: the newest run carries the large type and the
+   vermilion dot; an ongoing run reads 正在玩, history reads 玩过. Game
+   names stay in body ink (§2: 活动流任何游戏名统一正文墨色). */
+function wireRowNode(e: WireEvent, key: string, opts: { lead: boolean }): ReactNode {
+  const verb = e.now ? "正在玩" : "玩过";
+  const n = e.count > 1 ? `采样 ${e.count} 次` : "";
+  const tip = [`${e.who} ${verb} ${e.game}`, wireSpan(e), n || "单次采样"];
+  return (
+    <li
+      key={key}
+      className={`wire-row${opts.lead ? " lead" : ""}`}
+      onPointerEnter={(ev) => {
+        if (ev.pointerType === "mouse") showTip(ev.clientX, ev.clientY, tip);
+      }}
+      onPointerMove={(ev) => {
+        if (ev.pointerType === "mouse") moveTip(ev.clientX, ev.clientY);
+      }}
+      onPointerLeave={() => hideTip()}
+    >
+      <span className="tm">{wireSpan(e)}</span>
+      <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
+      <span className={`wd-verb${e.now ? " now" : ""}`}>{verb}</span>
+      <span className="gm">{e.game}</span>
+      {n && <span className="wd-n">{n}</span>}
+    </li>
+  );
+}
+
 function WireBand() {
   const self = usePoll<PollsResp>("/api/polls?limit=24", 30000, 6);
   const fr = usePoll<FriendPollsResp>("/api/friend-polls?limit=36", 30000, 6);
   const pres = usePoll<PresenceTodayResp>("/api/presence-today", 120000, 5);
-  const events = useMemo(() => {
-    const a = (self.data?.polls ?? []).filter((p) => p.gameextrainfo).map((p) => ({ ts: p.timestamp, who: "ME", me: true, game: p.gameextrainfo }));
-    const b = (fr.data?.friend_polls ?? []).filter((p) => p.gameextrainfo).map((p) => ({ ts: p.timestamp, who: p.personaname, me: false, game: p.gameextrainfo }));
-    const sorted = [...a, ...b].sort((x, y) => (y.ts > x.ts ? 1 : -1));
-    // merge consecutive same who+game runs (polling repeats one session
-    // every 30s — the reader wants events, not heartbeats)
-    const merged: { ts: string; tsEnd: string; who: string; me: boolean; game: string; count: number }[] = [];
-    for (const e of sorted) {
-      const last = merged[merged.length - 1];
-      if (last && last.who === e.who && last.game === e.game) {
-        last.count += 1;
-        last.tsEnd = e.ts;
-        continue;
-      }
-      merged.push({ ts: e.ts, tsEnd: e.ts, who: e.who, me: e.me, game: e.game, count: 1 });
-    }
-    return merged.slice(0, 12);
-  }, [self.data, fr.data]);
-  const top = (pres.data?.today ?? []).slice(0, 6);
-  const maxMin = Math.max(...top.map((r) => r.minutes), 1);
-  // one source failing without data means "unknown", not "nothing happened"
-  const eventsFailed = (self.error != null && !self.data) || (fr.error != null && !fr.data);
-  const eventsWaiting = !self.data && !fr.data;
-  // last seen transmission: the first observation is history, a later one
-  // is news (the telegraph frame breathes once on it)
-  const lastTs = useRef<string | null>(null);
-  // one-shot "new transmission" breath on the Telegraph frame (.note-hot) —
-  // driven as a plain DOM class (imperative one-shot visual, no re-render)
-  const hotTimer = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (hotTimer.current !== null) window.clearTimeout(hotTimer.current);
+  const selfShape = useMemo(() => parseWireSource(self.data, "polls"), [self.data]);
+  const frShape = useMemo(() => parseWireSource(fr.data, "friend_polls"), [fr.data]);
+  const selfOk = self.data != null && selfShape.value !== null;
+  const frOk = fr.data != null && frShape.value !== null;
+  /* a 30 s tick keeps the 正在玩 gate honest without calling the clock
+     during render (the same pattern useAge uses for its own tick) */
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(t);
   }, []);
+  const events = useMemo(
+    () =>
+      buildWireEvents(selfShape.value, frShape.value).map((e) => ({
+        ...e,
+        now: e.isLatest && nowMs - e.end <= 15 * 60000,
+      })),
+    [selfShape, frShape, nowMs],
+  );
+  const wireEvents = events.slice(0, 12);
+  const wireWaiting = !selfOk && !frOk && self.error == null && fr.error == null;
+  const wireAllFailed = !selfOk && !frOk && (self.error != null || fr.error != null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  /* new event → the timeline ink dot fades in once (180 ms), driven as a
+     plain DOM class (imperative one-shot visual, no re-render — the same
+     pattern the old telegraph frame used). Quiet polls replay nothing;
+     reduced motion never adds the class at all. */
+  const lastEventKey = useRef<string | null>(null);
+  const pulseTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (pulseTimer.current !== null) window.clearTimeout(pulseTimer.current);
+    },
+    [],
+  );
   useEffect(() => {
     const first = events[0];
     if (!first) return;
-    if (lastTs.current === null) {
-      lastTs.current = first.ts; // first observation: don't celebrate history
+    const key = `${first.id}|${first.start}`;
+    if (lastEventKey.current === null) {
+      lastEventKey.current = key; // first observation is history, not news
       return;
     }
-    if (first.ts > lastTs.current) {
-      lastTs.current = first.ts;
-      // Telegraph frame breath — same lastTs dedup guarantees; fully
-      // skipped under prefers-reduced-motion (no class, no timer at all)
+    if (key !== lastEventKey.current) {
+      lastEventKey.current = key;
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const tel = document.querySelector<HTMLElement>('.note[data-mark="telegraph"]');
-        if (tel) {
-          if (!tel.classList.contains("note-hot")) tel.classList.add("note-hot");
-          if (hotTimer.current !== null) window.clearTimeout(hotTimer.current);
-          hotTimer.current = window.setTimeout(() => {
-            tel.classList.remove("note-hot");
-            hotTimer.current = null;
-          }, 1250);
+        const lead = document.querySelector<HTMLElement>("#s02 .wire-rail .wire-row.lead");
+        if (lead) {
+          if (pulseTimer.current !== null) window.clearTimeout(pulseTimer.current);
+          lead.classList.remove("pulse");
+          void lead.offsetWidth; // restart the one-shot animation if it is mid-run
+          lead.classList.add("pulse");
+          pulseTimer.current = window.setTimeout(() => {
+            lead.classList.remove("pulse");
+            pulseTimer.current = null;
+          }, 400);
         }
       }
     }
   }, [events]);
 
+  const presAge = useAge(pres.updatedAt);
+  const presShape = useMemo(() => parsePresenceToday(pres.data), [pres.data]);
+  const presStatus = pollStatus(pres, presShape, presAge);
+  const presFresh = freshnessNote(presStatus.fresh, presStatus.refreshFailed);
+  const presTop = presStatus.usable ? (presShape.value ?? []).slice(0, 6) : [];
+  /* when every row reports the same minute the bars carry zero information
+     — fall back to an aligned number column instead of full-width bars */
+  const presEqual = presTop.length > 0 && presTop.every((r) => r.minutes === presTop[0].minutes);
+  const presMax = presTop.length ? Math.max(...presTop.map((r) => r.minutes)) : 0;
+  const presHealthy = presStatus.current && presStatus.usable;
+
   return (
     <Section no="02" title="动态与在线" hint="最近的游玩事件 · 今日在线分钟">
       <div className="band-row" data-cols="b">
-        <Note seed={2} dy={0} rot={0} title="实时动态" hint="游戏事件 · 连续轮询已合并" mark="telegraph">
-          {events.map((e, i) => {
-            const count = e.count > 1 ? ` ×${e.count}` : "";
-            const lines = [`${e.who} ▸ ${e.game}${count}`, `${fmtClock(e.tsEnd)} – ${fmtClock(e.ts)}`, new Date(e.ts).toLocaleString("zh-CN", { timeZone: "Asia/Singapore" })];
-            return (
-              <div
-                key={`${e.ts}-${e.who}`}
-                className="wire-row"
-                style={{ animation: `wire-in 0.35s var(--ease) backwards`, animationDelay: `${Math.min(i, 10) * 55}ms` }}
-                onPointerEnter={(ev) => {
-                  if (ev.pointerType === "mouse") showTip(ev.clientX, ev.clientY, lines);
-                }}
-                onPointerMove={(ev) => {
-                  if (ev.pointerType === "mouse") moveTip(ev.clientX, ev.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className="tm">{fmtClock(e.ts)}{e.count > 1 ? `–${fmtClock(e.tsEnd)}` : ""}</span>
-                <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
-                <span className="gm" style={{ "--gc": crayon(e.game).solid, "--gc-b": crayon(e.game).bright } as CSSProperties}>▸ {e.game}{count}</span>
-              </div>
-            );
-          })}
-          {events.length === 0 && (
-            <div className="wire-row"><span className="gm">
-              {eventsFailed
-                ? "实时动态加载失败 · 将自动重试"
-                : eventsWaiting
-                  ? self.fetching || fr.fetching ? "正在载入动态…" : "暂无动态数据"
-                  : "最近没有游玩记录"}
-            </span></div>
+        <Note seed={2} title="实时动态" mark="telegraph">
+          {wireEvents.length > 0 && (
+            <ol className="wire-rail">
+              {wireEvents.slice(0, 6).map((e) => wireRowNode(e, `${e.id}-${e.start}-${e.gameKey}`, { lead: e === wireEvents[0] }))}
+            </ol>
           )}
+          {wireEvents.length > 6 && (
+            <details className="sec-details" onToggle={(e) => setMoreOpen((e.target as HTMLDetailsElement).open)}>
+              <summary>{moreOpen ? "收起其余事件" : `展开其余 ${wireEvents.length - 6} 条`}</summary>
+              <ol className="wire-rail">
+                {wireEvents.slice(6).map((e) => wireRowNode(e, `${e.id}-${e.start}-${e.gameKey}`, { lead: false }))}
+              </ol>
+            </details>
+          )}
+          {wireEvents.length === 0 && (
+            <div className="wire-row">
+              <span className="gm">
+                {wireWaiting ? "正在载入动态…" : wireAllFailed ? "动态未能载入 · 将自动重试" : "最近没有游玩记录"}
+              </span>
+            </div>
+          )}
+          {self.error != null && !selfOk && <StateLine tone="bad">我的动态未能同步 · 将自动重试</StateLine>}
+          {fr.error != null && !frOk && <StateLine tone="bad">好友动态未能同步 · 将自动重试</StateLine>}
+          {self.data != null && selfShape.value === null && <StateLine tone="bad">我的动态格式异常 · 将自动重试</StateLine>}
+          {fr.data != null && frShape.value === null && <StateLine tone="bad">好友动态格式异常 · 将自动重试</StateLine>}
         </Note>
-        <Note seed={3} dy={0} rot={0} title="今日在线" hint="在线分钟 · 排行" count="今日">
-          {(() => {
-            // when every row sits at the poll cap the bars carry zero
-            // information — fall back to a pure text ranking
-            const allCapped = top.length > 1 && top.every((r) => Math.round((r.minutes / maxMin) * 100) >= 97);
-            return top.map((r, i) => {
+        <Note seed={3} title="今日在线" hint={presHealthy ? `实报分钟 · ${presFresh.text}` : "实报分钟"}>
+          <div aria-busy={presStatus.waiting || undefined}>
+            {presStatus.waiting && <StateLine tone="">正在同步在线时长…</StateLine>}
+            {presStatus.formatProblem !== null && <StateLine tone="bad">在线时长暂不可用 · 数据格式异常，将自动重试</StateLine>}
+            {presStatus.failedEmpty && <StateLine tone="bad">在线时长未能载入 · 将自动重试</StateLine>}
+            {presStatus.usable && !presStatus.current && presTop.length > 0 && (
+              <StateLine tone={presFresh.tone}>{presFresh.text}</StateLine>
+            )}
+            {presTop.map((r, i) => {
               const nm = dispName(r.name);
-              const lines = [nm, `今日在线 ${hoursFmt(r.minutes)} · 第 ${i + 1} 名`];
+              const tip = [nm, `今日在线 ${presenceMin(r.minutes)} · 第 ${i + 1} 名`, r.game ? `在玩 ${r.game}` : ""].filter(Boolean);
               return (
                 <div
-                  key={r.name}
+                  key={`${r.name}-${i}`}
                   className="ladder-row"
                   onPointerEnter={(e) => {
-                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                    else flashTip(e.clientX, e.clientY, lines);
+                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, tip);
+                    else flashTip(e.clientX, e.clientY, tip);
                   }}
                   onPointerMove={(e) => {
                     if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
@@ -1305,117 +1475,215 @@ function WireBand() {
                     {r.avatar ? <img className="hava" src={r.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
                     <span className="nm-t">{nm}</span>
                   </span>
-                  {!allCapped && <span className="cbar"><i style={{ width: Math.round((r.minutes / maxMin) * 100) + "%" }} /></span>}
-                  <span className="hrs">{Math.round((r.minutes / maxMin) * 100) >= 97 ? "≥ " : ""}{hoursFmt(r.minutes)}</span>
+                  {!presEqual && <span className="cbar"><i style={{ width: `${presMax > 0 ? Math.round((r.minutes / presMax) * 100) : 0}%` }} /></span>}
+                  <span className="hrs">{presenceMin(r.minutes)}</span>
                 </div>
               );
-            });
-          })()}
-          {top.length === 0 && <div className="wire-row"><span className="gm">今日还没有在线记录</span></div>}
+            })}
+            {presStatus.usable && presTop.length === 0 && <div className="wire-row"><span className="gm">今日还没有在线记录</span></div>}
+          </div>
         </Note>
       </div>
     </Section>
   );
 }
 
-/* ── 03 双周排行 — the ladder ── */
-type TwoWeekRow = { name: string; avatar: string; hours: number; isSelf: boolean };
+/* ── 03 双周排行 — the ladder ──
+   C2（PLAN §4 s03）：近 14 天与累计各自成榜、互不回退混算；成功空数组
+   写明并保留切换；整榜同域一条轴，展开保留全部名次；当前榜有 is_self
+   才有「定位到我」；直接用返回的 rank；接口无 steamid，不开档案。 */
 
-/* Validate before calculating. Only leaderboard_2weeks[].two_week_hours is
-   read; the cumulative board is never a fallback. A valid empty array is a
-   real empty state; missing array / null or non-object row / missing name /
-   non-numeric or negative two_week_hours is a format problem, so a bad row
-   renders as data unavailable (never throws, never breaks the subscription)
-   and the next valid poll restores the list automatically. */
-function parseTwoWeekLadder(raw: unknown): Shape<TwoWeekRow[]> {
+type LadderRow = { name: string; avatar: string; hours: number; isSelf: boolean; rank: number };
+type LadderMode = "2w" | "total";
+
+const LADDER_BOARDS = {
+  "2w": { key: "leaderboard_2weeks", field: "two_week_hours", label: "近 14 天" },
+  total: { key: "leaderboard_total", field: "hours", label: "累计" },
+} as const;
+
+/* only the chosen board's own array and hour field are read — the other
+   board is never a fallback, so the two scopes can never mix. A valid
+   empty array is a real empty state; a bad row is a format problem. */
+function parseLadderBoard(raw: unknown, mode: LadderMode): Shape<LadderRow[]> {
   if (raw == null) return { value: null, problem: null };
   if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const board = LADDER_BOARDS[mode];
   const r = raw as Record<string, unknown>;
-  if (!Array.isArray(r.leaderboard_2weeks)) return { value: null, problem: "缺少 leaderboard_2weeks 数组" };
-  const rows: TwoWeekRow[] = [];
-  for (const item of r.leaderboard_2weeks) {
+  const list = r[board.key];
+  if (!Array.isArray(list)) return { value: null, problem: `缺少 ${board.key} 数组` };
+  const rows: LadderRow[] = [];
+  for (const item of list) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "榜单行格式异常" };
     const x = item as Record<string, unknown>;
     if (typeof x.name !== "string") return { value: null, problem: "榜单行缺少 name" };
-    const hrs = x.two_week_hours;
-    if (typeof hrs !== "number" || !Number.isFinite(hrs) || hrs < 0) return { value: null, problem: "two_week_hours 无效" };
+    const hrs = x[board.field];
+    if (typeof hrs !== "number" || !Number.isFinite(hrs) || hrs < 0) return { value: null, problem: `${board.field} 无效` };
     rows.push({
       name: x.name,
       avatar: typeof x.avatar === "string" ? x.avatar : "",
       hours: hrs,
       isSelf: x.is_self === true,
+      rank: typeof x.rank === "number" && Number.isFinite(x.rank) && x.rank >= 1 ? x.rank : rows.length + 1,
     });
   }
+  rows.sort((a, b) => a.rank - b.rank);
   return { value: rows, problem: null };
+}
+
+/* segmented native radios: arrow keys switch, every label is a ≥44px
+   target, the focus ring rides the text — no custom widget behaviour */
+function SegToggle<T extends string>({ legend, value, options, onChange }: {
+  legend: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <fieldset className="seg">
+      <legend>{legend}</legend>
+      {options.map((o) => (
+        <label key={o.value} className={value === o.value ? "on" : ""}>
+          <input
+            type="radio"
+            name={`seg-${legend}`}
+            value={o.value}
+            checked={value === o.value}
+            onChange={() => onChange(o.value)}
+          />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/* viewport bucket for the first slice: 10 desktop / 6 phone / 5 at 320 —
+   the whole board still sets the axis; expansion keeps every rank */
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const fn = (e: MediaQueryListEvent) => setOn(e.matches);
+    mq.addEventListener("change", fn);
+    return () => mq.removeEventListener("change", fn);
+  }, [query]);
+  return on;
+}
+
+function ladderRowNode(r: LadderRow, max: number): ReactNode {
+  const nm = dispName(r.name);
+  const lines = [nm, `第 ${r.rank} 名 · ${hoursFmt(r.hours * 60)}`];
+  return (
+    <div
+      key={`rk-${r.rank}-${r.name}`}
+      tabIndex={r.isSelf ? -1 : undefined}
+      className={`ladder-row${r.isSelf ? " me" : ""}${r.rank === 1 ? " first" : ""}`}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+        else flashTip(e.clientX, e.clientY, lines);
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+      }}
+      onPointerLeave={() => hideTip()}
+    >
+      <span className="rk">{String(r.rank).padStart(2, "0")}</span>
+      <span className={`nm${r.avatar ? " has-ava" : ""}`}>
+        {r.avatar ? <img className="hava" src={r.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
+        <span className="nm-t">{nm}</span>
+      </span>
+      <span className="cbar"><i style={{ width: `${max > 0 ? Math.round((r.hours / max) * 100) : 0}%` }} /></span>
+      <span className="hrs">{hoursFmt(r.hours * 60)}</span>
+    </div>
+  );
 }
 
 function LadderBand() {
   const l = usePoll<LeaderboardsResp>("/api/leaderboards", 120000, 5);
   const age = useAge(l.updatedAt);
-  const parsed = parseTwoWeekLadder(l.data);
-  const status = pollStatus(l, parsed, age);
-  const rows = status.usable ? parsed.value : null;
-  const max = rows && rows.length > 0 ? Math.max(...rows.map((r) => r.hours), 1) : 1;
-  const sum2w = rows ? rows.reduce((a, r) => a + r.hours, 0) : null;
+  const [mode, setMode] = useState<LadderMode>("2w");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDetailsElement | null>(null);
+  const board2w = useMemo(() => parseLadderBoard(l.data, "2w"), [l.data]);
+  const boardTotal = useMemo(() => parseLadderBoard(l.data, "total"), [l.data]);
+  const board = mode === "2w" ? board2w : boardTotal;
+  const label = LADDER_BOARDS[mode].label;
+  const status = pollStatus(l, board, age);
+  const rows = status.usable ? board.value : null;
   const fresh = freshnessNote(status.fresh, status.refreshFailed);
-  /* Healthy populated board: sync time rides the inline hint, no added row.
-     Empty/loading/failed/stale/expired states render the visible state line. */
   const healthy = status.current && rows !== null && rows.length > 0;
+  /* one axis for the WHOLE board — slicing or expansion never re-scales it */
+  const max = rows && rows.length > 0 ? Math.max(...rows.map((r) => r.hours)) : 0;
+  const sumH = rows ? rows.reduce((a, r) => a + r.hours, 0) : null;
+  const selfRow = rows?.find((r) => r.isSelf) ?? null;
+  const w1024 = useMedia("(min-width: 1024px)");
+  const w480 = useMedia("(min-width: 480px)");
+  const firstCount = w1024 ? 10 : w480 ? 6 : 5;
+  const visible = rows ? (moreOpen ? rows : rows.slice(0, firstCount)) : [];
+  const rest = rows && rows.length > firstCount ? rows.slice(firstCount) : [];
+  /* 定位到我: expand the board, then bring the is_self row into the middle
+     of the viewport and focus it (the row is tabIndex -1) */
+  const locateMe = useCallback(() => {
+    const det = moreRef.current;
+    if (det && !det.open) det.open = true;
+    setMoreOpen(true);
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>("#s03 .ladder-row.me");
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      el.focus({ preventScroll: true });
+    });
+  }, []);
   let lineText: string;
   let lineTone: StateTone;
   if (status.waiting) {
-    lineText = "正在同步双周排行…";
+    lineText = `正在同步${label}排行…`;
     lineTone = "";
   } else if (status.formatProblem !== null) {
-    lineText = "双周排行暂不可用 · 数据格式异常，将自动重试";
+    lineText = `${label}排行暂不可用 · 数据格式异常，将自动重试`;
     lineTone = "bad";
   } else if (status.failedEmpty) {
-    lineText = "双周排行未能载入 · 将自动重试";
+    lineText = `${label}排行未能载入 · 将自动重试`;
     lineTone = "bad";
   } else if (rows && rows.length === 0) {
-    lineText = `近 14 天还没有人上榜 · ${fresh.text}`;
+    const suffix = fresh.tone === "ok" ? "" : ` · ${fresh.text}`;
+    lineText = mode === "2w" ? `近 14 天还没有人上榜，可切换累计查看${suffix}` : `累计还没有上榜记录${suffix}`;
     lineTone = fresh.tone === "ok" ? "" : fresh.tone;
   } else {
     lineText = fresh.text;
     lineTone = fresh.tone;
   }
   return (
-    <Section no="03" title="双周排行" hint="近两周时长 · 全员，我的行高亮">
+    <Section no="03" title="双周排行" hint="近 14 天 / 累计 · 全员">
       <div className="band-row" data-cols="f">
-        <Note seed={4} dy={0} rot={0} title="两周 · 天梯" hint={healthy ? `时长 · 所有人 · ${fresh.text}` : "时长 · 所有人"} count={rows ? `${rows.length} 名上榜` : undefined}>
+        <Note seed={4} title="时长排行" hint={healthy ? `${label} · ${fresh.text}` : label} count={rows ? `${rows.length} 名上榜` : undefined}>
           <div aria-busy={status.waiting || undefined}>
+            <SegToggle<LadderMode>
+              legend="排行口径"
+              value={mode}
+              options={[
+                { value: "2w", label: "近 14 天" },
+                { value: "total", label: "累计" },
+              ]}
+              onChange={setMode}
+            />
             <div className="stat-row">
-              <div className="stat"><div className="n">{rows && sum2w !== null ? hoursFmt(sum2w * 60) : "—"}</div><div className="l">Σ 双周总时长</div></div>
+              <div className="stat"><div className="n">{sumH !== null ? hoursFmt(sumH * 60) : "—"}</div><div className="l">{label}总时长</div></div>
               <div className="stat"><div className="n">{rows ? rows.length : "—"}</div><div className="l">上榜人数</div></div>
+              {selfRow && <button type="button" className="loc-btn" onClick={locateMe}>定位到我</button>}
             </div>
             {!healthy && <StateLine tone={lineTone}>{lineText}</StateLine>}
-            {rows?.map((r, i) => {
-              const hrs = r.hours;
-              const nm = dispName(r.name);
-              const lines = [`${nm}`, `第 ${i + 1} 名 · ${hoursFmt(hrs * 60)}`, "双周窗口"];
-              return (
-                <div
-                  key={`${r.name}-${i}`}
-                  className={`ladder-row${r.isSelf ? " me" : ""}`}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                    else flashTip(e.clientX, e.clientY, lines);
-                  }}
-                  onPointerMove={(e) => {
-                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                  }}
-                  onPointerLeave={() => hideTip()}
-                >
-                  <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
-                  <span className={`nm${r.avatar ? " has-ava" : ""}`}>
-                    {r.avatar ? <img className="hava" src={r.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
-                    <span className="nm-t">{nm}</span>
-                  </span>
-                  <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
-                  <span className={`hrs${hrs < 60 ? " weak" : ""}`}>{hoursFmt(hrs * 60)}</span>
-                </div>
-              );
-            })}
+            {rows !== null && rows.length > 0 && (
+              <>
+                <div className="ladder-list">{visible.map((r) => ladderRowNode(r, max))}</div>
+                {rest.length > 0 && (
+                  <details ref={moreRef} className="sec-details" onToggle={(e) => setMoreOpen((e.target as HTMLDetailsElement).open)}>
+                    <summary>{moreOpen ? "收起名次" : `展开其余 ${rest.length} 名`}</summary>
+                    <div className="ladder-list">{rest.map((r) => ladderRowNode(r, max))}</div>
+                  </details>
+                )}
+              </>
+            )}
           </div>
         </Note>
       </div>
@@ -1423,44 +1691,133 @@ function LadderBand() {
   );
 }
 
-/* ── 04 我的时间 — 60-day char history + weekly rhythm (surface ground,
-   the boundary line carries the accent colour once on enter) ── */
+/* ── 04 我的时间 — 60-day curve on real dates + weekly rhythm ──
+   C3（PLAN §4 s04）：轴按返回的 end 与 daily[].d 真实日期展开，不默认
+   截到今天；峰值只标一个点，超过 24 小时就地说明并给精确值；汇总只留
+   合计与连续天数，summary 为空对象时绝不 toFixed(undefined)；有效的 0
+   保留，缺测断线；选日一行可读、range 前后各一个 ≥44px 步进键。 */
+
+type DailyPoint = { d: string; hours: number; games: number; topGame: string | null };
+
+/* validate before charting: each row needs a real calendar date and a
+   finite hour value; a missing/broken payload is a format problem — never
+   a flat zero line */
+function parseDaily(raw: unknown): Shape<{ end: string; days: DailyPoint[] }> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.daily)) return { value: null, problem: "缺少 daily 数组" };
+  const days: DailyPoint[] = [];
+  for (const item of r.daily) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "逐日行格式异常" };
+    const x = item as Record<string, unknown>;
+    if (typeof x.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.d)) return { value: null, problem: "逐日行缺少日期" };
+    if (typeof x.hours !== "number" || !Number.isFinite(x.hours) || x.hours < 0) return { value: null, problem: "hours 无效" };
+    days.push({
+      d: x.d,
+      hours: x.hours,
+      games: typeof x.games === "number" && Number.isFinite(x.games) ? x.games : 0,
+      topGame: typeof x.top_game === "string" ? x.top_game : null,
+    });
+  }
+  const end = typeof r.end === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.end) ? r.end : days.length ? days[days.length - 1].d : "";
+  return { value: { end, days }, problem: null };
+}
+
+type RhythmDay = { wd: number; days: number; playedDays: number; avgH: number; maxH: number };
+type RhythmData = { weekday: RhythmDay[]; meHourly: { h: number; v: number }[] };
+
+function parseRhythm(raw: unknown): Shape<RhythmData> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.weekday)) return { value: null, problem: "缺少 weekday 数组" };
+  const weekday: RhythmDay[] = [];
+  for (const item of r.weekday) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "星期行格式异常" };
+    const x = item as Record<string, unknown>;
+    if (typeof x.wd !== "number" || !Number.isInteger(x.wd) || x.wd < 0 || x.wd > 6) return { value: null, problem: "星期编号无效" };
+    if (typeof x.avg_h !== "number" || !Number.isFinite(x.avg_h) || x.avg_h < 0) return { value: null, problem: "avg_h 无效" };
+    if (typeof x.max_h !== "number" || !Number.isFinite(x.max_h) || x.max_h < 0) return { value: null, problem: "max_h 无效" };
+    weekday.push({
+      wd: x.wd,
+      days: typeof x.days === "number" && Number.isFinite(x.days) ? x.days : 0,
+      playedDays: typeof x.played_days === "number" && Number.isFinite(x.played_days) ? x.played_days : 0,
+      avgH: x.avg_h,
+      maxH: x.max_h,
+    });
+  }
+  const meHourly: { h: number; v: number }[] = [];
+  if (r.me_hourly != null) {
+    if (typeof r.me_hourly !== "object" || Array.isArray(r.me_hourly)) return { value: null, problem: "me_hourly 格式异常" };
+    for (const [k, v] of Object.entries(r.me_hourly as Record<string, unknown>)) {
+      const h = Number(k);
+      const val = typeof v === "number" ? v : Number.NaN;
+      if (!Number.isInteger(h) || h < 0 || h > 23 || !Number.isFinite(val) || val < 0) return { value: null, problem: "me_hourly 采样无效" };
+      meHourly.push({ h, v: val });
+    }
+    meHourly.sort((a, b) => a.h - b.h);
+  }
+  return { value: { weekday, meHourly }, problem: null };
+}
+
+/* exact hour readout: the source value itself (≤2 decimals), never
+   truncated to 24, never normalised into a different number */
+const fmtHoursExact = (h: number): string => `${Math.round(h * 100) / 100}`;
+
+/* the collector's wd=0 is Sunday; the desk reads Monday→Sunday */
+const RHYTHM_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
 function RhythmNote() {
   const r = usePoll<PlayRhythmResp>("/api/play-rhythm", 600000, 3);
-  const wd = r.data?.weekday ?? [];
-  const maxA = Math.max(...wd.map((x) => x.avg_h), 1);
-  const hourly = useMemo(
-    () => (r.data?.me_hourly ? Object.entries(r.data.me_hourly).map(([h, v]) => ({ h: Number(h), v })).sort((a, b) => a.h - b.h) : []),
-    [r.data],
+  const age = useAge(r.updatedAt);
+  const shape = useMemo(() => parseRhythm(r.data), [r.data]);
+  const status = pollStatus(r, shape, age);
+  const data = status.usable ? shape.value : null;
+  const fresh = freshnessNote(status.fresh, status.refreshFailed);
+  const rows = useMemo(
+    () => (data ? RHYTHM_ORDER.map((w) => data.weekday.find((x) => x.wd === w)).filter((x): x is RhythmDay => x != null) : []),
+    [data],
   );
+  const maxA = rows.length ? Math.max(...rows.map((x) => x.avgH)) : 0;
+  const allEqual = rows.length > 1 && rows.every((x) => x.avgH === rows[0].avgH);
+  const hourly = useMemo(() => data?.meHourly ?? [], [data]);
   const T = useMemo(() => quartiles(hourly.map((x) => x.v).filter((v) => v > 0)), [hourly]);
-  const tipFor = (x: { wd: number; days: number; played_days: number; avg_h: number; max_h: number }) =>
-    [`${WD_LABELS[x.wd]} · 平均 ${x.avg_h.toFixed(1)} 小时`, `峰值 ${x.max_h.toFixed(1)} 小时 · ${x.played_days}/${x.days} 天有游玩`];
-  const tip = (x: number, y: number, t: string, lines: string[]) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
+  const healthy = status.current && data !== null;
   return (
-    <Note seed={17} dy={0} rot={0} title="每周节奏" hint="平均小时 · 按星期" count={r.data ? "7 天" : undefined}>
-      {wd.map((x) => {
-        const lines = tipFor(x);
-        return (
-          <div
-            key={x.wd}
-            className="ladder-row"
-            onPointerEnter={(e) => tip(e.clientX, e.clientY, e.pointerType, lines)}
-            onPointerMove={(e) => {
-              if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-            }}
-            onPointerLeave={() => hideTip()}
-          >
-            <span className="rk">{WD_LABELS[x.wd]}</span>
-            <span className="cbar"><i style={{ width: Math.round((x.avg_h / maxA) * 100) + "%" }} /></span>
-            <span className="hrs">{x.avg_h.toFixed(1)} h</span>
-          </div>
-        );
-      })}
+    <Note seed={17} title="每周节奏" hint={healthy ? `历史周均 · ${fresh.text}` : "历史周均 · 按星期"}>
+      {status.waiting && <StateLine tone="">正在同步每周节奏…</StateLine>}
+      {status.formatProblem !== null && <StateLine tone="bad">每周节奏暂不可用 · 数据格式异常，将自动重试</StateLine>}
+      {status.failedEmpty && <StateLine tone="bad">每周节奏未能载入 · 将自动重试</StateLine>}
+      {rows.length > 0 && (
+        <div className="ladder-list">
+          {rows.map((x) => {
+            const tip = [`周${WD_LABELS[x.wd]} · 平均 ${fmtHoursExact(x.avgH)} 小时`, `峰值 ${fmtHoursExact(x.maxH)} 小时 · ${x.playedDays}/${x.days} 天有游玩`];
+            return (
+              <div
+                key={x.wd}
+                className="ladder-row rhythm-row"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, tip);
+                  else flashTip(e.clientX, e.clientY, tip);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className="rk">{`周${WD_LABELS[x.wd]}`}</span>
+                {!allEqual && <span className="cbar"><i style={{ width: `${maxA > 0 ? Math.round((x.avgH / maxA) * 100) : 0}%` }} /></span>}
+                <span className="hrs">{fmtHoursExact(x.avgH)} h</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {hourly.length > 0 && (
         <>
-          <div className="dossier-sec" style={{ marginTop: 8 }}>我的小时热力</div>
-          <div className="heat-cells mini" title="按时刻的游玩密度 · 自身四分位">
+          <div className="dossier-sec" style={{ marginTop: 8 }}>按小时统计的在线采样</div>
+          <div className="heat-cells mini" role="img" aria-label="0 至 23 时的在线采样密度，颜色深浅为自身四分位" title="在线采样密度 · 自身四分位">
             {hourly.map((x) => (
               <span key={x.h} className="hc" style={{ opacity: cellOpacity(levelOf(x.v, T)) }} />
             ))}
@@ -1473,112 +1830,390 @@ function RhythmNote() {
 
 function MyTimeBand() {
   const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
-  const daily = useMemo(() => d.data?.daily ?? [], [d.data]);
-  const maxH = Math.max(...daily.map((x) => x.hours), 1);
-  const W = daily.length * 8 || 1;
-  const best = daily.reduce<{ d: string; hours: number } | null>((b, x) => (!b || x.hours > b.hours ? { d: x.d, hours: x.hours } : b), null);
+  const age = useAge(d.updatedAt);
+  const shape = useMemo(() => parseDaily(d.data), [d.data]);
+  const status = pollStatus(d, shape, age);
+  const data = status.usable ? shape.value : null;
+  const daily = useMemo(() => data?.days ?? [], [data]);
+  const fresh = freshnessNote(status.fresh, status.refreshFailed);
+  const healthy = status.current && data !== null && daily.length > 0;
+  /* real-date axis: the span runs first→end exactly as the collector
+     recorded it; a day the collector missed stays a gap — the axis never
+     pretends the window ends "today" */
+  const geo = useMemo(() => {
+    if (!data || daily.length === 0) return null;
+    const dayNum = (iso: string) => Math.round(new Date(`${iso}T12:00:00+08:00`).getTime() / 86400000);
+    const first = daily[0].d;
+    const last = data.end && data.end >= daily[daily.length - 1].d ? data.end : daily[daily.length - 1].d;
+    const span = Math.max(dayNum(last) - dayNum(first) + 1, 1);
+    const STEP = 8;
+    const W = Math.max(span, daily.length) * STEP;
+    return {
+      first,
+      last,
+      W,
+      xOf: (iso: string) => Math.min(Math.max(dayNum(iso) - dayNum(first), 0) * STEP + 4, W - 4),
+    };
+  }, [data, daily]);
+  const maxH = daily.length ? Math.max(...daily.map((x) => x.hours)) : 0;
+  const over24 = daily.some((x) => x.hours > 24);
+  const best = daily.length ? daily.reduce<DailyPoint>((b, x) => (x.hours > b.hours ? x : b), daily[0]) : null;
   const total60 = daily.reduce((a, x) => a + x.hours, 0);
   const streak = (() => {
     let s = 0;
     for (let i = daily.length - 1; i >= 0 && daily[i].hours > 0; i--) s++;
     return s;
   })();
-  // the real summary, set as one statement — key figures ink themselves in
-  // once on enter (word-highlight); muted ink first, never hidden content
-  const s = d.data?.summary;
+  /* 汇总只保留合计与连续天数；七日均值仅在 summary.avg_7d 有效时写出 —
+     a bare summary:{} must never reach toFixed(undefined) */
+  const sum = d.data?.summary;
+  const avg7 = sum && typeof sum.avg_7d === "number" && Number.isFinite(sum.avg_7d) ? sum.avg_7d : null;
+  /* 选中日期：默认最近有效日；range 左右键、Home/End 原生可用 */
+  const [sel, setSel] = useState<number | null>(null);
+  const selIdx = Math.min(Math.max(sel ?? daily.length - 1, 0), Math.max(daily.length - 1, 0));
+  const selDay = daily.length ? daily[selIdx] : null;
   const [sumRef, sumOn] = useReveal<HTMLParagraphElement>();
+  let lineText: string;
+  let lineTone: StateTone;
+  if (status.waiting) {
+    lineText = "正在同步逐日记录…";
+    lineTone = "";
+  } else if (status.formatProblem !== null) {
+    lineText = "逐日记录暂不可用 · 数据格式异常，将自动重试";
+    lineTone = "bad";
+  } else if (status.failedEmpty) {
+    lineText = "游玩记录未能载入 · 将自动重试";
+    lineTone = "bad";
+  } else if (daily.length === 0) {
+    lineText = fresh.tone === "ok" ? "这 60 天还没有逐日记录" : `这 60 天还没有逐日记录 · ${fresh.text}`;
+    lineTone = fresh.tone === "ok" ? "" : fresh.tone;
+  } else {
+    lineText = fresh.text;
+    lineTone = fresh.tone;
+  }
   return (
-    <Section no="04" title="我的时间" hint="近 60 天每日曲线 · 每周节奏" tone="surface" lcc tall>
-      <div className="band-row" data-cols="c">
-        <RhythmNote />
-        <Note seed={5} dy={0} rot={0} title="六十天曲线" hint="每日小时 · 一天一点" count={`${streak} 天连续`}>
-          <svg className="spark" viewBox={`0 0 ${W} 44`} preserveAspectRatio="none" role="img" aria-label="最近 60 天每日游玩时长，峰值日已标出">
-            <line x1="0" y1="41.5" x2={W} y2="41.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
-            <polyline
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              points={daily.map((x, i) => `${i * 8 + 4},${41 - (x.hours / maxH) * 36}`).join(" ")}
-            />
-            {best && daily.findIndex((x) => x === best) >= 0 && (
-              <circle cx={daily.findIndex((x) => x === best) * 8 + 4} cy={41 - (best.hours / maxH) * 36} r="3" fill="currentColor" />
-            )}
-          </svg>
-          <div className="stat-row">
-            <div className="stat"><div className="n">{hoursFmt(total60 * 60)}</div><div className="l">Σ · 近 60 天</div></div>
-            <div className="stat"><div className="n">{best ? hoursFmt(best.hours * 60) : "—"}</div><div className="l">峰值日 {best ? `· ${best.d.slice(5)}` : ""}</div></div>
-          </div>
-          <p className={`sum-line${sumOn ? " on" : ""}`} ref={sumRef}>
-            近 60 天共 <em className="wh">{hoursFmt(total60 * 60)}</em>，连续游玩{" "}
-            <em className="wh">{streak}</em> 天
-            {best && (
-              <>，峰值在 {best.d.slice(5)} 的 <em className="wh">{hoursFmt(best.hours * 60)}</em></>
-            )}
-            {s && (
-              <>；近 7 天平均 <em className="wh">{s.avg_7d.toFixed(1)}</em> 小时</>
-            )}
-            。
-          </p>
+    <Section no="04" title="我的时间" hint="近 60 天逐日曲线 · 每周节奏" tone="surface" lcc tall>
+      <div className="band-row" data-cols="g">
+        <Note seed={5} title="六十天曲线" hint={healthy ? "真实日期定轴 · 一天一点" : "真实日期定轴"}>
+          {daily.length > 0 && selDay && geo && (
+            <>
+              {/* 选中日期 · 时长 · 主要游戏：图上方一行，键盘换日即读 */}
+              <div className="day-read">
+                <span className="day-read-d">{dayLabel(selDay.d)}</span>
+                <span className="day-read-h">{fmtHoursExact(selDay.hours)} 小时</span>
+                <span className="day-read-g">{selDay.topGame ?? "没有游戏记录"}</span>
+              </div>
+              <div className="curve-box">
+                <svg
+                  className="spark curve"
+                  viewBox={`0 0 ${geo.W} 100`}
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label={`近 60 天每日游玩时长曲线，${geo.first} 至 ${geo.last}，峰值 ${fmtHoursExact(best?.hours ?? 0)} 小时`}
+                >
+                  <line x1="0" y1="94" x2={geo.W} y2="94" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                  <polyline
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    points={daily.map((x) => `${geo.xOf(x.d)},${94 - (maxH > 0 ? (x.hours / maxH) * 88 : 0)}`).join(" ")}
+                  />
+                </svg>
+                {best && (
+                  <span
+                    className="peak-dot"
+                    aria-hidden="true"
+                    style={{ left: `${(geo.xOf(best.d) / geo.W) * 100}%`, top: `${94 - (maxH > 0 ? (best.hours / maxH) * 88 : 0)}%` }}
+                  />
+                )}
+              </div>
+              <div className="curve-axis" aria-hidden="true">
+                <span>{geo.first.slice(5).replace("-", "/")}</span>
+                <span>{geo.last.slice(5).replace("-", "/")}</span>
+              </div>
+              {over24 && <p className="over24">单日记录超过 24 小时，按源数据展示</p>}
+              <div className="day-pick">
+                <label className="day-pick-cap" htmlFor="s04-day-range">选日</label>
+                <button type="button" className="step" onClick={() => setSel(Math.max(selIdx - 1, 0))} disabled={selIdx <= 0} aria-label="前一日">−</button>
+                <input
+                  id="s04-day-range"
+                  className="day-range"
+                  type="range"
+                  min={0}
+                  max={Math.max(daily.length - 1, 0)}
+                  step={1}
+                  value={selIdx}
+                  onChange={(e) => setSel(Number(e.target.value))}
+                  aria-label="选择日期"
+                  aria-valuetext={selDay ? `${dayLabel(selDay.d)}，${fmtHoursExact(selDay.hours)} 小时${selDay.topGame ? `，${selDay.topGame}` : ""}` : undefined}
+                />
+                <button type="button" className="step" onClick={() => setSel(Math.min(selIdx + 1, daily.length - 1))} disabled={selIdx >= daily.length - 1} aria-label="后一日">＋</button>
+              </div>
+              <p className={`sum-line${sumOn ? " on" : ""}`} ref={sumRef}>
+                近 60 天共 <em className="wh">{hoursFmt(total60 * 60)}</em>，连续游玩{" "}
+                <em className="wh">{streak}</em> 天
+                {avg7 !== null && (
+                  <>；近 7 天平均 <em className="wh">{avg7.toFixed(1)}</em> 小时</>
+                )}
+                。
+              </p>
+              <details className="sec-details">
+                <summary>查看逐日数据</summary>
+                <div className="day-table-wrap" tabIndex={0} aria-label="逐日游玩数据表，可用方向键滚动">
+                  <table className="day-table">
+                    <thead>
+                      <tr><th scope="col">日期</th><th scope="col">时长</th><th scope="col">游戏</th></tr>
+                    </thead>
+                    <tbody>
+                      {daily.map((x) => (
+                        <tr key={x.d}><th scope="row">{x.d}</th><td>{fmtHoursExact(x.hours)} 小时</td><td>{x.topGame ?? "—"}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </>
+          )}
+          {!healthy && <StateLine tone={lineTone}>{lineText}</StateLine>}
         </Note>
+        <RhythmNote />
       </div>
     </Section>
   );
 }
 
-/* ── 05 游戏库 — the vault: library value (surface ground continues) ── */
+/* ── 05 游戏库 — the vault: priced value + ranked evidence ──
+   C4（PLAN §4 s05）：估值只讲已定价范围，币种写明 USD；覆盖尺只在
+   owned>0 且 0≤priced≤owned 时画，冲突并列原数注明范围待核；没有定价
+   明示「没有可用价格」，不把未定价推断成免费；右列按价格 / 按类型切换
+   同一位置的排名；hours_pct 是时长映射，不作款数覆盖。 */
+
+type ValueRow = { name: string | null; fmt: string; usd: number; hours: number };
+type ValueSummary = {
+  owned: number;
+  priced: number;
+  valueUsd: number;
+  dormantN: number;
+  usdPerHour: number | null;
+  top: ValueRow[];
+  topPresent: boolean;
+};
+
+function parseLibraryValue(raw: unknown): Shape<ValueSummary> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  const sum = r.summary;
+  if (!sum || typeof sum !== "object" || Array.isArray(sum)) return { value: null, problem: "缺少 summary" };
+  const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const s = sum as Record<string, unknown>;
+  const owned = num(s.owned);
+  const priced = num(s.priced);
+  const valueUsd = num(s.value_usd);
+  if (owned === null || priced === null || valueUsd === null) return { value: null, problem: "估值字段无效" };
+  const top: ValueRow[] = [];
+  if (Array.isArray(r.top_value)) {
+    for (const item of r.top_value) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "价格行格式异常" };
+      const x = item as Record<string, unknown>;
+      const usd = num(x.usd);
+      if (usd === null) return { value: null, problem: "价格行 usd 无效" };
+      top.push({
+        name: typeof x.name === "string" ? x.name : null,
+        fmt: typeof x.fmt === "string" ? x.fmt : "",
+        usd,
+        hours: num(x.hours) ?? 0,
+      });
+    }
+  }
+  return {
+    value: {
+      owned,
+      priced,
+      valueUsd,
+      dormantN: num(s.dormant_n) ?? 0,
+      usdPerHour: num(s.usd_per_hour),
+      top,
+      topPresent: Array.isArray(r.top_value),
+    },
+    problem: null,
+  };
+}
+
+function parseGenres(raw: unknown): Shape<{ mix: GenreRow[] }> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.mix)) return { value: null, problem: "缺少 mix 数组" };
+  const mix: GenreRow[] = [];
+  for (const item of r.mix) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "类型行格式异常" };
+    const x = item as Record<string, unknown>;
+    if (typeof x.genre !== "string") return { value: null, problem: "类型行缺少 genre" };
+    if (typeof x.hours !== "number" || !Number.isFinite(x.hours) || x.hours < 0) return { value: null, problem: "类型 hours 无效" };
+    mix.push({
+      genre: x.genre,
+      games: typeof x.games === "number" && Number.isInteger(x.games) && x.games >= 0 ? x.games : 0,
+      hours: x.hours,
+    });
+  }
+  return { value: { mix }, problem: null };
+}
+
+type VaultTab = "price" | "genre";
+
 function VaultBand() {
   const v = usePoll<LibraryValueResp>("/api/library-value", 300000, 4);
   const g = usePoll<GenresResp>("/api/genres", 600000, 3);
-  const s = v.data?.summary;
-  const top = (v.data?.top_value ?? []).slice(0, 6);
-  const maxV = Math.max(...top.map((t) => t.usd), 1);
-  const genres = (g.data?.mix ?? []).slice(0, 7);
-  const maxG = Math.max(...genres.map((x) => x.hours), 1);
-  const gTip = (x: GenreRow) => [x.genre, `${x.games} 款游戏 · 终身 ${hoursFmt(x.hours * 60)}`];
-  const gt = (e: { pointerType: string; clientX: number; clientY: number }, x: GenreRow) => (e.pointerType === "mouse" ? showTip(e.clientX, e.clientY, gTip(x)) : flashTip(e.clientX, e.clientY, gTip(x)));
+  const vAge = useAge(v.updatedAt);
+  const gAge = useAge(g.updatedAt);
+  const vShape = useMemo(() => parseLibraryValue(v.data), [v.data]);
+  const gShape = useMemo(() => parseGenres(g.data), [g.data]);
+  const vStatus = pollStatus(v, vShape, vAge);
+  const gStatus = pollStatus(g, gShape, gAge);
+  const val = vStatus.usable ? vShape.value : null;
+  const genres = useMemo(
+    () => (gStatus.usable ? [...(gShape.value?.mix ?? [])].sort((a, b) => b.hours - a.hours).slice(0, 7) : []),
+    [gStatus.usable, gShape],
+  );
+  const [tab, setTab] = useState<VaultTab>("price");
+  const fresh = freshnessNote(vStatus.fresh, vStatus.refreshFailed);
+  const gFresh = freshnessNote(gStatus.fresh, gStatus.refreshFailed);
+  const healthyV = vStatus.current && val !== null;
+  /* the coverage ruler only draws on a sane range: owned>0 and 0≤priced≤owned.
+     A conflicted range keeps both raw numbers with a 范围待核 note instead. */
+  const covOk = val != null && val.owned > 0 && val.priced >= 0 && val.priced <= val.owned;
+  const covConflict = val != null && val.priced > val.owned;
+  const topPrice = useMemo(() => (val ? [...val.top].sort((a, b) => b.usd - a.usd).slice(0, 6) : []), [val]);
+  const maxP = topPrice.length ? Math.max(...topPrice.map((t) => t.usd)) : 0;
+  const maxG = genres.length ? Math.max(...genres.map((x) => x.hours)) : 0;
+  const [sumRef, sumOn] = useReveal<HTMLParagraphElement>();
   return (
-    <Section no="05" title="游戏库" hint="库存价值 · 类型分布 · 最贵的游戏" tone="surface-end" tall>
-      <div className="band-row" data-cols="d">
-        <Note seed={6} dy={0} rot={0} title="库存价值" hint="已定价的游戏" count={s ? `$${Math.round(s.value_usd).toLocaleString("en-US")}` : "—"}>
-          <div style={{ display: "grid", gap: 4 }}>
-            <div className="ladder-row"><span className="nm">拥有</span><span className="cbar"><i style={{ width: "100%" }} /></span><span className="hrs">{s?.owned ?? "—"}</span></div>
-            <div className="ladder-row"><span className="nm">已定价</span><span className="cbar"><i style={{ width: Math.round(((s?.priced ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.priced ?? "—"}</span></div>
-            <div className="ladder-row"><span className="nm">沉睡中</span><span className="cbar"><i style={{ width: Math.round(((s?.dormant_n ?? 0) / (s?.owned ?? 1)) * 100) + "%" }} /></span><span className="hrs">{s?.dormant_n ?? "—"}</span></div>
-            <div className="ladder-row"><span className="nm">$/小时</span><span className="hrs">{s ? `$${s.usd_per_hour.toFixed(2)}` : "—"}</span></div>
-          </div>
-        </Note>
-        <Note seed={18} dy={0} rot={0} title="类型分布" hint="按小时加权" count={`${g.data?.mix?.length ?? 0}`}>
-          {genres.map((x) => {
-            return (
-              <div
-                key={x.genre}
-                className="ladder-row"
-                onPointerEnter={(e) => gt(e, x)}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className="nm">{x.genre}</span>
-                <span className="cbar"><i style={{ width: Math.round((x.hours / maxG) * 100) + "%" }} /></span>
-                <span className="hrs">{hoursFmt(x.hours * 60)}</span>
+    <Section no="05" title="游戏库" hint="定价覆盖 · 类型与最贵" tone="surface-end" tall>
+      <div className="band-row" data-cols="h">
+        <Note seed={6} title="估值" hint={healthyV ? `已定价游戏 · ${fresh.text}` : "已定价游戏"}>
+          {vStatus.waiting && <StateLine tone="">正在同步库存估值…</StateLine>}
+          {vStatus.formatProblem !== null && <StateLine tone="bad">库存估值暂不可用 · 数据格式异常，将自动重试</StateLine>}
+          {vStatus.failedEmpty && <StateLine tone="bad">库存估值未能载入 · 将自动重试</StateLine>}
+          {val && (
+            <>
+              <div className="val-hero">
+                <div className="val-cap">已定价游戏估值</div>
+                {/* priced 0 is "no usable price" — never read as everything free */}
+                {val.priced === 0 ? (
+                  <div className="val-none">没有可用价格</div>
+                ) : (
+                  <div className="val-num">${Math.round(val.valueUsd).toLocaleString("en-US")}<span className="cur">USD</span></div>
+                )}
+                <p className={`sum-line${sumOn ? " on" : ""}`} ref={sumRef}>
+                  库中 <em className="wh">{val.owned}</em> 款，<em className="wh">{val.priced}</em> 款有价格记录{covConflict ? " · 范围待核" : ""}。
+                </p>
+                {covOk && (
+                  <>
+                    <div className="cov" role="img" aria-label={`定价覆盖 ${val.priced} / ${val.owned} 款`}>
+                      <i style={{ width: `${Math.round((val.priced / val.owned) * 100)}%` }} />
+                    </div>
+                    <div className="cov-scale" aria-hidden="true"><span>0</span><span>{val.owned} 款</span></div>
+                  </>
+                )}
               </div>
-            );
-          })}
-          {genres.length === 0 && <div className="wire-row"><span className="gm">暂无类型数据</span></div>}
+              <div className="ladder-list">
+                <div className="ladder-row"><span className="nm">超过一年未玩</span><span className="hrs">{val.dormantN} 款</span></div>
+                <div className="ladder-row"><span className="nm">每小时估值</span><span className="hrs">{val.usdPerHour !== null && val.priced > 0 ? `$${val.usdPerHour.toFixed(2)}` : "—"}</span></div>
+              </div>
+            </>
+          )}
         </Note>
-        <Note seed={7} dy={0} rot={0} title="最贵游戏" hint="按价格排序">
-          {top.map((t) => (
-            /* 长名可折行，价格保持在右，条形图独占一行不与文字重叠 */
-            <div key={t.fmt} className="ladder-row wrap-row">
-              <span className="nm">{t.name ?? t.fmt}</span>
-              <span className="cbar"><i style={{ width: Math.round((t.usd / maxV) * 100) + "%" }} /></span>
-              <span className="hrs">${Math.round(t.usd)}</span>
-            </div>
-          ))}
-          {top.length === 0 && <div className="wire-row"><span className="gm">暂无估值数据</span></div>}
+        <Note
+          seed={18}
+          title="排行"
+          hint={tab === "price" ? (vStatus.usable ? "按 usd 统一比较 · 原币作详情" : "需要库存估值") : "按游玩小时 · 一款可属多类"}
+        >
+          <SegToggle<VaultTab>
+            legend="排行口径"
+            value={tab}
+            options={[
+              { value: "price", label: "按价格" },
+              { value: "genre", label: "按类型" },
+            ]}
+            onChange={setTab}
+          />
+          {tab === "price" ? (
+            <>
+              {vStatus.waiting && <StateLine tone="">正在同步价格排行…</StateLine>}
+              {vStatus.formatProblem !== null && <StateLine tone="bad">价格排行暂不可用 · 数据格式异常，将自动重试</StateLine>}
+              {vStatus.failedEmpty && <StateLine tone="bad">价格排行未能载入 · 将自动重试</StateLine>}
+              {val && topPrice.length === 0 && (
+                <div className="wire-row"><span className="gm">{val.topPresent ? "还没有价格记录" : "价格明细未返回"}</span></div>
+              )}
+              {vStatus.usable && !vStatus.current && topPrice.length > 0 && <StateLine tone={fresh.tone}>{fresh.text}</StateLine>}
+              {topPrice.length > 0 && (
+                <div className="ladder-list">
+                  {topPrice.map((t, i) => {
+                    const nm = t.name ?? t.fmt;
+                    const tip = [nm, `原价 ${t.fmt}`, `约 $${Math.round(t.usd)} USD`];
+                    return (
+                      /* 长名可折行，价格保持右缘，条形图独占一行不与文字重叠 */
+                      <div
+                        key={`${t.fmt}-${i}`}
+                        className="ladder-row wrap-row"
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, tip);
+                          else flashTip(e.clientX, e.clientY, tip);
+                        }}
+                        onPointerMove={(e) => {
+                          if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                        }}
+                        onPointerLeave={() => hideTip()}
+                      >
+                        <span className="rk">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="nm">{nm}</span>
+                        <span className="cbar"><i style={{ width: `${maxP > 0 ? Math.round((t.usd / maxP) * 100) : 0}%` }} /></span>
+                        <span className="hrs">{t.fmt || `$${Math.round(t.usd)}`}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {gStatus.waiting && <StateLine tone="">正在同步类型分布…</StateLine>}
+              {gStatus.formatProblem !== null && <StateLine tone="bad">类型分布暂不可用 · 数据格式异常，将自动重试</StateLine>}
+              {gStatus.failedEmpty && <StateLine tone="bad">类型分布未能载入 · 将自动重试</StateLine>}
+              {gStatus.usable && genres.length === 0 && <div className="wire-row"><span className="gm">暂无类型数据</span></div>}
+              {gStatus.usable && !gStatus.current && genres.length > 0 && <StateLine tone={gFresh.tone}>{gFresh.text}</StateLine>}
+              {genres.length > 0 && (
+                <div className="ladder-list">
+                  {genres.map((x, i) => {
+                    const tip = [x.genre, `${x.games} 款游戏 · 终身 ${hoursFmt(x.hours * 60)}`];
+                    return (
+                      <div
+                        key={`${x.genre}-${i}`}
+                        className="ladder-row"
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, tip);
+                          else flashTip(e.clientX, e.clientY, tip);
+                        }}
+                        onPointerMove={(e) => {
+                          if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                        }}
+                        onPointerLeave={() => hideTip()}
+                      >
+                        <span className="rk">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="nm">{x.genre}</span>
+                        <span className="cbar"><i style={{ width: `${maxG > 0 ? Math.round((x.hours / maxG) * 100) : 0}%` }} /></span>
+                        <span className="hrs">{hoursFmt(x.hours * 60)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
         </Note>
       </div>
     </Section>
