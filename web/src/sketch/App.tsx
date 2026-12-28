@@ -1,23 +1,19 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ErrorInfo, ReactNode } from "react";
 import { usePoll, dashboardPath } from "./api";
-import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendHourlyRow, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
+import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, FriendHourlyRow, FriendPollsResp, FriendRow, GenreRow, GenresResp, HotWeekResp, LeaderboardsResp, LibraryValueResp, MeResp, MoversResp, NewsResp, NightOwlsResp, PlayDailyResp, PlayRhythmResp, PollsResp, PollState, PresenceTodayResp, RareAchievementsResp, SharedResp } from "./api";
 import type { DashboardData } from "../types";
-import { RoughFrame } from "./frames";
-import rough from "roughjs";
-import type { RoughSVG } from "roughjs/bin/svg";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName, crayon, normGame } from "./sketchy";
 import { WD_LABELS } from "./api";
-import { getTheme, cycleTheme, subscribeTheme, type ThemeName } from "./theme";
 import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
-import { attachInkConfetti, inkBurst } from "./confetti";
 import { Section, TopBar, SiteFooter, Hero } from "./shell";
+import { SECTIONS, useAge } from "./sections";
 import "./theme.css";
 
 /* ═══════════════════════════════════════════════════════════════════
    STEAM·SKETCH — 好友动态数据台（纸墨版）
    main > section > .wrap；顶栏中文导航 + 九区目录；hero 三联 3/6/3。
-   paper 主题不加载 three.js 舞台与边缘人物；其余主题保留原趣味。
+   任何主题都不再挂载 three.js 舞台、墨迹彩屑与 rough 边框：主题切换只改变量。
    ═══════════════════════════════════════════════════════════════════ */
 
 /* ── ink tooltip layer (sketch-native, follows the pointer) ── */
@@ -76,7 +72,10 @@ function useReveal<T extends HTMLElement>(threshold = 0.5) {
   return [ref, on] as const;
 }
 
-function Note({ seed, dy, rot, title, hint, count, mark, frame, frameLabel, children }: {
+/* `seed` drove the rough.js hand-drawn frame; A2 unmounted that frame (the
+   stylesheet already hid it) and the prop stays in the type only, so the
+   eighteen call sites keep compiling until B–D restructure the notes */
+function Note({ dy, rot, title, hint, count, mark, frame, frameLabel, children }: {
   seed: number; dy?: number; rot?: number; frame?: boolean; frameLabel?: string;
   title: string; hint?: string; count?: string; mark?: string; children: ReactNode;
 }) {
@@ -89,7 +88,6 @@ function Note({ seed, dy, rot, title, hint, count, mark, frame, frameLabel, chil
       data-rot={rot ?? 0}
       style={{ "--dy": `${dy ?? 0}px`, "--rot": `${rot ?? 0}deg` } as CSSProperties}
     >
-      <RoughFrame seed={seed} />
       <div className="note-title">
         {title}
         {hint && <small>{hint}</small>}
@@ -100,11 +98,54 @@ function Note({ seed, dy, rot, title, hint, count, mark, frame, frameLabel, chil
   );
 }
 
-/* ── section-level error boundary: one bad payload must never blank the page ── */
-class BandErrorBoundary extends Component<{ label: string; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+/* ── section-level error boundary: one bad payload must never blank the page.
+   The fallback re-creates the SAME stable shell through Section — original
+   id / data-band / sec-h / h2 — around the error row, so a failed section
+   keeps its anchor: the catalog, the top bar and #sXX deep links still land
+   on it, the nine ids stay unique and the other eight keep rendering. The
+   shell itself stays inside each band (moving it past the boundary would
+   rewrite nine band roots); this is the §7 A2 equivalent shell for the
+   failure branch only, never a second <section> beside a live one. ── */
+/* ── arrival at a section. Only the nine section hashes (#s01…#s09) are
+   handled; the native hrefs, history, #main and #top stay as they are —
+   the browser scrolls, this only makes sure the section's top sits at the
+   viewport top and its h2 (tabIndex -1) receives a scroll-free focus. ── */
+function sectionIdFor(hash: string): string | null {
+  const id = hash.replace(/^#/, "");
+  return SECTIONS.some((s) => s.id === id) ? id : null;
+}
+function focusSectionTitle(id: string): void {
+  document.getElementById(id)?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+}
+function landOnSection(hash: string): boolean {
+  const id = sectionIdFor(hash);
+  const sec = id ? document.getElementById(id) : null;
+  if (!id || !sec) return false;
+  window.scrollTo(0, Math.round(sec.getBoundingClientRect().top + window.scrollY));
+  focusSectionTitle(id);
+  return true;
+}
 
-  static getDerivedStateFromError() {
+/* Focus bookkeeping across the swap: the element that held focus when the
+   throw happened is captured while the old DOM is still in place. When the
+   swap drops that focus (its node is gone), the fallback gives it back to
+   the same section's title — or to the new retry button when the retry
+   itself failed again. A user whose focus sits elsewhere is never pulled
+   in, and a keyboard retry that renders cleanly lands on this section's
+   title. ── */
+let focusAtThrow: Element | null = null;
+type BoundaryProps = { no: string; label: string; children: ReactNode };
+type BoundaryState = { failed: boolean };
+
+class BandErrorBoundary extends Component<BoundaryProps, BoundaryState> {
+  state = { failed: false };
+  // the retry was pressed while its button held focus: the outcome owes
+  // focus back to this section — the title on success, the button on a
+  // second failure
+  private retryFocus = false;
+
+  static getDerivedStateFromError(): BoundaryState {
+    focusAtThrow = document.activeElement;
     return { failed: true };
   }
 
@@ -112,21 +153,177 @@ class BandErrorBoundary extends Component<{ label: string; children: ReactNode }
     console.error(`[steam-sketch] ${this.props.label} 区块渲染失败`, error, info);
   }
 
+  componentDidUpdate(_prev: Readonly<BoundaryProps>, prev: BoundaryState) {
+    // the retry rendered the band without throwing: land on its title
+    if (prev.failed && !this.state.failed && this.retryFocus) {
+      this.retryFocus = false;
+      focusAtThrow = null;
+      focusSectionTitle(`s${this.props.no}`);
+    }
+  }
+
   render() {
     if (!this.state.failed) return this.props.children;
+    const { no, label } = this.props;
     return (
-      <section className="section" aria-label={`${this.props.label}暂时无法显示`}>
-        <div className="wrap">
-          <div className="wire-row" role="alert">
-            <span className="gm">{this.props.label}暂时无法显示 · 数据格式异常</span>
-            <button type="button" className="idle-toggle" onClick={() => this.setState({ failed: false })}>
-              重试本节
-            </button>
-          </div>
+      <Section no={no} title={label}>
+        <div
+          className="wire-row"
+          role="alert"
+          ref={(el) => {
+            if (!el) return;
+            const wantButton = this.retryFocus;
+            const hadIt = focusAtThrow instanceof HTMLElement && focusAtThrow.closest("section")?.id === `s${no}`;
+            this.retryFocus = false;
+            focusAtThrow = null;
+            if (!wantButton && !hadIt) return;
+            const target = wantButton
+              ? el.querySelector<HTMLButtonElement>("button")
+              : el.closest("section")?.querySelector<HTMLElement>("h2") ?? null;
+            target?.focus({ preventScroll: true });
+          }}
+        >
+          <span className="gm">{label}暂时无法显示 · 数据格式异常</span>
+          <button
+            type="button"
+            className="idle-toggle"
+            onClick={(e) => {
+              // only a press on the focused button moves focus afterwards
+              this.retryFocus = document.activeElement === e.currentTarget;
+              this.setState({ failed: false });
+            }}
+          >
+            重试本节
+          </button>
         </div>
-      </section>
+      </Section>
     );
   }
+}
+
+/* ── shared request-state presentation (A3) ──
+   One decision order for MeNote (#s01) and LadderBand (#s03):
+   response shape → usable snapshot → failure / format anomaly → freshness →
+   real emptiness. PollState keeps the last good payload when a refresh fails
+   (updatedAt is the local success time, never proof the collector is
+   online); a missing or malformed payload is never guessed as 0 or 离线. ── */
+const CN_TZ = "Asia/Shanghai";
+const SNAPSHOT_TTL_MIN = 24 * 60;
+
+type AgeTick = { stamp: string; mins: number | null; cls: string };
+type Shape<T> = { value: T | null; problem: string | null };
+type StateTone = "ok" | "warn" | "bad" | "";
+
+interface Freshness {
+  known: boolean;
+  mins: number | null;
+  clock: string;
+  dateTime: string;
+  short: string;
+  sameDay: boolean;
+  cls: string;
+  current: boolean;
+  expired: boolean;
+}
+
+/* useAge ticks every 30 s and gives the coarse bucket (<2 / 2–<15 / >=15
+   min); this adds the explicit UTC+8 calendar date, the >=24 h expiry and
+   the same-day check so old snapshots are never labelled current. */
+function readFreshness(updatedAt: number, age: AgeTick, failed: boolean): Freshness {
+  const empty: Freshness = { known: false, mins: null, clock: "", dateTime: "", short: "", sameDay: false, cls: "", current: false, expired: false };
+  if (!updatedAt || !Number.isFinite(updatedAt) || age.mins == null) return empty;
+  const d = new Date(updatedAt);
+  if (Number.isNaN(d.getTime())) return empty;
+  const day = d.toLocaleDateString("en-CA", { timeZone: CN_TZ });
+  const clock = d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: CN_TZ });
+  const parts = day.split("-");
+  const short = `${Number(parts[1])} 月 ${Number(parts[2])} 日 ${clock}`;
+  const sameDay = day === new Date().toLocaleDateString("en-CA", { timeZone: CN_TZ });
+  const expired = age.mins >= SNAPSHOT_TTL_MIN;
+  return {
+    known: true,
+    mins: age.mins,
+    clock,
+    dateTime: `${day} ${clock} UTC+8`,
+    short,
+    sameDay,
+    cls: age.cls,
+    current: !failed && !expired && sameDay && age.mins < 2,
+    expired,
+  };
+}
+
+/* Freshness sentence for a usable snapshot. Current data says 同步于 HH:mm;
+   an old snapshot is downgraded (minutes / hours / 非今日); >=24 h prints
+   the full date + UTC+8 + 已过期; a missing timestamp says 时间未知; a
+   failed refresh keeps the old values and says 更新失败 with the last local
+   sync time instead of pretending to be live. */
+function freshnessNote(f: Freshness, failed: boolean): { text: string; tone: StateTone } {
+  if (failed) {
+    if (!f.known) return { text: "更新失败 · 时间未知", tone: "bad" };
+    if (f.expired) return { text: `更新失败 · 上次同步 ${f.dateTime} · 已过期`, tone: "bad" };
+    return { text: `更新失败 · 上次同步 ${f.short}`, tone: "bad" };
+  }
+  if (!f.known) return { text: "时间未知 · 上次记录", tone: "warn" };
+  if (f.current) return { text: `同步于 ${f.clock}`, tone: "ok" };
+  if (f.expired) return { text: `上次同步 ${f.dateTime} · 已过期`, tone: "bad" };
+  if (!f.sameDay) return { text: `上次同步 ${f.short} · 非今日记录`, tone: "bad" };
+  const ago = f.mins != null && f.mins >= 60 ? `${Math.floor(f.mins / 60)} 小时前` : `${f.mins ?? 0} 分钟前`;
+  return { text: `上次同步 ${f.clock} · ${ago}`, tone: f.cls === "fresh-warm" ? "warn" : "bad" };
+}
+
+interface PollStatus {
+  waiting: boolean;
+  usable: boolean;
+  formatProblem: string | null;
+  failedEmpty: boolean;
+  refreshFailed: boolean;
+  current: boolean;
+  fresh: Freshness;
+}
+
+/* Shape comes before failure: a present payload that yields no usable
+   snapshot (including a successful JSON null, which still stamps updatedAt)
+   is a format problem — never a known empty collection or a fabricated zero.
+   Without any payload, updatedAt === 0 means queued/loading while an error
+   means a no-cache failure. */
+function pollStatus(
+  poll: { data: unknown; error: string | null; updatedAt: number },
+  shape: Shape<unknown>,
+  age: AgeTick,
+): PollStatus {
+  const hasPayload = poll.data !== null && poll.data !== undefined;
+  const usable = hasPayload && shape.value !== null;
+  const failed = poll.error != null;
+  const formatProblem = !usable && (hasPayload || poll.updatedAt > 0) ? shape.problem ?? "响应为空" : null;
+  const waiting = !usable && formatProblem === null && !failed;
+  const failedEmpty = !usable && formatProblem === null && failed;
+  const fresh = readFreshness(usable ? poll.updatedAt : 0, age, failed);
+  return {
+    waiting,
+    usable,
+    formatProblem,
+    failedEmpty,
+    refreshFailed: usable && failed,
+    current: usable && fresh.current,
+    fresh,
+  };
+}
+
+/* Visible state/freshness line shared by both notes. Not a live region:
+   the sync time changes on quiet polls, and announcements stay reserved for
+   user actions and real failures. */
+function StateLine({ tone, children }: { tone: StateTone; children: ReactNode }) {
+  const cls = tone === "ok" ? "fresh-ok" : tone === "warn" ? "fresh-warm" : tone === "bad" ? "fresh-stale" : "";
+  return (
+    <p
+      data-state-line=""
+      className={cls}
+      style={{ margin: "8px 0 0", fontSize: 12.5, lineHeight: 1.5, color: tone ? undefined : "var(--ink-3)", overflowWrap: "anywhere" }}
+    >
+      {children}
+    </p>
+  );
 }
 
 /* ── /api/bans runtime shape validation: {} or missing fields is an error,
@@ -141,13 +338,21 @@ function normalizeBans(raw: unknown): { data: BansView | null; problem: string |
   if (raw == null) return { data: null, problem: null };
   if (typeof raw !== "object" || Array.isArray(raw)) return { data: null, problem: "响应不是对象" };
   const r = raw as Record<string, unknown>;
-  if (typeof r.checked !== "number" || !Number.isFinite(r.checked) || r.checked < 0) {
+  const checked = r.checked;
+  if (typeof checked !== "number" || !Number.isInteger(checked) || checked < 0) {
     return { data: null, problem: "缺少 checked 计数" };
   }
-  if (typeof r.flagged !== "number" || !Number.isFinite(r.flagged) || r.flagged < 0) {
+  const flagged = r.flagged;
+  if (typeof flagged !== "number" || !Number.isInteger(flagged) || flagged < 0) {
     return { data: null, problem: "缺少 flagged 计数" };
   }
+  if (flagged > checked) {
+    return { data: null, problem: "flagged 计数大于 checked" };
+  }
   if (!Array.isArray(r.flagged_friends)) return { data: null, problem: "缺少 flagged_friends 列表" };
+  if (r.flagged_friends.length !== flagged) {
+    return { data: null, problem: "flagged_friends 名单与 flagged 计数不符" };
+  }
   const flaggedFriends: BansView["flaggedFriends"] = [];
   for (const item of r.flagged_friends) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
@@ -157,16 +362,21 @@ function normalizeBans(raw: unknown): { data: BansView | null; problem: string |
     if (typeof b.steamid !== "string" || !b.steamid) {
       return { data: null, problem: "flagged_friends 缺少 steamid" };
     }
-    const days = typeof b.days_since_last_ban === "number" && Number.isFinite(b.days_since_last_ban)
-      ? b.days_since_last_ban
-      : null;
+    const rawDays = b.days_since_last_ban;
+    let days: number | null = null;
+    if (typeof rawDays === "number") {
+      if (!Number.isFinite(rawDays) || rawDays < 0) return { data: null, problem: "flagged_friends 封禁天数异常" };
+      days = rawDays;
+    } else if (rawDays != null) {
+      return { data: null, problem: "flagged_friends 封禁天数异常" };
+    }
     flaggedFriends.push({
       steamid: b.steamid,
       name: typeof b.name === "string" && b.name ? b.name : b.steamid,
       daysSinceLastBan: days,
     });
   }
-  return { data: { checked: r.checked, flagged: r.flagged, flaggedFriends }, problem: null };
+  return { data: { checked, flagged, flaggedFriends }, problem: null };
 }
 
 /* ── band 01: the day ledger — anyone, any day ── */
@@ -192,8 +402,15 @@ function dayLabel(iso: string): string {
    sets into one per-game minutes list (poll counts ≈ minutes at 60s) */
 function dayGameTotals(f: FriendHourlyRow): { game: string; minutes: number }[] {
   const acc = new Map<string, number>();
-  for (const set of f.gsets ?? []) {
-    for (const g of set ?? []) acc.set(g.game, (acc.get(g.game) ?? 0) + g.minutes);
+  if (!Array.isArray(f.gsets)) return [];
+  for (const set of f.gsets) {
+    if (!Array.isArray(set)) continue;
+    for (const g of set) {
+      if (!g || typeof g !== "object") continue;
+      if (typeof g.game !== "string" || !g.game) continue;
+      if (typeof g.minutes !== "number" || !Number.isFinite(g.minutes) || g.minutes <= 0) continue;
+      acc.set(g.game, (acc.get(g.game) ?? 0) + g.minutes);
+    }
   }
   return [...acc.entries()]
     .map(([game, minutes]) => ({ game, minutes }))
@@ -201,24 +418,337 @@ function dayGameTotals(f: FriendHourlyRow): { game: string; minutes: number }[] 
 }
 
 /* ── 01 好友时段 — front page: self note + presence heat matrix ── */
+type MePresence = {
+  /** valid Steam personastate enum 0..6; null = missing/invalid code */
+  state: number | null;
+  stateProblem: "missing" | "invalid" | null;
+  game: string;
+  gameProblem: boolean;
+  /** parsed latest_presence.timestamp (epoch ms, explicit offset required) */
+  sampleAt: number | null;
+  timeProblem: "missing" | "invalid" | null;
+};
+
+type MeView = {
+  totalHours: number | null;
+  twoWeekHours: number | null;
+  libraryGames: number | null;
+  presence: MePresence | null;
+};
+
+/* Small clock skew is tolerated when comparing a timestamp with "now"; a
+   clearly future sample (or future local sync) is an anomaly, not 0 minutes
+   old. useAge clamps negative ages to 0, so the future guard must run first. */
+const ME_FUTURE_SKEW_MS = 2 * 60 * 1000;
+const ME_PRESENCE_MIN = 0;
+const ME_PRESENCE_MAX = 6;
+/* Reading the wall clock in render is equivalent to todayIso() in TodayBand:
+   both useAge hooks re-render this card every 30 s, so the derived bucket
+   updates on the same tick. Kept in a helper for the hooks purity lint. */
+function meNowMs(): number {
+  return Date.now();
+}
+
+/* Server sample timestamps are ISO-8601 with an explicit timezone offset
+   (the collector writes six fractional digits + +00:00 / +08:00; fixtures
+   may use Z). Parse with our own range/calendar check so invalid dates never
+   roll over; a missing offset is unknown, not browser-local time. */
+function parseMeSampleTime(raw: unknown): { at: number | null; problem: "missing" | "invalid" | null } {
+  if (typeof raw !== "string" || raw.trim() === "") return { at: null, problem: "missing" };
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/.exec(raw.trim());
+  if (!m) return { at: null, problem: "invalid" };
+  const Y = Number(m[1]), M = Number(m[2]), D = Number(m[3]);
+  const H = Number(m[4]), Mi = Number(m[5]), S = Number(m[6]);
+  if (M < 1 || M > 12 || D < 1 || D > 31 || H > 23 || Mi > 59 || S > 59) return { at: null, problem: "invalid" };
+  const base = Date.UTC(Y, M - 1, D, H, Mi, S, 0);
+  const check = new Date(base);
+  if (check.getUTCFullYear() !== Y || check.getUTCMonth() !== M - 1 || check.getUTCDate() !== D) return { at: null, problem: "invalid" };
+  let offsetMin = 0;
+  if (m[8] !== "Z") {
+    const oh = Number(m[8].slice(1, 3)), om = Number(m[8].slice(4, 6));
+    if (oh > 23 || om > 59) return { at: null, problem: "invalid" };
+    offsetMin = (m[8][0] === "-" ? -1 : 1) * (oh * 60 + om);
+  }
+  const fracMs = m[7] ? Number((m[7] + "000").slice(0, 3)) : 0;
+  return { at: base + fracMs - offsetMin * 60000, problem: null };
+}
+
+/* Per-field validation: missing/invalid durations or inventory each stay
+   "—" without discarding the other readings. Presence keeps both clocks:
+   the sample timestamp is parsed with its timezone; personastate must be a
+   known enum 0..6 (99/missing is unknown, never 在线/离线). */
+function parseMe(raw: unknown): Shape<MeView> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const totalHours = num(r.total_hours);
+  const twoWeekHours = num(r.two_week_hours);
+  const libraryGames = num(r.library_games);
+  let presence: MePresence | null = null;
+  if (r.latest_presence && typeof r.latest_presence === "object" && !Array.isArray(r.latest_presence)) {
+    const p = r.latest_presence as Record<string, unknown>;
+    const rawState = p.personastate;
+    const stateOk = typeof rawState === "number" && Number.isInteger(rawState) && rawState >= ME_PRESENCE_MIN && rawState <= ME_PRESENCE_MAX;
+    const state = stateOk ? rawState : null;
+    const stateProblem: MePresence["stateProblem"] = stateOk ? null : rawState == null ? "missing" : "invalid";
+    const rawGame = p.gameextrainfo;
+    const gameOk = rawGame == null || typeof rawGame === "string";
+    const game = typeof rawGame === "string" ? rawGame.trim() : "";
+    const parsedTime = parseMeSampleTime(p.timestamp);
+    presence = { state, stateProblem, game, gameProblem: !gameOk, sampleAt: parsedTime.at, timeProblem: parsedTime.problem };
+  }
+  if (totalHours === null && twoWeekHours === null && libraryGames === null && presence === null) {
+    return { value: null, problem: "缺少有效字段" };
+  }
+  return { value: { totalHours, twoWeekHours, libraryGames, presence }, problem: null };
+}
+
+type MeSample =
+  | { kind: "missing" }
+  | { kind: "future"; dateTime: string }
+  | { kind: "ok"; at: number; mins: number; expired: boolean; sameDay: boolean; fresh: boolean; clock: string; dateTime: string; short: string };
+
+function readMeSample(at: number | null, now: number, clockFallback: string): MeSample {
+  if (!at || !Number.isFinite(at)) return { kind: "missing" };
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return { kind: "missing" };
+  const day = d.toLocaleDateString("en-CA", { timeZone: CN_TZ });
+  const clock = clockFallback || d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: CN_TZ });
+  const parts = day.split("-");
+  const short = `${Number(parts[1])} 月 ${Number(parts[2])} 日 ${clock}`;
+  const dateTime = `${day} ${clock} UTC+8`;
+  if (at - now > ME_FUTURE_SKEW_MS) return { kind: "future", dateTime };
+  const mins = Math.max(0, Math.floor((now - at) / 60000));
+  const sameDay = day === new Date(now).toLocaleDateString("en-CA", { timeZone: CN_TZ });
+  const expired = mins >= SNAPSHOT_TTL_MIN;
+  return { kind: "ok", at, mins, expired, sameDay, fresh: mins < 2, clock, dateTime, short };
+}
+
+function meSampleText(s: Extract<MeSample, { kind: "ok" }>): string {
+  if (s.expired) return `采样 ${s.dateTime} · 已过期`;
+  if (!s.sameDay) return `采样 ${s.short} UTC+8 · 非今日记录`;
+  if (s.fresh) return `采样 ${s.clock}`;
+  const ago = s.mins >= 60 ? `${Math.floor(s.mins / 60)} 小时前` : `${s.mins} 分钟前`;
+  return `采样 ${s.clock} · ${ago}`;
+}
+
+/* Local sync wording mirrors the shared §5 buckets (<2 / 2–<15 / >=15 min /
+   >=24 h) but adds a local future guard and UTC+8 on cross-day. */
+function meLocalNote(f: Freshness, failed: boolean, anomaly: boolean): { text: string; tone: StateTone; current: boolean } {
+  if (anomaly) return { text: "本地同步时间异常", tone: "bad", current: false };
+  if (failed) {
+    if (!f.known) return { text: "更新失败 · 时间未知", tone: "bad", current: false };
+    if (f.expired) return { text: `更新失败 · 上次同步 ${f.dateTime} · 已过期`, tone: "bad", current: false };
+    return { text: `更新失败 · 上次同步 ${f.short}`, tone: "bad", current: false };
+  }
+  if (!f.known) return { text: "时间未知 · 上次记录", tone: "warn", current: false };
+  if (f.current) return { text: `同步于 ${f.clock}`, tone: "ok", current: true };
+  if (f.expired) return { text: `上次同步 ${f.dateTime} · 已过期`, tone: "bad", current: false };
+  if (!f.sameDay) return { text: `上次同步 ${f.short} UTC+8 · 非今日记录`, tone: "bad", current: false };
+  const ago = f.mins != null && f.mins >= 60 ? `${Math.floor(f.mins / 60)} 小时前` : `${f.mins ?? 0} 分钟前`;
+  return { text: `上次同步 ${f.clock} · ${ago}`, tone: f.cls === "fresh-warm" ? "warn" : "bad", current: false };
+}
+
 function MeNote({ dash }: { dash: DashboardData | null }) {
   const me = usePoll<MeResp>("/api/me", 30000, 8);
+  const parsed = parseMe(me.data);
+  const view = parsed.value;
+  const p = view?.presence ?? null;
+  const sampleAt = p?.sampleAt ?? 0;
+  const age = useAge(me.updatedAt);
+  const sampleTick = useAge(sampleAt); // unconditional: 30 s tick + sample clock
+  const status = pollStatus(me, parsed, age);
   const avatar = dash?.player?.avatarfull;
-  const p = me.data?.latest_presence;
-  const st = p?.gameextrainfo ? `▸ ${p.gameextrainfo}` : p && p.personastate > 0 ? "在线" : "离线";
+  const now = meNowMs();
+  const local = meLocalNote(status.fresh, status.refreshFailed, me.updatedAt > 0 && me.updatedAt > now + ME_FUTURE_SKEW_MS);
+  const localCurrent = status.usable && local.current;
+  const sample = readMeSample(p?.sampleAt ?? null, now, sampleTick.stamp);
+  const stateCode = p && p.state !== null && p.stateProblem === null && !p.gameProblem ? p.state : null;
+
+  let st = "状态未知";
+  let lineText = "";
+  let lineTone: StateTone = "";
+  let healthy = false;
+  let hint = "me · 状态记录";
+
+  if (status.waiting) {
+    st = "正在同步…";
+    lineText = "正在同步个人状态…";
+    hint = "me · 状态记录";
+  } else if (status.formatProblem !== null) {
+    lineText = "个人状态数据格式异常 · 将自动重试";
+    lineTone = "bad";
+  } else if (status.failedEmpty) {
+    lineText = "个人状态未能载入 · 将自动重试";
+    lineTone = "bad";
+  } else if (view) {
+    if (p && stateCode !== null && sample.kind === "ok") {
+      const game = p.game;
+      const localPart = localCurrent ? "" : local.text;
+      if (localCurrent && sample.fresh && sample.sameDay && !sample.expired && !status.refreshFailed) {
+        healthy = true;
+        st = game ? `▸ ${game}` : stateCode > 0 ? "在线" : "离线";
+        hint = `me · ${local.text}`;
+      } else {
+        st = game ? "上次在玩" : stateCode > 0 ? "上次在线" : "上次离线";
+        const parts: string[] = [];
+        if (game) parts.push(`▸ ${game}`);
+        parts.push(meSampleText(sample));
+        if (localPart) parts.push(localPart);
+        lineText = parts.join(" · ");
+        const severe = status.refreshFailed || local.tone === "bad" || sample.expired || !sample.sameDay || sample.mins >= 15;
+        lineTone = severe ? "bad" : "warn";
+        hint = localCurrent ? `me · ${local.text}` : "me · 状态记录";
+      }
+    } else {
+      const parts: string[] = ["状态未知"];
+      if (!p) {
+        parts.push("采样时间未知");
+      } else {
+        if (p.gameProblem) parts.push("采样字段格式异常");
+        if (p.stateProblem === "missing") parts.push("采样状态码缺失");
+        else if (p.stateProblem === "invalid") parts.push("采样状态码无效");
+        if (sample.kind === "missing") parts.push("采样时间未知");
+        else if (sample.kind === "future") parts.push(`采样时间异常（${sample.dateTime}）`);
+        else parts.push(meSampleText(sample));
+      }
+      if (!localCurrent) parts.push(local.text);
+      lineText = parts.join(" · ");
+      const severe = status.refreshFailed || local.tone === "bad" || sample.kind === "future";
+      lineTone = severe ? "bad" : "warn";
+      hint = localCurrent ? `me · ${local.text}` : "me · 状态记录";
+    }
+  } else {
+    lineText = "个人状态未能载入 · 将自动重试";
+    lineTone = "bad";
+  }
   return (
-    <Note seed={0} dy={0} rot={0} title="个人概览" hint="me · 当前状态" count={st}>
-      {/* avatarfull 为 184×184：写死宽高消除加载位移 */}
-      {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" width={184} height={184} loading="lazy" />}
-      {/* overflow:hidden = BFC beside the floated .self-ava: the stat grid
-          narrows and wraps in the remaining width instead of overlapping it */}
-      <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap", overflow: "hidden" }}>
-        <div className="stat"><div className="n">{me.data ? hoursFmt(me.data.total_hours * 60) : "—"}</div><div className="l">总时长</div></div>
-        <div className="stat"><div className="n">{me.data ? hoursFmt(me.data.two_week_hours * 60) : "—"}</div><div className="l">双周</div></div>
-        <div className="stat"><div className="n">{me.data?.library_games ?? "—"}</div><div className="l">库存游戏</div></div>
+    <Note seed={0} dy={0} rot={0} title="个人概览" hint={hint} count={st}>
+      <div aria-busy={status.waiting || undefined}>
+        {/* avatarfull 为 184×184：写死宽高消除加载位移 */}
+        {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" width={184} height={184} loading="lazy" />}
+        {/* overflow:hidden = BFC beside the floated .self-ava: the stat grid
+            narrows and wraps in the remaining width instead of overlapping it */}
+        <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap", overflow: "hidden" }}>
+          <div className="stat"><div className="n">{view && view.totalHours !== null ? hoursFmt(view.totalHours * 60) : "—"}</div><div className="l">总时长</div></div>
+          <div className="stat"><div className="n">{view && view.twoWeekHours !== null ? hoursFmt(view.twoWeekHours * 60) : "—"}</div><div className="l">双周</div></div>
+          <div className="stat"><div className="n">{view && view.libraryGames !== null ? view.libraryGames : "—"}</div><div className="l">库存游戏</div></div>
+        </div>
+        {!healthy && <StateLine tone={lineTone}>{lineText}</StateLine>}
       </div>
     </Note>
   );
+}
+
+/* ── B2 matrix gate: validate the hourly matrix BEFORE any aggregation,
+   sorting or row access. Today and every historical date pass the same
+   gate against their own requested date/mode; a malformed payload
+   becomes a visible unavailable state with retry, never a thrown
+   boundary, never a 0 standing in for missing data. The live poll
+   subscriptions stay mounted, so the next good payload restores the
+   band and clears the state by itself. ── */
+type MatrixPayload = {
+  friends: FriendHourlyRow[];
+  days: string[];
+  from: string | null;
+  to: string | null;
+  now: Record<string, { game: string; ts: string }> | null;
+};
+type MatrixGate =
+  | { ok: true; data: MatrixPayload }
+  | { ok: false; reason: string };
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+function parseMatrix(raw: unknown, want: { mode: "day"; date: string } | { mode: "all" }): MatrixGate {
+  if (!isPlainRecord(raw)) return { ok: false, reason: "响应不是对象" };
+  if (raw.mode !== want.mode) return { ok: false, reason: want.mode === "day" ? "响应模式不是单日" : "响应模式不是全窗口" };
+  if (want.mode === "day") {
+    if (typeof raw.date !== "string" || !raw.date) return { ok: false, reason: "响应缺少日期" };
+    if (raw.date !== want.date) return { ok: false, reason: "响应日期与所选日期不符" };
+  } else if (raw.date != null) {
+    return { ok: false, reason: "全窗口响应不应带日期" };
+  }
+  if (!Array.isArray(raw.friends)) return { ok: false, reason: "缺少 friends 列表" };
+  if (!Array.isArray(raw.days)) return { ok: false, reason: "缺少 days 列表" };
+  const days: string[] = [];
+  for (const d of raw.days as unknown[]) {
+    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return { ok: false, reason: "days 列表格式异常" };
+    const parsed = new Date(`${d}T00:00:00Z`);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== d) return { ok: false, reason: "days 列表格式异常" };
+    days.push(d);
+  }
+  let from: string | null = null;
+  let to: string | null = null;
+  if (raw.from != null || raw.to != null) {
+    if (typeof raw.from !== "string" || typeof raw.to !== "string") return { ok: false, reason: "时间范围格式异常" };
+    const start = Date.parse(raw.from);
+    const end = Date.parse(raw.to);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) return { ok: false, reason: "时间范围无效" };
+    from = raw.from;
+    to = raw.to;
+  }
+  const friends: FriendHourlyRow[] = [];
+  const seenIds = new Set<string>();
+  for (const item of raw.friends as unknown[]) {
+    if (!isPlainRecord(item)) return { ok: false, reason: "好友行不是对象" };
+    if (typeof item.steamid !== "string" || !item.steamid) return { ok: false, reason: "好友行缺少 steamid" };
+    if (seenIds.has(item.steamid)) return { ok: false, reason: "好友行 steamid 重复" };
+    if (typeof item.name !== "string") return { ok: false, reason: "好友行缺少 name" };
+    if (!Array.isArray(item.hours) || item.hours.length !== 24) return { ok: false, reason: "小时列表必须为 24 项" };
+    const hours: number[] = [];
+    let rowSum = 0;
+    for (const v of item.hours as unknown[]) {
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return { ok: false, reason: "小时值必须为有限非负数" };
+      hours.push(v);
+      rowSum += v;
+    }
+    const total = item.total;
+    if (typeof total !== "number" || !Number.isFinite(total) || total < 0) return { ok: false, reason: "总时长必须为有限非负数" };
+    if (Math.abs(total - rowSum) > 1e-6) return { ok: false, reason: "总时长与逐小时求和不一致" };
+    const rawGames = item.games;
+    const games: (string | null)[] = Array.isArray(rawGames) && rawGames.length === 24
+      ? rawGames.map((g: unknown) => (typeof g === "string" && g ? g : null))
+      : Array.from({ length: 24 }, () => null);
+    let gsets: FriendHourlyRow["gsets"];
+    if (item.gsets !== undefined) {
+      if (!Array.isArray(item.gsets) || item.gsets.length !== 24) return { ok: false, reason: "gsets 必须为 24 项" };
+      const sets: { game: string; minutes: number }[][] = [];
+      for (const cell of item.gsets as unknown[]) {
+        if (!Array.isArray(cell)) return { ok: false, reason: "gsets 条目格式异常" };
+        const list: { game: string; minutes: number }[] = [];
+        for (const g of cell as unknown[]) {
+          if (!isPlainRecord(g)) return { ok: false, reason: "gsets 条目格式异常" };
+          if (typeof g.game !== "string" || !g.game || typeof g.minutes !== "number" || !Number.isFinite(g.minutes) || g.minutes < 0) {
+            return { ok: false, reason: "gsets 条目格式异常" };
+          }
+          list.push({ game: g.game, minutes: g.minutes });
+        }
+        sets.push(list);
+      }
+      gsets = sets;
+    }
+    friends.push({
+      steamid: item.steamid,
+      name: item.name,
+      avatar: typeof item.avatar === "string" ? item.avatar : "",
+      hours,
+      games,
+      gsets,
+      total,
+    });
+    seenIds.add(item.steamid);
+  }
+  let now: Record<string, { game: string; ts: string }> | null = null;
+  if (raw.now != null) {
+    if (!isPlainRecord(raw.now)) return { ok: false, reason: "now 字段格式异常" };
+    now = {};
+    for (const [k, v] of Object.entries(raw.now)) {
+      if (isPlainRecord(v) && typeof v.game === "string" && typeof v.ts === "string") now[k] = { game: v.game, ts: v.ts };
+    }
+  }
+  return { ok: true, data: { friends, days, from, to, now } };
 }
 
 function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: PickedFriend) => void }) {
@@ -237,19 +767,29 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const today = todayIso();
   const sel = day === "today" ? today : day;
   const isToday = sel === today;
+  // B2: validate first — the selected day and the window each pass their
+  // own gate before any tally, sort or render; bad payload never reaches
+  // the render tree (no boundary fallback, no 0 placeholder)
+  const mGate = useMemo(() => parseMatrix(m.data, { mode: "day", date: sel }), [m.data, sel]);
+  const allGate = useMemo(() => parseMatrix(all.data, { mode: "all" }), [all.data]);
+  const mData = m.data != null && mGate.ok ? mGate.data : null;
+  const mProblem = m.data != null ? (mGate.ok ? null : mGate.reason) : m.updatedAt > 0 && !m.error ? "响应为空" : null;
+  const allData = all.data != null && allGate.ok ? allGate.data : null;
+  const allProblem = all.data != null ? (allGate.ok ? null : allGate.reason) : all.updatedAt > 0 && !all.error ? "响应为空" : null;
+  const mPending = m.data == null && m.error == null && m.updatedAt === 0;
   // retained window: every distinct poll date the server knows (window
   // fetch first — it's cached/snapshotted and answers even while the
   // freshly-picked day is still in flight), plus today so the ledger is
   // navigable even before the day's first poll lands
   const navDays = useMemo(() => {
-    const s = new Set(all.data?.days ?? []);
-    for (const d of m.data?.days ?? []) s.add(d);
+    const s = new Set<string>(allData?.days ?? []);
+    for (const d of mData?.days ?? []) s.add(d);
     s.add(today);
     return [...s].sort();
-  }, [all.data, m.data, today]);
+  }, [allData, mData, today]);
   const friends = useMemo(
-    () => [...(m.data?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
-    [m.data],
+    () => [...(mData?.friends ?? [])].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
+    [mData],
   );
   // day tally: what EVERYONE played that day, minutes-weighted
   const tally = useMemo(() => {
@@ -268,15 +808,15 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const T = useMemo(() => quartiles(flat), [flat]);
   const sum = useMemo(() => friends.reduce((a, f) => a + f.total, 0), [friends]);
   const players = friends.filter((f) => f.hours.some((v) => v > 0)).length;
-  const toClock = m.data?.to ? fmtClock(m.data.to) : "—";
-  const fromClock = m.data?.from ? fmtClock(m.data.from) : "—";
+  const toClock = mData?.to ? fmtClock(mData.to) : "—";
+  const fromClock = mData?.from ? fmtClock(mData.from) : "—";
   // window reference row: per-hour Σ across ALL friends over the whole
   // retained window — the "typical day" silhouette for comparison
   const refVals = useMemo(() => {
     const totals = Array.from({ length: 24 }, () => 0);
-    for (const f of all.data?.friends ?? []) f.hours.forEach((v, h) => { totals[h] += v; });
+    for (const f of allData?.friends ?? []) f.hours.forEach((v, h) => { totals[h] += v; });
     return totals;
-  }, [all.data]);
+  }, [allData]);
   const refT = useMemo(() => quartiles(refVals.filter((v) => v > 0)), [refVals]);
   const [showAll, setShowAll] = useState(false);
   /* self row identification: ONLY the collector's own steamid "me" —
@@ -287,13 +827,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
   const active = friends.filter((f) => f.total > 0);
   const idle = others.filter((f) => f.total <= 0).length;
   const shown = showAll ? friends : active;
-  const hasData = (iso: string) => (m.data?.days ?? []).includes(iso);
+  const hasData = (iso: string) => mData?.days.includes(iso) ?? false;
   const pickedDay = dayLabel(sel);
-  // honesty gate: while a freshly-picked historical day is still in
-  // flight, m.data may still hold the previous (e.g. today's) day — the
-  // stats and the matrix must show a state, never pass old numbers off
-  // as the picked day's
-  const statsOn = m.data != null && (m.data.mode !== "day" || m.data.date === sel);
+  // honesty gate: only validated rows for THIS requested date/mode render;
+  // a malformed/mismatched payload stays unavailable until a good poll lands
+  const statsOn = mData !== null;
 
   /* roving tabindex on the day strip: the selected chip is the only tab
      stop (the window holds 200+ days — one Tab, not 200), ←/→/Home/End
@@ -387,7 +925,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
     return () => ro?.disconnect();
   }, [sel, navDays.length, today, centerChip]);
   const openDossier = (f: FriendHourlyRow) => {
-    const wrow = all.data?.friends.find((x) => x.steamid === f.steamid);
+    const wrow = allData?.friends.find((x) => x.steamid === f.steamid);
     onPick({
       steamid: f.steamid,
       name: f.name,
@@ -408,7 +946,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
           seed={1} dy={0} rot={0}
           title="好友 × 时刻"
           hint={isToday ? "好友 × 小时 · 今日游玩轮询" : "好友 × 小时 · 当日轮询账本"}
-          count={m.data ? `${navDays.length} 天在档` : undefined}
+          count={mData ? `${navDays.length} 天在档` : undefined}
           frame
           frameLabel="好友时段操作区：选择日期、查看好友 × 小时热力、回车打开好友档案"
         >
@@ -492,7 +1030,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
               </span>
               <span className="ht hhd">Σ</span>
             </div>
-            {isToday && (
+            {isToday && !allProblem && (
               <div className="heat-row ref" title="全窗口每小时合计 · 典型日轮廓对照">
                 <span className="hn">窗口 Σ</span>
                 <span className="heat-cells">
@@ -503,10 +1041,14 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 <span className="ht" />
               </div>
             )}
+            {isToday && allProblem && (
+              <div className="wire-row"><span className="gm">窗口对照数据格式异常（{allProblem}）· 仅显示所选日期</span></div>
+            )}
             {shown.map((f) => {
               const isMe = isMeRow(f);
               const games = dayGameTotals(f);
-              const live = isToday ? m.data?.now?.[f.steamid]?.game : undefined;
+              const status = isToday && !m.error ? mData?.now?.[f.steamid] : undefined;
+              const live = status && currentFriendSample(parseMeSampleTime(status.ts).at, meNowMs()) ? status.game : undefined;
               const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
               const lines = [
                 `${dispName(f.name)} · ${hoursFmt(f.total)} ${isToday ? "今日" : pickedDay}`,
@@ -616,9 +1158,11 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
               <span className="gm">
                 {m.error
                   ? m.fetching ? "记录加载失败 · 重试中…" : "记录加载失败 · 将自动重试"
-                  : m.fetching ? "正在载入记录…" : "暂无当日记录"}
+                  : mPending
+                    ? m.fetching ? "正在载入记录…" : "等待同步"
+                    : `${isToday ? "今日" : pickedDay}矩阵不可用 · ${mProblem ?? "数据格式异常"} · 将自动重试`}
               </span>
-              {m.error && (
+              {(m.error || mProblem) && (
                 <button
                   type="button"
                   className="idle-toggle"
@@ -665,7 +1209,8 @@ function WireBand() {
   // one source failing without data means "unknown", not "nothing happened"
   const eventsFailed = (self.error != null && !self.data) || (fr.error != null && !fr.data);
   const eventsWaiting = !self.data && !fr.data;
-  // fresh transmissions → ink confetti from the wire note (case #046)
+  // last seen transmission: the first observation is history, a later one
+  // is news (the telegraph frame breathes once on it)
   const lastTs = useRef<string | null>(null);
   // one-shot "new transmission" breath on the Telegraph frame (.note-hot) —
   // driven as a plain DOM class (imperative one-shot visual, no re-render)
@@ -682,15 +1227,6 @@ function WireBand() {
     }
     if (first.ts > lastTs.current) {
       lastTs.current = first.ts;
-      // one ink pulse near band 02's segment — stage.ts listens on
-      // window (same decoupling as sketch-txt; the lazy chunk may not be
-      // loaded yet and simply misses it, the next real event will pulse)
-      window.dispatchEvent(new CustomEvent("sketch-wire-pulse"));
-      const band = document.querySelector<HTMLElement>('[data-band="02"]');
-      if (band) {
-        const r = band.getBoundingClientRect();
-        inkBurst(r.left + 70, Math.max(80, Math.min(r.top + 50, window.innerHeight - 140)), 16);
-      }
       // Telegraph frame breath — same lastTs dedup guarantees; fully
       // skipped under prefers-reduced-motion (no class, no timer at all)
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -783,54 +1319,104 @@ function WireBand() {
 }
 
 /* ── 03 双周排行 — the ladder ── */
+type TwoWeekRow = { name: string; avatar: string; hours: number; isSelf: boolean };
+
+/* Validate before calculating. Only leaderboard_2weeks[].two_week_hours is
+   read; the cumulative board is never a fallback. A valid empty array is a
+   real empty state; missing array / null or non-object row / missing name /
+   non-numeric or negative two_week_hours is a format problem, so a bad row
+   renders as data unavailable (never throws, never breaks the subscription)
+   and the next valid poll restores the list automatically. */
+function parseTwoWeekLadder(raw: unknown): Shape<TwoWeekRow[]> {
+  if (raw == null) return { value: null, problem: null };
+  if (typeof raw !== "object" || Array.isArray(raw)) return { value: null, problem: "响应不是对象" };
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.leaderboard_2weeks)) return { value: null, problem: "缺少 leaderboard_2weeks 数组" };
+  const rows: TwoWeekRow[] = [];
+  for (const item of r.leaderboard_2weeks) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return { value: null, problem: "榜单行格式异常" };
+    const x = item as Record<string, unknown>;
+    if (typeof x.name !== "string") return { value: null, problem: "榜单行缺少 name" };
+    const hrs = x.two_week_hours;
+    if (typeof hrs !== "number" || !Number.isFinite(hrs) || hrs < 0) return { value: null, problem: "two_week_hours 无效" };
+    rows.push({
+      name: x.name,
+      avatar: typeof x.avatar === "string" ? x.avatar : "",
+      hours: hrs,
+      isSelf: x.is_self === true,
+    });
+  }
+  return { value: rows, problem: null };
+}
+
 function LadderBand() {
   const l = usePoll<LeaderboardsResp>("/api/leaderboards", 120000, 5);
-  const rows = (l.data?.leaderboard_2weeks ?? []).length > 0 ? l.data!.leaderboard_2weeks! : (l.data?.leaderboard_total ?? []).slice(0, 10);
-  const hrsOf = (r: { two_week_hours?: number; hours: number }) => (l.data?.leaderboard_2weeks ? (r.two_week_hours ?? 0) : r.hours);
-  const max = Math.max(...rows.map((r) => hrsOf(r)), 1);
-  const sum2w = rows.reduce((a, r) => a + hrsOf(r), 0);
-  const ladderFailed = l.error != null && !l.data;
-  const ladderLoading = !l.data && l.fetching;
+  const age = useAge(l.updatedAt);
+  const parsed = parseTwoWeekLadder(l.data);
+  const status = pollStatus(l, parsed, age);
+  const rows = status.usable ? parsed.value : null;
+  const max = rows && rows.length > 0 ? Math.max(...rows.map((r) => r.hours), 1) : 1;
+  const sum2w = rows ? rows.reduce((a, r) => a + r.hours, 0) : null;
+  const fresh = freshnessNote(status.fresh, status.refreshFailed);
+  /* Healthy populated board: sync time rides the inline hint, no added row.
+     Empty/loading/failed/stale/expired states render the visible state line. */
+  const healthy = status.current && rows !== null && rows.length > 0;
+  let lineText: string;
+  let lineTone: StateTone;
+  if (status.waiting) {
+    lineText = "正在同步双周排行…";
+    lineTone = "";
+  } else if (status.formatProblem !== null) {
+    lineText = "双周排行暂不可用 · 数据格式异常，将自动重试";
+    lineTone = "bad";
+  } else if (status.failedEmpty) {
+    lineText = "双周排行未能载入 · 将自动重试";
+    lineTone = "bad";
+  } else if (rows && rows.length === 0) {
+    lineText = `近 14 天还没有人上榜 · ${fresh.text}`;
+    lineTone = fresh.tone === "ok" ? "" : fresh.tone;
+  } else {
+    lineText = fresh.text;
+    lineTone = fresh.tone;
+  }
   return (
     <Section no="03" title="双周排行" hint="近两周时长 · 全员，我的行高亮">
       <div className="band-row" data-cols="f">
-        <Note seed={4} dy={0} rot={0} title="两周 · 天梯" hint="时长 · 所有人" count={`${rows.length} 名上榜`}>
-          <div className="stat-row">
-            <div className="stat"><div className="n">{l.data ? hoursFmt(sum2w * 60) : "—"}</div><div className="l">Σ 双周总时长</div></div>
-            <div className="stat"><div className="n">{rows.length}</div><div className="l">上榜人数</div></div>
+        <Note seed={4} dy={0} rot={0} title="两周 · 天梯" hint={healthy ? `时长 · 所有人 · ${fresh.text}` : "时长 · 所有人"} count={rows ? `${rows.length} 名上榜` : undefined}>
+          <div aria-busy={status.waiting || undefined}>
+            <div className="stat-row">
+              <div className="stat"><div className="n">{rows && sum2w !== null ? hoursFmt(sum2w * 60) : "—"}</div><div className="l">Σ 双周总时长</div></div>
+              <div className="stat"><div className="n">{rows ? rows.length : "—"}</div><div className="l">上榜人数</div></div>
+            </div>
+            {!healthy && <StateLine tone={lineTone}>{lineText}</StateLine>}
+            {rows?.map((r, i) => {
+              const hrs = r.hours;
+              const nm = dispName(r.name);
+              const lines = [`${nm}`, `第 ${i + 1} 名 · ${hoursFmt(hrs * 60)}`, "双周窗口"];
+              return (
+                <div
+                  key={`${r.name}-${i}`}
+                  className={`ladder-row${r.isSelf ? " me" : ""}`}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                    else flashTip(e.clientX, e.clientY, lines);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                  }}
+                  onPointerLeave={() => hideTip()}
+                >
+                  <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
+                  <span className={`nm${r.avatar ? " has-ava" : ""}`}>
+                    {r.avatar ? <img className="hava" src={r.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
+                    <span className="nm-t">{nm}</span>
+                  </span>
+                  <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
+                  <span className={`hrs${hrs < 60 ? " weak" : ""}`}>{hoursFmt(hrs * 60)}</span>
+                </div>
+              );
+            })}
           </div>
-          {rows.map((r, i) => {
-            const hrs = hrsOf(r);
-            const nm = dispName(r.name);
-            const lines = [`${nm}`, `第 ${i + 1} 名 · ${hoursFmt(hrs * 60)}`, l.data?.leaderboard_2weeks ? "双周窗口" : "终身时长"];
-            return (
-              <div
-                key={r.name + i}
-                className={`ladder-row${r.is_self ? " me" : ""}`}
-                onPointerEnter={(e) => {
-                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                  else flashTip(e.clientX, e.clientY, lines);
-                }}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className={`rk${i < 3 ? " top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
-                <span className={`nm${r.avatar ? " has-ava" : ""}`}>
-                  {r.avatar ? <img className="hava" src={r.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
-                  <span className="nm-t">{nm}</span>
-                </span>
-                <span className="cbar"><i style={{ width: Math.round((hrs / max) * 100) + "%" }} /></span>
-                <span className={`hrs${hrs < 60 ? " weak" : ""}`}>{hoursFmt(hrs * 60)}</span>
-              </div>
-            );
-          })}
-          {rows.length === 0 && (
-            <div className="wire-row"><span className="gm">
-              {ladderFailed ? "排行加载失败 · 将自动重试" : ladderLoading ? "正在载入排行…" : "暂无排行数据"}
-            </span></div>
-          )}
         </Note>
       </div>
     </Section>
@@ -1046,6 +1632,8 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
     };
   }, [onClose]);
   const live = d.data?.live;
+  const liveAt = live && typeof live === "object" && "updated_at" in live ? parseMeSampleTime(live.updated_at).at : null;
+  const liveCurrent = !d.error && currentFriendSample(liveAt, meNowMs());
   const games = (d.data?.games ?? []).slice(0, 8);
   const maxH = Math.max(...games.map((g) => g.hours), 1);
   // picked day vs the FULL recorded window (date=all — the collector's
@@ -1055,7 +1643,6 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   return (
     <div className="mask" onClick={onClose} role="presentation">
       <div className="dossier" ref={boxRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="好友游玩档案">
-        <RoughFrame seed={11} />
         <div className="dossier-head">
           {live?.avatarfull && (
             <img src={live.avatarfull} alt="" referrerPolicy="no-referrer" className="dossier-ava" />
@@ -1069,7 +1656,9 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
               <div className="nm">{live?.personaname ?? pick.name}</div>
             )}
             <div className="st">
-              {live?.gameextrainfo ? <span className="on">{live.gameextrainfo}</span> : live && live.personastate > 0 ? <span>在线</span> : <span>离线</span>}
+              {!live || !liveCurrent ? <span>{live?.gameextrainfo ? '上次在玩 · ' + live.gameextrainfo : '状态未知'}</span>
+                : live.gameextrainfo ? <span className="on">{live.gameextrainfo}</span>
+                  : <span>{live.personastate === 0 ? "离线" : Number.isInteger(live.personastate) && live.personastate > 0 && live.personastate <= 6 ? "在线" : "状态未知"}</span>}
               {d.data?.level?.player_level != null && <span> · 等级 {d.data.level.player_level}</span>}
               {d.data?.shared_count != null && <span> · 共同游戏 {d.data.shared_count}</span>}
             </div>
@@ -1238,11 +1827,17 @@ function WorldBand() {
               </span>
             </div>
           ))}
-          {/* missing/malformed or 无数据时绝不声称清白；有数据时按实际 checked/flagged 去重显示 */}
-          {!bans.data && (
+          {/* missing/malformed/empty or 无数据时绝不声称清白；有数据时按实际 checked/flagged 去重显示 */}
+          {!bd && !bans.data && (
             <div className="wire-row">
-              <span className="gm">{bans.error ? "封禁数据请求失败 · 将自动重试" : "加载中…"}</span>
-              {bans.error && (
+              <span className="gm">
+                {bans.error
+                  ? "封禁数据请求失败 · 将自动重试"
+                  : bans.updatedAt > 0
+                    ? "封禁数据格式异常（响应为空或非对象）· 未显示记录"
+                    : "加载中…"}
+              </span>
+              {(bans.error || bans.updatedAt > 0) && (
                 <button type="button" className="idle-toggle" onClick={retryBans} disabled={bans.fetching}>
                   重试封禁数据
                 </button>
@@ -1361,7 +1956,10 @@ function RhythmBand() {
 /* ── 08 游戏架 — covers as flat cards on the wrap's grid ── */
 function ShelfBand({ live }: { live: Map<string, number> }) {
   const g = usePoll<{ games: { appid: number; name: string; header_image: string | null; hours: number }[] }>("/api/games?limit=48", 600000, 3);
-  const covers = (g.data?.games ?? []).filter((x) => x.header_image).slice(0, 24).sort((a, b) => b.hours - a.hours);
+  const games = g.data?.games ?? [];
+  const illustrated = games.filter((x) => x.header_image);
+  // A valid collection with no artwork still has names, hours and store links.
+  const covers = (illustrated.length ? illustrated : games).slice(0, 24).sort((a, b) => b.hours - a.hours);
   // rank-based tiers (list is sorted by hours) → hole-free mosaic rows:
   // 3 heroes span 4 (12) / 4 mid span 3 (12) / 17 smalls span 2 (six per row)
   const tierOf = (i: number): "l" | "m" | "s" => (i < 3 ? "l" : i < 7 ? "m" : "s");
@@ -1406,7 +2004,7 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
           return (
           <a
             key={game.appid}
-            className={`cover-note cover-${tier}${live.has(normGame(game.name)) ? " live-cover" : ""}`}
+            className={`cover-note${game.header_image ? "" : " no-img"} cover-${tier}${live.has(normGame(game.name)) ? " live-cover" : ""}`}
             data-norm={normGame(game.name)}
             href={`https://store.steampowered.com/app/${game.appid}/`}
             target="_blank"
@@ -1422,7 +2020,6 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
               ? `${game.name}，${hoursFmt(game.hours * 60)}，${liveCount} 位好友正在玩，打开 Steam 商店页`
               : undefined}
           >
-            <RoughFrame seed={20 + (i % 12)} />
             {liveCount > 0 && (
               <span className="cover-live" aria-hidden="true"><i />在玩{liveCount > 1 ? ` · ${liveCount}` : ""}</span>
             )}
@@ -1436,7 +2033,7 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
                 onError={(e) => {
                   // weak-network fallback: a clean empty frame, never a broken icon
                   const el = e.currentTarget;
-                  el.style.visibility = "hidden";
+                  el.style.display = "none";
                   el.closest(".cover-note")?.classList.add("no-img");
                 }}
               />
@@ -1522,231 +2119,43 @@ function CommonBand() {
   );
 }
 
-/* ── app theme hook ── */
-function useTheme(): ThemeName {
-  return useSyncExternalStore(subscribeTheme, getTheme, () => "paper");
+/* ── /api/friends shape gate ──
+   One read-only validation feeds both Hero and the shelf's LIVE map, so a
+   malformed payload (non-array, null/bad row, non-integer state outside
+   0..6, non-string/non-null game) can neither blank the page nor be
+   silently filtered into a fake low/zero/idle reading. The raw poll state
+   (45 s timer, priority 8, cache, retry) stays untouched; a bad list is
+   rejected as a whole and shown as unavailable ("—" counts). */
+type FriendsPayload = { friends: FriendRow[] };
+function isFriendRow(row: unknown): row is FriendRow {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) return false;
+  const r = row as Record<string, unknown>;
+  const state = r.personastate;
+  if (typeof state !== "number" || !Number.isInteger(state) || state < 0 || state > 6) return false;
+  // no game may be "" or null; any other non-string is malformed
+  return r.gameextrainfo === null || typeof r.gameextrainfo === "string";
+}
+function gateFriends(poll: PollState<FriendsPayload>): { view: PollState<FriendsPayload>; rows: FriendRow[] | null } {
+  const raw: unknown = poll.data;
+  if (raw === null || raw === undefined) {
+    // HTTP 200 with a null body is a malformed payload, not "still waiting"
+    if (!poll.error && poll.updatedAt > 0) {
+      return { view: { ...poll, data: null, error: "好友列表格式异常" }, rows: null };
+    }
+    return { view: poll, rows: null };
+  }
+  const rows = typeof raw === "object" && !Array.isArray(raw) ? (raw as { friends?: unknown }).friends : undefined;
+  if (Array.isArray(rows) && rows.every(isFriendRow)) {
+    return { view: poll, rows: rows as FriendRow[] };
+  }
+  return { view: { ...poll, data: null, error: poll.error ?? "好友列表格式异常" }, rows: null };
 }
 
-/* ── ink range: the 60-day play curve rebuilt as a hand-drawn mountain
-   range behind the whole desk — data as landscape (non-paper themes
-   only; paper keeps its clean print hero) ── */
-function InkRange() {
-  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
-  const ref = useRef<SVGSVGElement>(null);
-  const skyRef = useRef<SVGGElement>(null);
-  const farRef = useRef<SVGGElement>(null);
-  const midRef = useRef<SVGGElement>(null);
-  const nearRef = useRef<SVGGElement>(null);
-  const [size, setSize] = useState<[number, number]>([0, 0]);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () =>
-      setSize((p) => (p[0] === el.clientWidth && p[1] === el.clientHeight ? p : [el.clientWidth, el.clientHeight]));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  // parallax depth: ridges drift at different rates while scrolling
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const y = window.scrollY;
-        if (farRef.current) farRef.current.style.transform = `translateY(${y * 0.03}px)`;
-        if (midRef.current) midRef.current.style.transform = `translateY(${y * 0.06}px)`;
-        if (nearRef.current) nearRef.current.style.transform = `translateY(${y * 0.09}px)`;
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
-  const daily = useMemo(() => d.data?.daily ?? [], [d.data]);
-  useEffect(() => {
-    const svg = ref.current;
-    const [w, h] = size;
-    if (!svg || w < 8 || h < 8) return;
-    // per-group wipe — svg.innerHTML="" would detach the parallax <g> refs
-    const wipe = (g: SVGGElement | null) => { if (g) g.innerHTML = ""; };
-    wipe(skyRef.current); wipe(farRef.current); wipe(midRef.current); wipe(nearRef.current);
-    const rc = rough.svg(svg) as RoughSVG;
-    // sun by day, moon + stars by night — the orb sweeps with local hour
-    const hr = new Date().getHours() + new Date().getMinutes() / 60;
-    const dayArc = hr >= 6 && hr < 18;
-    const frac = dayArc ? (hr - 6) / 12 : hr >= 18 ? (hr - 18) / 12 : (hr + 6) / 12;
-    const orbX = (0.08 + frac * 0.84) * w;
-    const orbY = h * 0.3 - Math.sin(frac * Math.PI) * h * 0.14;
-    const sky = skyRef.current;
-    if (sky) {
-      sky.appendChild(
-        rc.circle(orbX, orbY, dayArc ? 56 : 34, {
-          stroke: "currentColor", strokeWidth: 1.4, roughness: 1.1,
-          fill: "currentColor", fillStyle: "hachure", hachureGap: 9, fillWeight: 0.7, seed: 5,
-        }),
-      );
-      if (!dayArc) {
-        for (let s = 0; s < 3; s++) {
-          const sx = w * (0.16 + 0.3 * s);
-          const sy = h * (0.16 + 0.09 * ((s * 7) % 3));
-          sky.appendChild(rc.line(sx - 5, sy, sx + 5, sy, { stroke: "currentColor", strokeWidth: 1.1, roughness: 0.9, seed: 11 + s }));
-          sky.appendChild(rc.line(sx, sy - 5, sx, sy + 5, { stroke: "currentColor", strokeWidth: 1.1, roughness: 0.9, seed: 17 + s }));
-        }
-      }
-    }
-    // three ridges from the 60-day curve
-    const vals = daily.map((x) => Math.sqrt(Math.max(0, x.hours)));
-    const maxV = Math.max(...vals, 1);
-    const smooth = (arr: number[], win: number) =>
-      arr.map((_, i) => {
-        let s = 0, c = 0;
-        for (let j = i - win; j <= i + win; j++) {
-          const k = Math.min(arr.length - 1, Math.max(0, j));
-          s += arr[k]; c++;
-        }
-        return s / c;
-      });
-    const ridge = (g: SVGGElement | null, yBase: number, heightFrac: number, win: number, seed: number, style: "hachure" | "zigzag", gap: number) => {
-      if (!g || vals.length < 2) return;
-      const pts: [number, number][] = [[0, yBase]];
-      smooth(vals, win).forEach((v, i) => pts.push([(i / (vals.length - 1)) * w, yBase - (v / maxV) * h * heightFrac]));
-      pts.push([w, yBase]);
-      g.appendChild(
-        rc.polygon(pts, {
-          stroke: "currentColor", strokeWidth: 1.3, roughness: 1.6, bowing: 1.4,
-          fill: "currentColor", fillStyle: style, hachureGap: gap, fillWeight: 0.75, seed,
-        }),
-      );
-    };
-    ridge(farRef.current, h * 0.8, 0.13, 7, 21, "hachure", 16);
-    ridge(midRef.current, h * 0.9, 0.2, 4, 33, "hachure", 11);
-    ridge(nearRef.current, h * 0.99, 0.3, 2, 47, "zigzag", 11);
-    // today flag rides the near ridge's rightmost point
-    const today = daily[daily.length - 1];
-    if (today && vals.length >= 2 && nearRef.current) {
-      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      t.setAttribute("x", String(w - 12));
-      t.setAttribute("y", String(h * 0.99 - (vals[vals.length - 1] / maxV) * h * 0.3 - 12));
-      t.setAttribute("text-anchor", "end");
-      t.textContent = `今日 ${today.hours.toFixed(0)}h ▾`;
-      nearRef.current.appendChild(t);
-    }
-  }, [size, daily]);
-  return (
-    <svg ref={ref} className="ink-range" width={size[0]} height={size[1]} aria-hidden="true">
-      <g ref={skyRef} />
-      <g ref={farRef} />
-      <g ref={midRef} />
-      <g ref={nearRef} />
-    </svg>
-  );
+// UTC+8 day boundary. A request timestamp alone never proves a collected presence.
+function currentFriendSample(at: number | null, now: number): boolean {
+  return at !== null && at > 0 && at - now <= ME_FUTURE_SKEW_MS && now - at < 120000
+    && Math.floor((at + 28800000) / 86400000) === Math.floor((now + 28800000) / 86400000);
 }
-
-// active ink weight per kind, plus how fast it grows with playing friends:
-// 1 player = the plain active weight, +0.025 per EXTRA player, hard-capped
-// at +0.10 (paper tops out at 0.52, canvas 0.44, cut 0.48) — a data
-// texture, never a hero visual
-const ACTIVE_OPACITY: Record<string, number> = { paper: 0.42, canvas: 0.34, cut: 0.38 };
-
-function DeskChars({ counts }: { counts: Map<string, number> }) {
-  // the wake breath replays ONLY when the lit SET actually changes (the
-  // count map's KEYS) — a 1→3 count change just eases the ink weight via
-  // the --dc-a custom property; an identical poll recomputes the same
-  // signature and never touches the animation. Reduced motion: static
-  // per-count weight, no breath class.
-  const sig = [...counts.keys()].sort().join("|");
-  const prevSig = useRef<string | null>(null);
-  const wakeTimer = useRef<number | null>(null);
-  useEffect(() => {
-    if (prevSig.current === null) {
-      prevSig.current = sig; // baseline: never celebrate initial history
-      return;
-    }
-    if (sig === prevSig.current) return;
-    prevSig.current = sig;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    document.querySelectorAll<HTMLElement>(".desk-chars .dc-active").forEach((el) => el.classList.add("dc-wake"));
-    if (wakeTimer.current !== null) window.clearTimeout(wakeTimer.current);
-    wakeTimer.current = window.setTimeout(() => {
-      document.querySelectorAll<HTMLElement>(".desk-chars .dc-wake").forEach((el) => el.classList.remove("dc-wake"));
-      wakeTimer.current = null;
-    }, 650);
-  }, [sig]);
-  useEffect(() => () => {
-    if (wakeTimer.current !== null) window.clearTimeout(wakeTimer.current);
-  }, []);
-  return (
-    <div className="desk-chars" aria-hidden="true">
-      {DESK_CHARS.map((c) => {
-        const n = counts.get(c.id) ?? 0;
-        const active = n > 0;
-        // --dc-a = the static active ink weight for THIS resident; CSS
-        // keyframes breathe from the same variable (no endpoint snap).
-        // CRT overrides opacity wholesale at a fixed low 0.55.
-        const style = active
-          ? ({ ...c.style, "--dc-a": (ACTIVE_OPACITY[c.kind] + Math.min(n - 1, 4) * 0.025).toFixed(3) } as CSSProperties)
-          : c.style;
-        return (
-          <figure key={c.name} className={`dc dc-${c.kind} dc-${c.side}${active ? " dc-active" : ""}`} data-resident={c.id} style={style}>
-            {/* NO loading="lazy" here: the figure's width comes from the image
-                itself (height-only layout), so an unloaded image collapses the
-                box to a ~4px sliver and Chromium never fires the lazy
-                intersection — the posters then vanish/clump at the margins */}
-            <img src={c.src} alt="" />
-            <figcaption>{c.name}</figcaption>
-          </figure>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ── desk characters: large pencil portraits melted into the paper as
-   faint watermarks (non-paper themes). `kind` picks the per-material CSS
-   treatment (paper = white-bg graphite · canvas = textured wide poster ·
-   cut = transparent png); `side` pins the caption to the inner edge.
-   Anchored to the document via body{position:relative} → top is a %
-   of the whole page: residents scatter down the margins with big
-   paper gaps. Heights alternate per edge (no uniform strip); bleeds
-   differ per poster — see the .dc-* rules in theme.css ── */
-import gta5Art from "./chars/gta5.jpg";
-import mirageArt from "./chars/mirage.jpg";
-import valkyrieArt from "./chars/Valkyrie.jpg";
-import octaneArt from "./chars/动力小子.png";
-import steveArt from "./chars/steve.jpg";
-
-const DESK_CHARS: { src: string; id: string; name: string; kind: "paper" | "canvas" | "cut"; side: "l" | "r"; style: CSSProperties }[] = [
-  { src: gta5Art, id: "gta", kind: "paper", side: "l", name: "GTA 三兄弟", style: { top: "6%", left: "-24px", rotate: "0.5deg", height: 430 } },
-  { src: mirageArt, id: "mirage", kind: "paper", side: "l", name: "Mirage", style: { top: "30%", left: "-72px", rotate: "0.8deg", height: 460 } },
-  { src: valkyrieArt, id: "valkyrie", kind: "canvas", side: "r", name: "Valkyrie", style: { top: "44%", right: "-60px", rotate: "-1deg", height: 360 } },
-  { src: octaneArt, id: "octane", kind: "cut", side: "l", name: "动力小子", style: { top: "58%", left: "-18px", rotate: "1deg", height: 490 } },
-  { src: steveArt, id: "steve", kind: "paper", side: "r", name: "Steve · Minecraft", style: { top: "73%", right: "-24px", rotate: "-0.6deg", height: 380 } },
-];
-
-/* current-game → resident wake table: ONLY explicit title matches light a
-   resident. Match boundaries (trimmed, case-insensitive, Steam-loose
-   titles are fine):
-     GTA   whole tokens only — "GTA V" / "GTA 5" / "GTA: San Andreas" /
-           "Grand Theft Auto V" match; any stray *gta* substring does NOT.
-     Apex  the full "Apex Legends" title only ("Apex Legends™" / "-Mobile"
-           match); bare "Apex", bare "Legends" and "League of Legends" do
-           NOT — they would false-wake the whole Apex trio.
-     KCD / Minecraft — substring, unchanged behaviour.
-   Anything unmatched stays at rest (no guessing); several games playing
-   at once wake several residents independently. */
-const GAME_RESIDENTS: [RegExp, string[]][] = [
-  [/\b(?:gta|grand theft auto)\b/i, ["gta"]],
-  [/kingdom come|天国拯救/i, ["henry"]],
-  [/\bapex legends\b/i, ["mirage", "valkyrie", "octane"]],
-  [/minecraft/i, ["steve"]],
-];
 
 export function SketchApp() {
   const [pick, setPick] = useState<PickedFriend | null>(null);
@@ -1754,21 +2163,66 @@ export function SketchApp() {
   // re-run (and re-grab focus) on every parent re-render
   const closeDossier = useCallback(() => setPick(null), []);
   const [liveSec, setLiveSec] = useState<string | null>(null);
-  const theme = useTheme();
-  // paper is the clean print: no three.js stage, no edge residents, no
-  // fixed mountain range behind the text — the lazy chunks never load
-  const stageOn = theme !== "paper";
+  // Deep links into the nine sections. On a cold open the browser's own
+  // fragment scroll runs against an empty #root, so read the hash once the
+  // bands are mounted and land: the section's top at the viewport top, its
+  // h2 focused without scrolling (tabIndex -1 — a destination, never a Tab
+  // stop). hashchange (native back / forward, a typed hash, any in-page
+  // link) lands the same way; a click on a section link whose hash is
+  // already current fires no hashchange, so that reselect is landed here.
+  // First load only: earlier sections, webfonts and the
+  // first poll results push the target down, so a short follow-up re-aligns
+  // on layout size changes only — never on a timer, never touching focus —
+  // and ends at the first user scroll / key / pointer, at a hash change or
+  // after four seconds.
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    window.dispatchEvent(new CustomEvent("sketch-theme", { detail: theme }));
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (e.key === "t" || e.key === "T") cycleTheme();
+    const onHash = () => { landOnSection(window.location.hash); };
+    window.addEventListener("hashchange", onHash);
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("a");
+      if (!a) return;
+      const href = a.getAttribute("href") ?? "";
+      if (sectionIdFor(href) && href === window.location.hash) requestAnimationFrame(() => landOnSection(href));
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [theme]);
+    window.addEventListener("click", onClick);
+    const id = sectionIdFor(window.location.hash);
+    let finish: (() => void) | null = null;
+    if (id) {
+      landOnSection(`#${id}`);
+      let done = false;
+      let cap = 0;
+      const align = () => {
+        const sec = document.getElementById(id);
+        const top = sec ? sec.getBoundingClientRect().top + window.scrollY : window.scrollY;
+        if (Math.abs(window.scrollY - top) >= 1) window.scrollTo(0, Math.round(top));
+      };
+      const ro = new ResizeObserver(() => { if (!done) align(); });
+      ro.observe(document.getElementById("main") ?? document.body);
+      const end = () => {
+        if (done) return;
+        done = true;
+        ro.disconnect();
+        window.clearTimeout(cap);
+        for (const [type, fn, opts] of offs) window.removeEventListener(type, fn, opts);
+      };
+      const offs: [string, () => void, AddEventListenerOptions | undefined][] = [
+        ["wheel", end, { passive: true }],
+        ["touchstart", end, { passive: true }],
+        ["pointerdown", end, { passive: true }],
+        ["keydown", end, undefined],
+        ["hashchange", end, undefined],
+      ];
+      for (const [type, fn, opts] of offs) window.addEventListener(type, fn, opts);
+      cap = window.setTimeout(end, 4000);
+      if ("fonts" in document) void document.fonts.ready.then(() => { if (!done) align(); }).catch(() => {});
+      finish = end;
+    }
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("click", onClick);
+      finish?.();
+    };
+  }, []);
   // live beacon: the section under the viewport centre lights its index —
   // the top bar's nav mirrors it (aria-current + the accent underline)
   useEffect(() => {
@@ -1796,145 +2250,52 @@ export function SketchApp() {
     };
   }, []);
   const dash = usePoll<DashboardData>(dashboardPath(), 60000).data;
-  const friends = usePoll<{ friends: FriendRow[] }>("/api/friends", 45000, 8);
-  const playing = (friends.data?.friends ?? []).filter((f) => f.gameextrainfo).length;
-  // ambient activity → stage desk dust (sketch-activity, integer only).
-  // Dispatch only when the count ACTUALLY changes: idle polls never touch
-  // the animation, and the stage never resets its drift mid-session.
-  const lastActivity = useRef<number | null>(null);
-  useEffect(() => {
-    if (lastActivity.current === playing) return;
-    lastActivity.current = playing;
-    window.dispatchEvent(new CustomEvent("sketch-activity", { detail: playing }));
-  }, [playing]);
-  // currently-played games → marginal residents (GAME_RESIDENTS table),
-  // with per-resident friend counts driving a graduated ink weight
-  const residentCounts = useMemo(() => {
+  const friendsRaw = usePoll<FriendsPayload>("/api/friends", 45000, 8);
+  // single validation pass: Hero and the shelf LIVE map consume the SAME
+  // valid list; a bad payload yields no rows (no LIVE marks) and an error
+  // view (unavailable + "—"), never a partial/filtered count
+  const { view: friends, rows: friendRows } = useMemo(() => gateFriends(friendsRaw), [friendsRaw]);
+  // Reuse Hero's 30 s tick for the shelf. The API envelope is generated on
+  // demand, while each friends_current row has its own collection timestamp.
+  const age = useAge(friends.updatedAt);
+  const nowMs = meNowMs();
+  const { playingCounts, sampleAt } = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const f of friends.data?.friends ?? []) {
-      const g = (f.gameextrainfo ?? "").trim();
-      if (!g) continue;
-      for (const [re, keys] of GAME_RESIDENTS) {
-        if (re.test(g)) keys.forEach((k) => counts.set(k, (counts.get(k) ?? 0) + 1));
-      }
-    }
-    return counts;
-  }, [friends.data]);
-  // games friends are playing RIGHT NOW with per-title friend counts,
-  // normalised for the shelf's exact LIVE match (see normGame)
-  const playingCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const f of friends.data?.friends ?? []) {
+    let oldest = Infinity;
+    const synced = !friends.error && currentFriendSample(friends.updatedAt, nowMs);
+    for (const f of friendRows ?? []) {
+      const at = parseMeSampleTime(f.updated_at).at;
+      // A mixed list must never be newer than its oldest constituent.
+      oldest = Math.min(oldest, at !== null && at - nowMs <= ME_FUTURE_SKEW_MS ? at : 0);
       const g = f.gameextrainfo?.trim();
-      if (!g) continue;
+      if (!synced || !g || !currentFriendSample(at, nowMs)) continue;
       const k = normGame(g);
       counts.set(k, (counts.get(k) ?? 0) + 1);
     }
-    return counts;
-  }, [friends.data]);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  // the 3D stage (three.js = 536KB) loads on idle, ONLY outside paper —
-  // first paint stays light, the furniture fades in a beat later
-  const stageCleanRef = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    attachInkConfetti();
-  }, []);
-  useEffect(() => {
-    if (!stageOn) return;
-    if (!canvasRef.current) return;
-    let dead = false;
-    const kick = () => {
-      if (dead) return;
-      import("./stage")
-        .then((m) => {
-          if (dead || !canvasRef.current) return;
-          stageCleanRef.current = m.attachStage(canvasRef.current);
-          m.setStageTheme(document.documentElement.dataset.theme ?? "paper");
-          // launch race: the stage loads long after the first /api/friends
-          // poll may have dispatched — replay the LATEST playing count so
-          // the dust starts at the real level without waiting for a change.
-          // Duplicate values are safe: the stage target assignment is
-          // idempotent and never resets the drift or replays an animation.
-          if (lastActivity.current !== null) {
-            window.dispatchEvent(new CustomEvent("sketch-activity", { detail: lastActivity.current }));
-          }
-        })
-        .catch(() => {});
-    };
-    const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
-    if (ric) ric(kick);
-    else window.setTimeout(kick, 900);
-    // scrollytelling reveal (non-paper themes style the pre-vis state) with
-    // a guaranteed-visible safety: if IO never fires everything reveals
-    const all = [...document.querySelectorAll<HTMLElement>(".section[data-band]")];
-    if (!("IntersectionObserver" in window)) {
-      all.forEach((b) => b.classList.add("vis"));
-      return () => {
-        dead = true;
-        stageCleanRef.current?.();
-      };
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("vis");
-            io.unobserve(en.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.04 },
-    );
-    all.forEach((b) => io.observe(b));
-    const safety = window.setTimeout(() => all.forEach((b) => b.classList.add("vis")), 1600);
-    return () => {
-      io.disconnect();
-      window.clearTimeout(safety);
-      dead = true;
-      stageCleanRef.current?.();
-    };
-  }, [stageOn]);
+    return { playingCounts: counts, sampleAt: Number.isFinite(oldest) && oldest > 0 ? oldest : null };
+  }, [friendRows, friends.updatedAt, friends.error, nowMs]);
   return (
     <>
       <a className="skip-link" href="#main">跳至正文</a>
       <TopBar live={liveSec} />
       <main id="main">
-        <Hero friends={friends} />
-        <BandErrorBoundary label="好友时段"><TodayBand dash={dash} onPick={setPick} /></BandErrorBoundary>
-        <BandErrorBoundary label="动态与在线"><WireBand /></BandErrorBoundary>
-        <BandErrorBoundary label="双周排行"><LadderBand /></BandErrorBoundary>
-        <BandErrorBoundary label="我的时间"><MyTimeBand /></BandErrorBoundary>
-        <BandErrorBoundary label="游戏库"><VaultBand /></BandErrorBoundary>
-        <BandErrorBoundary label="更新与成就"><WorldBand /></BandErrorBoundary>
-        <BandErrorBoundary label="共玩趋势"><RhythmBand /></BandErrorBoundary>
-        <BandErrorBoundary label="游戏架"><ShelfBand live={playingCounts} /></BandErrorBoundary>
-        <BandErrorBoundary label="共同游戏"><CommonBand /></BandErrorBoundary>
+        <Hero friends={friends} sampleAt={sampleAt} localMins={age.mins} />
+        {/* one boundary per band; a failed band falls back to the same
+            Section shell (id / data-band / h2), so the nine anchors exist
+            exactly once before AND after a retry, and deep links land */}
+        <BandErrorBoundary no="01" label="好友时段"><TodayBand dash={dash} onPick={setPick} /></BandErrorBoundary>
+        <BandErrorBoundary no="02" label="动态与在线"><WireBand /></BandErrorBoundary>
+        <BandErrorBoundary no="03" label="双周排行"><LadderBand /></BandErrorBoundary>
+        <BandErrorBoundary no="04" label="我的时间"><MyTimeBand /></BandErrorBoundary>
+        <BandErrorBoundary no="05" label="游戏库"><VaultBand /></BandErrorBoundary>
+        <BandErrorBoundary no="06" label="更新与成就"><WorldBand /></BandErrorBoundary>
+        <BandErrorBoundary no="07" label="共玩趋势"><RhythmBand /></BandErrorBoundary>
+        <BandErrorBoundary no="08" label="游戏架"><ShelfBand live={playingCounts} /></BandErrorBoundary>
+        <BandErrorBoundary no="09" label="共同游戏"><CommonBand /></BandErrorBoundary>
       </main>
       <SiteFooter />
-      {stageOn && <InkRange />}
-      {stageOn && <DeskChars counts={residentCounts} />}
-      {stageOn && <canvas ref={canvasRef} className="stage-canvas" />}
       <TipLayer />
       {pick && <FriendDossier pick={pick} onClose={closeDossier} />}
-      {/* watercolor edge-grain (forest/night ferns) + pixel posterize: one
-          shared displacement/quantize filter pair referenced from theme.css */}
-      <svg className="wc-defs" width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
-        <defs>
-          <filter id="wc-grain" x="-15%" y="-15%" width="130%" height="130%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.09 0.12" numOctaves="3" seed="11" result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-          {/* pixel dungeon: 5-step posterization quantizes every bitmap
-              (avatars, covers) into retro palette bands */}
-          <filter id="px-posterize">
-            <feComponentTransfer>
-              <feFuncR type="discrete" tableValues="0 0.22 0.44 0.66 0.88 1" />
-              <feFuncG type="discrete" tableValues="0 0.22 0.44 0.66 0.88 1" />
-              <feFuncB type="discrete" tableValues="0 0.22 0.44 0.66 0.88 1" />
-            </feComponentTransfer>
-          </filter>
-        </defs>
-      </svg>
     </>
   );
 }

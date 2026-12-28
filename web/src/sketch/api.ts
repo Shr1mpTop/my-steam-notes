@@ -293,11 +293,16 @@ const PHONE_BASE = "https://steam.zhili-he.top";
 const entries = new Map<string, Entry>();
 // holder object on purpose: the react-hooks purity rules flag plain `let`
 // reassignment inside async helpers, while property mutation is fine.
-const baseState: { override: string | null } = { override: null };
+const baseState: { override: string | null; issued: number; decided: number } = {
+  override: null, issued: 0, decided: 0,
+};
 
-function resolveUrl(path: string): string {
-  if (/^https?:/i.test(path)) return path;
-  return (baseState.override ?? "") + path;
+function rememberBase(request: number, base: string | null): void {
+  // Count confirmations and clears even if the value did not change.
+  // An older request finishing later must not reverse a newer decision.
+  if (request < baseState.decided) return;
+  baseState.decided = request;
+  baseState.override = base;
 }
 
 async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
@@ -307,38 +312,33 @@ async function fetchJson(url: string, timeoutMs: number): Promise<unknown> {
 }
 
 async function fetchApi(path: string): Promise<unknown> {
-  const isApi = path.startsWith("/api/");
+  // Static paths (including both dashboard aliases) and absolute URLs
+  // never consult or change the API preference. The public host is direct.
+  if (!path.startsWith("/api/") || typeof location === "undefined" || location.hostname === "steam.zhili-he.top") {
+    return fetchJson(path, 15000);
+  }
+
+  const request = ++baseState.issued;
+  if (!baseState.override) {
+    try {
+      return await fetchJson(path, 15000);
+    } catch {
+      // The public attempt below is also the primary for a confirmed base.
+    }
+  }
+
   try {
-    return await fetchJson(resolveUrl(path), 15000);
-  } catch (primary) {
-    // Page served off the phone (LAN / GitHub Pages copy): retry via the
-    // public host once. ONLY /api/* failures may flip the base — an asset
-    // miss (dev /data/dashboard.json 404) must not poison the API origin.
-    if (isApi && !baseState.override && typeof location !== "undefined" && location.hostname !== "steam.zhili-he.top") {
-      baseState.override = PHONE_BASE;
-      try {
-        return await fetchJson(resolveUrl(path), 15000);
-      } catch (secondary) {
-        // public host is no good from here (nginx CORS emits the header
-        // twice → browsers reject "*,*"); one same-origin lifeline keeps
-        // date-scoped browsing alive behind a dev proxy or phone origin
-        try {
-          return await fetchJson(path, 15000);
-        } catch {
-          throw secondary;
-        }
-      }
+    const data = await fetchJson(PHONE_BASE + path, 15000);
+    rememberBase(request, PHONE_BASE);
+    return data;
+  } catch (publicError) {
+    // Stop using a failed base immediately, even if the last rescue fails.
+    rememberBase(request, null);
+    try {
+      return await fetchJson(path, 15000);
+    } catch {
+      throw publicError;
     }
-    // base already flipped by an earlier failure but this call died through
-    // it — same-origin lifeline so day browsing survives a poisoned base
-    if (isApi && baseState.override) {
-      try {
-        return await fetchJson(path, 15000);
-      } catch {
-        throw primary;
-      }
-    }
-    throw primary;
   }
 }
 

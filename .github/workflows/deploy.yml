@@ -43,6 +43,11 @@ jobs:
           mkdir -p web/dist/data
           cp data/dashboard.json web/dist/data/dashboard.json
 
+      - name: Drop unreferenced scenes before Pages upload
+        run: |
+          rm -rf web/dist/scenes
+          test ! -e web/dist/scenes && test -f web/dist/index.html && test -f web/dist/data/dashboard.json
+
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

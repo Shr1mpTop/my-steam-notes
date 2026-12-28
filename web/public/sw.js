@@ -1,47 +1,51 @@
-/* STEAM·SKETCH service worker — offline shell for the hand-drawn desk.
- * cache-first for hashed static assets + fonts; network-first navigations
- * with a cache fallback; /api/* always hits the network (fresh data only). */
-const CACHE = "sketch-v2";
-const STATIC = ["/", "/manifest.webmanifest", "/favicon.svg", "/sketch-icon-192.png", "/sketch-icon-512.png"];
+/* Root and project Pages installs each own an offline shell. Never cache an
+ * API response, return HTML for a JSON request, or intercept the old /app/. */
+const base = new URL(self.registration.scope);
+const shell = base.href;
+const cacheName = "steam-sketch-v3:" + base.pathname;
+const initial = ["", "manifest.webmanifest", "favicon.svg", "sketch-icon-192.png", "sketch-icon-512.png"]
+  .map((name) => new URL(name, base).href);
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(STATIC)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(initial)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  // A Pages origin can contain other projects. Leave their caches and the
+  // previous phone shell alone, including during a rollback.
+  event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== location.origin) return;
-  if (url.pathname.startsWith("/api/")) return; // live data only
-
-  // hashed build output + fonts: cache-first
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/fonts/")) {
-    event.respondWith(
-      caches.match(event.request).then((hit) => hit || fetch(event.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(event.request, copy));
-        return res;
-      })),
-    );
-    return;
+async function serve(request, navigation) {
+  const key = navigation ? shell : request;
+  const cache = await caches.open(cacheName).catch(() => null);
+  if (!navigation && cache) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
   }
-  // navigations + everything else: network-first, fall back to cache
-  event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res.ok && (event.request.mode === "navigate" || url.pathname === "/")) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/index.html", copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match("/index.html")),
-  );
+  let response;
+  try {
+    response = await fetch(request);
+  } catch (error) {
+    if (navigation && cache) {
+      const fallback = await cache.match(shell);
+      if (fallback) return fallback;
+    }
+    throw error;
+  }
+  const html = (response.headers.get("content-type") || "").includes("text/html");
+  if (cache && response.status === 200 && navigation === html && !response.redirected) {
+    await cache.put(key, response.clone()).catch(() => {});
+  }
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
+  const path = url.pathname.slice(base.pathname.length);
+  const navigation = request.mode === "navigate" && (path === "" || path === "index.html");
+  if (!navigation && !path.startsWith("assets/") && !path.startsWith("fonts/")) return;
+  event.respondWith(serve(request, navigation));
 });

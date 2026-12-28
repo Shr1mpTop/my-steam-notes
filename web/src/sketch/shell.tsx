@@ -3,22 +3,75 @@ import type { CSSProperties, ReactNode } from "react";
 import type { FriendHourlyMatrixResp, FriendRow, PollState } from "./api";
 import { usePoll } from "./api";
 import { hoursFmt } from "./sketchy";
-import { COMMON, SECTIONS, summarizePlaying, useAge, type SectionDef } from "./sections";
-import { THEME_LABEL, cycleTheme, getTheme, subscribeTheme, type ThemeName } from "./theme";
+import { COMMON, SECTIONS, summarizePlaying, type SectionDef } from "./sections";
+import { THEMES, THEME_LABEL, cycleTheme, getTheme, subscribeTheme, type ThemeName } from "./theme";
 import henryArt from "./chars/henry.jpg";
 
-/* ── theme toggle chip (T key cycles too; label mirrors THEME_LABEL) ── */
+/* ── T shortcut preference — the catalog's 「T 键切换主题」 switch. "0" turns the
+   key off; the chip keeps cycling either way. Own storage key, so the theme
+   keys and their contract stay untouched. ── */
+const HOTKEY_KEY = "sketch.hotkey";
+function readHotkey(): boolean {
+  try {
+    return localStorage.getItem(HOTKEY_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+let hotkeyOn = readHotkey();
+const hotkeySubs = new Set<() => void>();
+function getHotkey(): boolean {
+  return hotkeyOn;
+}
+function subscribeHotkey(cb: () => void): () => void {
+  hotkeySubs.add(cb);
+  return () => {
+    hotkeySubs.delete(cb);
+  };
+}
+function setHotkey(on: boolean): void {
+  hotkeyOn = on;
+  try {
+    localStorage.setItem(HOTKEY_KEY, on ? "1" : "0");
+  } catch {
+    // no storage: the choice lasts this session
+  }
+  hotkeySubs.forEach((cb) => cb());
+}
+
+/* ── theme toggle chip (the T key cycles too while the switch is on; the
+   name states the current and the next theme) ── */
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribeTheme, getTheme, () => "paper" as ThemeName);
+  const hotkey = useSyncExternalStore(subscribeHotkey, getHotkey, () => true);
+  const next = THEME_LABEL[THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? "paper"];
   return (
     <button
       type="button"
       className="theme-chip"
       onClick={cycleTheme}
-      title="主题（T）"
-      aria-label={`主题：${THEME_LABEL[theme]} — 按 T 循环切换`}
+      title={hotkey ? "主题（T）" : "主题（T 键已在目录中关闭）"}
+      aria-label={`主题：${THEME_LABEL[theme]}，下一主题 ${next}。点击切换${hotkey ? "，或按 T 键" : "（T 键已关闭）"}`}
     >
       {THEME_LABEL[theme]}
+    </button>
+  );
+}
+
+/* ── the catalog's own switch for the T shortcut: the nine links stay a nav,
+   this sits after them as a plain switch (role + aria-checked). The chip
+   keeps cycling while it is off. ── */
+function HotkeySwitch() {
+  const on = useSyncExternalStore(subscribeHotkey, getHotkey, () => true);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      className="theme-chip"
+      onClick={() => setHotkey(!on)}
+    >
+      T 键切换主题<span aria-hidden="true"> · {on ? "开" : "关"}</span>
     </button>
   );
 }
@@ -83,6 +136,25 @@ export function TopBar({ live }: { live: string | null }) {
     triggerRef.current = e.currentTarget;
     setOpen((o) => !o);
   };
+  // T cycles the theme — only as a plain press: no modifier, no auto-repeat,
+  // not inside an IME composition, not after an upstream handler took the
+  // key, never inside a field or an editable region, and only while the
+  // catalog's switch is on (the chip cycles regardless). theme.ts owns the
+  // <html data-theme> mirror and the sketch-theme broadcast; this owns the
+  // key and registers it once.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key !== "t" && e.key !== "T") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (!getHotkey()) return;
+      cycleTheme();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <header
       className="topbar"
@@ -124,6 +196,10 @@ export function TopBar({ live }: { live: string | null }) {
         <nav aria-label="全部区块目录">
           {SECTIONS.map(dirLink)}
         </nav>
+        {/* the T shortcut's switch: after the nine links, outside the nav */}
+        <div style={{ marginTop: 8 }}>
+          <HotkeySwitch />
+        </div>
       </div>
     </header>
   );
@@ -171,7 +247,9 @@ export function Section({ no, title, hint, tone, lcc, tall, children }: {
         <header className="sec-head">
           {/* number and title share one h2 on the left line; the hint
               follows beneath, left-aligned — never right-floating */}
-          <h2 className="sec-title" id={`sec-h-${no}`}>
+          {/* tabIndex -1: a destination for deep links and in-page arrival
+              (scroll-free focus), never a sequential Tab stop */}
+          <h2 className="sec-title" id={`sec-h-${no}`} tabIndex={-1}>
             <span className="sec-no" aria-hidden="true">{no}</span>
             {title}
           </h2>
@@ -184,7 +262,7 @@ export function Section({ no, title, hint, tone, lcc, tall, children }: {
 }
 
 /* ── footer-columns: wordmark echo + the nine sections in two columns +
-   a legal row of real facts only (source, date/timezone convention) ── */
+    a legal row of real facts only (source, date/timezone convention) ── */
 export function SiteFooter() {
   return (
     <footer className="footer">
@@ -228,154 +306,425 @@ export function SiteFooter() {
    (error without data), cached snapshot (error WITH data — labelled
    缓存), and a true zero (loaded, nobody playing). A missing value
    renders "—", never a fabricated 0. ── */
-export function Hero({ friends }: { friends: PollState<{ friends: FriendRow[] }> }) {
+/* today-matrix contract: only a same-day (UTC+8) single-day response with a
+   complete friends array, 24 finite non-negative minutes per row and a
+   matching row total is usable. Anything else stays "待同步": never a fake
+   zero, never a filtered/padded/truncated row or another day's data. */
+type TodayMatrix =
+  | { ok: true; hours: number[]; total: number }
+  | { ok: false; reason: string };
+
+function validateTodayMatrix(raw: unknown, today: string): TodayMatrix {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, reason: "无效响应" };
+  const r = raw as Record<string, unknown>;
+  if (r.mode !== "day") return { ok: false, reason: "非单日数据" };
+  if (typeof r.date !== "string" || !r.date) return { ok: false, reason: "缺少日期" };
+  if (r.date !== today) return { ok: false, reason: "日期未命中今日" };
+  if (!Array.isArray(r.friends)) return { ok: false, reason: "好友数组异常" };
+  const hours = Array.from({ length: 24 }, () => 0);
+  for (const row of r.friends) {
+    if (row === null || typeof row !== "object" || Array.isArray(row)) return { ok: false, reason: "小时数据异常" };
+    const rr = row as Record<string, unknown>;
+    const hs = rr.hours;
+    if (!Array.isArray(hs) || hs.length !== 24) return { ok: false, reason: "小时数据异常" };
+    let rowSum = 0;
+    for (let h = 0; h < 24; h++) {
+      const v = hs[h];
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return { ok: false, reason: "小时数据异常" };
+      rowSum += v;
+      hours[h] += v;
+    }
+    const t = rr.total;
+    if (typeof t !== "number" || !Number.isFinite(t) || t < 0 || t !== rowSum) return { ok: false, reason: "小时数据异常" };
+  }
+  return { ok: true, hours, total: hours.reduce((a, v) => a + v, 0) };
+}
+
+/* ── Hero local display helpers (read-only clocks and wording; the old
+   four-stat sync cell moves to the playing-list heading, and the local
+   PollState.updatedAt is kept distinct from the payload sampling stamp) ── */
+const HERO_TZ = "Asia/Shanghai";
+const HERO_TTL_MIN = 24 * 60;
+const HERO_FUTURE_SKEW_MS = 2 * 60 * 1000;
+const HERO_AXIS = [0, 6, 12, 18, 23] as const;
+
+type HeroStamp = {
+  known: boolean;
+  at: number;
+  clock: string;
+  day: string;
+  dateTime: string;
+  short: string;
+  mins: number | null;
+  sameDay: boolean;
+  expired: boolean;
+  future: boolean;
+};
+const EMPTY_HERO_STAMP: HeroStamp = {
+  known: false, at: 0, clock: "", day: "", dateTime: "", short: "",
+  mins: null, sameDay: false, expired: false, future: false,
+};
+
+/* Server stamps are ISO-8601 with an explicit offset (fixtures may use Z);
+   a missing offset is unknown, never browser-local time. */
+function parseHeroStamp(raw: unknown): number | null {
+  if (typeof raw !== "string" || raw.trim() === "") return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/.exec(raw.trim());
+  if (!m) return null;
+  const Y = Number(m[1]), M = Number(m[2]), D = Number(m[3]);
+  const H = Number(m[4]), Mi = Number(m[5]), S = Number(m[6]);
+  if (M < 1 || M > 12 || D < 1 || D > 31 || H > 23 || Mi > 59 || S > 59) return null;
+  const base = Date.UTC(Y, M - 1, D, H, Mi, S, 0);
+  const chk = new Date(base);
+  if (chk.getUTCFullYear() !== Y || chk.getUTCMonth() !== M - 1 || chk.getUTCDate() !== D) return null;
+  let offMin = 0;
+  if (m[8] !== "Z") {
+    const oh = Number(m[8].slice(1, 3)), om = Number(m[8].slice(4, 6));
+    if (oh > 23 || om > 59) return null;
+    offMin = (m[8][0] === "-" ? -1 : 1) * (oh * 60 + om);
+  }
+  const frac = m[7] ? Number((m[7] + "000").slice(0, 3)) : 0;
+  return base + frac - offMin * 60000;
+}
+
+function readHeroStamp(at: number | null, nowMs: number, todayIso: string, ageMins?: number | null): HeroStamp {
+  if (at == null || !Number.isFinite(at) || at <= 0) return EMPTY_HERO_STAMP;
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return EMPTY_HERO_STAMP;
+  const day = d.toLocaleDateString("en-CA", { timeZone: HERO_TZ });
+  const clock = d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: HERO_TZ });
+  const p = day.split("-");
+  const short = `${Number(p[1])} 月 ${Number(p[2])} 日 ${clock}`;
+  const mins = ageMins != null && Number.isFinite(ageMins)
+    ? ageMins
+    : Math.max(0, Math.floor((nowMs - at) / 60000));
+  return {
+    known: true,
+    at,
+    clock,
+    day,
+    dateTime: `${day} ${clock} UTC+8`,
+    short,
+    mins,
+    sameDay: day === todayIso,
+    expired: mins >= HERO_TTL_MIN,
+    future: at - nowMs > HERO_FUTURE_SKEW_MS,
+  };
+}
+
+function heroAgo(mins: number): string {
+  return mins >= 60 ? `${Math.floor(mins / 60)} 小时前` : `${mins} 分钟前`;
+}
+
+type HeroTone = "ok" | "warn" | "bad" | "";
+type HeroFriendsView = {
+  current: boolean;
+  label: string;
+  syncText: string;
+  syncTitle: string;
+  tone: HeroTone;
+  note: string | null;
+  noteTone: HeroTone;
+};
+
+function readHeroFriends(
+  poll: PollState<{ friends: FriendRow[] }>,
+  list: FriendRow[] | null,
+  ageMins: number | null,
+  sampleAt: number | null,
+  nowMs: number,
+  todayIso: string,
+): HeroFriendsView {
+  const error = poll.error;
+  const failed = error !== null && error !== undefined && error !== "";
+  const formatIssue = list === null && failed && /格式异常/.test(error ?? "");
+  const localAt = Number.isFinite(poll.updatedAt) && poll.updatedAt > 0 ? poll.updatedAt : null;
+  const sample = readHeroStamp(sampleAt, nowMs, todayIso);
+  const local = readHeroStamp(localAt, nowMs, todayIso, ageMins);
+  const localAgo = local.mins != null && local.mins >= 2 ? `（${heroAgo(local.mins)}）` : "";
+  const utc = sample.known || local.known ? " UTC+8" : "";
+  const sampleShortTxt = !sample.known ? "采样时间未知"
+    : (sample.expired || !sample.sameDay) ? `采样 ${sample.dateTime}`
+    : `采样 ${sample.clock}`;
+  const localShortTxt = !local.known ? "本地同步未知"
+    : (local.expired || !local.sameDay) ? `本地同步 ${local.dateTime}`
+    : `本地同步 ${local.clock}${localAgo}`;
+  const syncTitle = `采样时间 ${sample.known ? sample.dateTime : "未知"} · 本地同步时间 ${local.known ? local.dateTime : "未知"}${failed ? ` · 最近一次同步失败（${error}），自动重试中` : ""}`;
+  const current = list !== null && !failed && local.known && !local.future && local.sameDay
+    && nowMs - local.at < 120000 && sample.known && !sample.future && sample.sameDay
+    && !sample.expired && (sample.mins ?? 99) < 2;
+  let syncText: string;
+  let tone: HeroTone;
+  if (list === null) {
+    if (failed) {
+      syncText = formatIssue ? "格式异常 · 无可用记录" : "同步失败 · 无可用记录";
+      tone = "bad";
+    } else if (poll.fetching) {
+      syncText = "正在同步…";
+      tone = "";
+    } else {
+      syncText = "等待同步…";
+      tone = "";
+    }
+  } else if (failed) {
+    const lastTxt = sample.known
+      ? `上次记录 ${sampleShortTxt}${sample.expired ? " · 已过期" : ""} · ${localShortTxt}${utc}`
+      : local.known
+        ? `上次记录 采样时间未知 · ${localShortTxt}${utc}`
+        : "上次记录 时间未知";
+    syncText = `更新失败 · ${lastTxt}`;
+    tone = "bad";
+  } else if (!sample.known) {
+    syncText = local.known
+      ? `上次记录 · 采样时间未知 · ${localShortTxt}${utc}`
+      : "上次记录 · 时间未知";
+    tone = "warn";
+  } else if (current) {
+    syncText = `采样 ${sample.clock} · ${local.known ? `本地同步 ${local.clock}` : "本地同步未知"}${utc}`;
+    tone = "ok";
+  } else if (sample.expired) {
+    syncText = `上次记录 · 采样 ${sample.dateTime} · 已过期${local.known ? ` · 本地同步 ${local.clock}` : " · 本地同步未知"}`;
+    tone = "bad";
+  } else if (!sample.sameDay) {
+    syncText = `上次记录 · 采样 ${sample.short} UTC+8${local.known ? ` · 本地同步 ${local.clock}` : " · 本地同步未知"}`;
+    tone = "bad";
+  } else if (sample.future) {
+    syncText = `上次记录 · 采样时间异常（${sample.dateTime}）${local.known ? ` · 本地同步 ${local.clock}` : " · 本地同步未知"}`;
+    tone = "bad";
+  } else {
+    syncText = `上次记录 · 采样 ${sample.clock} · ${heroAgo(sample.mins ?? 0)}${local.known ? ` · 本地同步 ${local.clock}` : " · 本地同步未知"}`;
+    tone = "warn";
+  }
+  const label = current ? "正在玩的游戏" : list === null ? "正在玩的游戏" : "上次在玩";
+  let note: string | null = null;
+  let noteTone: HeroTone = "";
+  if (list === null) {
+    note = failed
+      ? (formatIssue ? "好友列表格式异常 · 自动重试中" : "好友列表暂不可用 · 自动重试中")
+      : poll.fetching ? "正在同步好友状态…" : "等待同步好友状态…";
+    noteTone = failed ? "bad" : "";
+  }
+  return { current, label, syncText, syncTitle, tone, note, noteTone };
+}
+
+/* B2 time-selection interface: Hero exposes the UTC+8 hour on .hero-graph
+   and accepts an optional picker callback; pointer / readout linkage is B2. */
+export type HeroHourPick = (hour: number) => void;
+
+export function Hero({ friends, sampleAt, localMins, onPickHour }: {
+  friends: PollState<{ friends: FriendRow[] }>;
+  sampleAt: number | null;
+  localMins: number | null;
+  onPickHour?: HeroHourPick;
+}) {
   const list = friends.data?.friends ?? null;
   const groups = useMemo(() => summarizePlaying(list), [list]);
   const playing = groups ? groups.reduce((a, g) => a + g.count, 0) : null;
   const onlineIdle = list ? list.filter((f) => !(f.gameextrainfo ?? "").trim() && f.personastate > 0).length : null;
   const total = list ? list.length : null;
-  const age = useAge(friends.updatedAt);
-  // snapshot contract (mirrors dashboard.json snapshot_ttl_seconds = 86400):
-  // a snapshot older than 24h is expired and must show its full UTC+8 date,
-  // never just a clock time that reads as today.
-  const SNAPSHOT_TTL_MIN = 24 * 60;
-  const TZ = "Asia/Shanghai";
-  const fullStamp = friends.updatedAt
-    ? `${new Date(friends.updatedAt).toLocaleDateString("en-CA", { timeZone: TZ })} ${new Date(friends.updatedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ })} UTC+8`
-    : "";
-  const expired = age.mins != null && age.mins >= SNAPSHOT_TTL_MIN;
-  // dd must not repeat the dt's 同步: state first, then the stamp
-  // short dd — the four stats share one row on phones; the full sentence
-  // rides the title attribute (the dt already says 同步)
-  const syncCls = friends.error || expired ? "fresh-stale" : age.cls;
-  const staleTail = age.mins != null && age.mins >= 15
-    ? ` ·${age.mins >= 60 ? `${Math.floor(age.mins / 60)}时` : `${age.mins}分`}前`
-    : "";
-  const syncText = !friends.data && friends.error
-    ? "失败 · 重试中"
-    : expired
-      ? `已过期 · ${fullStamp || age.stamp}`
-      : friends.error && age.stamp
-        ? `缓存 ${fullStamp || age.stamp}`
-        : age.stamp
-          ? `${age.stamp}${staleTail}`
-          : "—";
-  const syncTitle = !friends.data && friends.error
-    ? "同步失败，正在自动重试"
-    : expired
-      ? `本地缓存快照已过期（超过 24 小时有效期）· 采集时间 ${fullStamp || age.stamp} · 继续显示最后可用结果${friends.error ? " · 同步失败，自动重试中" : ""}`
-      : friends.error && age.stamp
-        ? `当前显示 ${fullStamp || age.stamp} 的本地缓存快照 · 同步失败，自动重试中`
-        : age.mins != null
-          ? `快照时间 ${fullStamp || age.stamp} · ${age.mins} 分钟前更新`
-          : undefined;
-
+  const nowMs = new Date().getTime();
   /* today's play across EVERYONE, shared entry with band 01's "today"
      poll — the bars are the hour scale of the print, labelled 今日合计 */
   const m = usePoll<FriendHourlyMatrixResp>("/api/friend-hourly-matrix?date=today", 60000, 8);
-  const dayHours = useMemo(() => {
-    const totals = Array.from({ length: 24 }, () => 0);
-    for (const f of m.data?.friends ?? []) f.hours.forEach((v, h) => { totals[h] += v; });
-    return m.data ? totals : null;
-  }, [m.data]);
-  const nowHour = Number(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }));
+  /* the current UTC+8 date is re-read every render (useAge already ticks
+     every 30s) so a stale response stops counting as today after midnight
+     even when m.data keeps the same reference */
+  const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: HERO_TZ });
+  const fv = readHeroFriends(friends, list, localMins, sampleAt, nowMs, todayIso);
+  const historical = list !== null && !fv.current;
+  const fvTone = fv.tone === "ok" ? "fresh-ok" : fv.tone === "warn" ? "fresh-warm" : fv.tone === "bad" ? "fresh-stale" : "";
+  // Only last_poll is a collection time. The server generates updated_at on each response.
+  const matrixSampleAt = parseHeroStamp(m.data?.last_poll);
+  const matrixLocalAt = Number.isFinite(m.updatedAt) && m.updatedAt > 0 ? m.updatedAt : null;
+  const matrixSample = readHeroStamp(matrixSampleAt, nowMs, todayIso);
+  const matrixLocal = readHeroStamp(matrixLocalAt, nowMs, todayIso);
+  const day = useMemo(
+    () => (m.data === null ? null : validateTodayMatrix(m.data, todayIso)),
+    [m.data, todayIso],
+  );
+  const dayHours = day && day.ok ? day.hours : null;
+  const dayTotal = day && day.ok ? day.total : null;
+  const rawHour = Number(new Date().toLocaleTimeString("en-GB", { timeZone: HERO_TZ, hour: "2-digit", hour12: false }));
+  const nowHour = ((Number.isFinite(rawHour) ? rawHour : 0) % 24 + 24) % 24;
   const maxMin = Math.max(...(dayHours ?? [0]), 1);
-  const dayTotal = dayHours ? dayHours.reduce((a, v) => a + v, 0) : null;
+  const matrixSyncNote = matrixSample.known && !matrixSample.future && matrixSample.sameDay
+    ? `上次记录 采样 ${matrixSample.clock}`
+    : matrixLocal.known
+      ? `上次记录 本地同步 ${matrixLocal.clock}`
+      : "上次记录时间未知";
+  const matrixReason = day && !day.ok
+    ? `${day.reason}${m.error ? " · 更新失败" : ""}`
+    : m.error
+      ? "同步失败，自动重试"
+      : m.fetching
+        ? "正在同步…"
+        : "等待同步";
+  const totalFmt = dayTotal !== null ? hoursFmt(dayTotal) : "—";
+  const matrixCap = dayHours
+    ? `今日合计（含本人）${m.error ? ` · 更新失败 · ${matrixSyncNote}` : ""}`
+    : `今日时长待同步 · ${matrixReason}`;
+  const matrixAria = dayHours
+    ? `今日我和好友的游玩小时分布（含本人），合计 ${totalFmt}${m.error ? `；更新失败，${matrixSyncNote}` : ""}`
+    : `今日我和好友的游玩小时分布（含本人）· 今日时长待同步，${matrixReason}`;
 
+  const groupsShown = groups ? groups.slice(0, 4) : [];
+  const moreGroups = groups && groups.length > 4 ? groups.slice(4) : [];
+  const mobileSummary = groups && groups.length > 0
+    ? groups.length > 1
+      ? groups[0].name.length > 16
+        ? `共 ${groups.length} 款游戏`
+        : `${groups[0].name} 等 ${groups.length} 款`
+      : groups[0].name.length > 18
+        ? "共 1 款游戏"
+        : groups[0].name
+    : "";
   const enter = (i: number): CSSProperties => ({ "--ei": i } as CSSProperties);
   return (
-    <section className="hero hero--triptych" id="top" data-enter aria-labelledby="hero-h">
+    <section className="hero hero--split" id="top" data-enter aria-labelledby="hero-h">
       <div className="wrap hero-grid">
         <div className="hero-copy">
           <h1 className="hero-h1" id="hero-h" data-e style={enter(0)}>
-            {/* the space before <br> collapses on desktop (line break) and
-                becomes the single-line gap on phones, where the br hides */}
-            Steam{" "}<br />好友动态
+            <span className="hero-latin">Steam</span>{" "}好友动态
           </h1>
           <dl className="hero-stats" data-e style={enter(1)}>
-            <div className="hs">
-              <dt>正在玩</dt>
+            <div className="hs hs-playing">
+              <dt>{historical ? "上次在玩" : "正在玩"}</dt>
               <dd>{playing ?? "—"}<span className="hs-u"> 人</span></dd>
             </div>
             <div className="hs">
-              <dt>在线未玩</dt>
+              <dt>{historical ? "上次在线未玩" : "在线未玩"}</dt>
               <dd>{onlineIdle ?? "—"}<span className="hs-u"> 人</span></dd>
             </div>
             <div className="hs">
               <dt>好友总数</dt>
               <dd>{total ?? "—"}<span className="hs-u"> 人</span></dd>
             </div>
-            <div className="hs hs-sync">
-              <dt>同步</dt>
-              <dd className={syncCls} title={syncTitle}>{syncText}</dd>
-            </div>
           </dl>
+          <div className="hero-now" data-e style={enter(2)}>
+            <div className="hero-now-head">
+              {/* a list label, not a heading — the h1 is the page's only h1
+                  and the sections' h2s follow in order */}
+              <span className="hero-now-title">{fv.label}</span>
+              <span className={`hero-sync ${fvTone}`} title={fv.syncTitle}>{fv.syncText}</span>
+            </div>
+            {fv.note && (
+              <p className={`hero-state ${fv.noteTone === "bad" ? "fresh-stale" : ""}`}>
+                {fv.note}
+              </p>
+            )}
+            {list !== null && groups !== null && groups.length > 0 && (
+              <>
+                <ul className="playing-list playing-list--desk">
+                  {groupsShown.map((g) => (
+                    <li key={g.name}>
+                      <span className="pl-name">{g.name}</span>
+                      <span className="pl-n">× {g.count}</span>
+                    </li>
+                  ))}
+                </ul>
+                {moreGroups.length > 0 && (
+                  <details className="hero-games hero-games--more">
+                    <summary>
+                      <span>另有 {moreGroups.length} 款</span>
+                      <b>查看全部</b>
+                    </summary>
+                    <ul className="playing-list playing-list--more">
+                      {moreGroups.map((g) => (
+                        <li key={g.name}>
+                          <span className="pl-name">{g.name}</span>
+                          <span className="pl-n">× {g.count}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                <details className="hero-games hero-games--m">
+                  <summary>
+                    <span className="hg-sum">{mobileSummary}</span>
+                    <b>查看游戏</b>
+                  </summary>
+                  <ul className="playing-list playing-list--m">
+                    {groups.map((g) => (
+                      <li key={g.name}>
+                        <span className="pl-name">{g.name}</span>
+                        <span className="pl-n">× {g.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </>
+            )}
+            {list !== null && groups !== null && groups.length === 0 && (
+              <p className={`hero-state ${fv.current ? "" : "fresh-warm"}`}>
+                {list.length === 0 ? "好友列表为空" : fv.current ? "当前没有好友在玩" : "上次记录中没有好友在玩"}
+              </p>
+            )}
+          </div>
+          <a className="btn btn-primary hero-cta" href="#s01" data-e style={enter(3)}>
+            查看好友时段
+            <svg className="hero-cta-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true" focusable="false">
+              <path d="M10 2v15m-6-6 6 6 6-6" />
+            </svg>
+          </a>
         </div>
-        <div className="hero-art" data-e style={enter(2)}>
-          <span className="art-disc" aria-hidden="true" />
-          {/* sparse cartographic engraving: horizon, ticks, corner crosses */}
-          <svg className="art-lines" viewBox="0 0 600 700" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="586" x2="600" y2="586" />
-            <line x1="70" y1="578" x2="70" y2="594" />
-            <line x1="180" y1="578" x2="180" y2="594" />
-            <line x1="300" y1="578" x2="300" y2="594" />
-            <line x1="420" y1="578" x2="420" y2="594" />
-            <line x1="530" y1="578" x2="530" y2="594" />
-            <path d="M46 88 h16 M54 80 v16" />
-            <path d="M546 150 h14 M553 143 v14" />
-            <path d="M40 470 h12 M46 464 v12" />
-            <path d="M60 88 V586" strokeDasharray="2 10" />
-          </svg>
-          {/* intrinsic 525×700 keeps the hero free of layout shift */}
-          <img className="art-print" src={henryArt} width={525} height={700} alt="铅笔画：Henry 骑在马上，肩扛旗帜（天国拯救）" />
+        <div className="hero-visual" data-e style={enter(2)}>
+          <div className="hero-art">
+            <svg className="art-lines hero-art-svg" viewBox="0 0 628 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+              <g transform="translate(385 235)">
+                <circle className="hero-disc" r="186" />
+                <circle className="hero-ring" r="197" />
+                {Array.from({ length: 96 }, (_, i) => {
+                  const major = i % 4 === 0;
+                  const hour = i / 4;
+                  const long = major && hour % 6 === 0;
+                  const len = major ? (long ? 21 : 12) : 4;
+                  return (
+                    <line
+                      key={i}
+                      className={major ? (long ? "hero-tick hero-tick--major hero-tick--long" : "hero-tick hero-tick--major") : "hero-tick"}
+                      transform={`rotate(${i * 3.75})`}
+                      y1={-198}
+                      y2={-198 - len}
+                    />
+                  );
+                })}
+                <g className="hero-hand" transform={`rotate(${nowHour * 15})`}>
+                  <line y1={-198} y2={-223} />
+                  <circle cy={-227} r={4} />
+                </g>
+              </g>
+              <path className="hero-cross" d="M8 18h18m-9-9v18M602 18h18m-9-9v18M8 540h18m-9-9v18M602 540h18m-9-9v18" />
+            </svg>
+            {/* intrinsic 525×700 keeps the hero free of layout shift */}
+            <img className="art-print" src={henryArt} width={525} height={700} alt="铅笔画：Henry 骑在马上，肩扛旗帜（天国拯救）" fetchPriority="high" />
+          </div>
           <div
-            className="art-scale"
+            className="art-scale hero-graph"
             role="img"
-            aria-label={dayHours
-              ? `今日全体好友游玩小时分布，合计 ${hoursFmt(dayTotal!)}`
-              : "今日全体好友游玩小时分布 · 暂无数据"}
+            aria-label={matrixAria}
+            aria-busy={!dayHours && m.fetching ? true : undefined}
+            data-hour={nowHour}
+            data-pick-ready={onPickHour ? "true" : undefined}
           >
-            <span className="art-cap">今日合计 · {dayHours ? hoursFmt(dayTotal!) : "—"}</span>
+            <div className="art-head">
+              <span className="art-title">我和好友的游玩时长</span>
+              <span className="art-total">{totalFmt}</span>
+            </div>
+            <span className="art-cap">{matrixCap}</span>
             <div className="art-bars" aria-hidden="true">
-              {Array.from({ length: 24 }, (_, h) => {
-                const v = dayHours?.[h] ?? 0;
-                const pct = dayHours ? Math.round((v / maxMin) * 100) : 0;
-                return (
-                  <i
-                    key={h}
-                    className={h === nowHour ? "now" : v <= 0 ? "zero" : ""}
-                    style={{ "--h": `${pct}%` } as CSSProperties}
-                  />
-                );
+              {dayHours && Array.from({ length: 24 }, (_, h) => {
+                const v = dayHours[h];
+                const pct = Math.round((v / maxMin) * 100);
+                const cls = [v <= 0 ? "zero" : "", h === nowHour ? "now" : ""].filter(Boolean).join(" ");
+                return <i key={h} className={cls} style={{ "--v": `${pct}%` } as CSSProperties} />;
               })}
             </div>
             <div className="art-ticks" aria-hidden="true">
-              <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
+              {HERO_AXIS.map((h) => (
+                <span key={h} className={h === nowHour ? "now" : undefined}>{String(h).padStart(2, "0")}</span>
+              ))}
             </div>
           </div>
-        </div>
-        <div className="hero-side" data-e style={enter(3)}>
-          {/* a list label, not a heading — the h1 is the page's only h1
-              and the sections' h2s follow in order */}
-          <span className="hero-side-h">正在玩</span>
-          <ul className="playing-list">
-            {groups === null && !friends.error && (
-              <li className="pl-state" aria-live="polite">{friends.fetching ? "加载中…" : "暂无数据"}</li>
-            )}
-            {groups === null && friends.error && (
-              <li className="pl-state bad">好友列表暂不可用 · 自动重试</li>
-            )}
-            {groups?.map((g) => (
-              <li key={g.name}>
-                <span className="pl-name">{g.name}</span>
-                <b className="pl-n">×{g.count}</b>
-              </li>
-            ))}
-            {groups !== null && groups.length === 0 && (
-              <li className="pl-state">空闲 · 此刻无人在玩</li>
-            )}
-          </ul>
-          <a className="btn btn-primary" href="#s01">查看好友动态</a>
         </div>
       </div>
     </section>
