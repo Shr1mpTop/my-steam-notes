@@ -331,7 +331,7 @@ function StateLine({ tone, children }: { tone: StateTone; children: ReactNode })
 type BansView = {
   checked: number;
   flagged: number;
-  flaggedFriends: { steamid: string; name: string; daysSinceLastBan: number | null }[];
+  flaggedFriends: { steamid: string; name: string; daysSinceLastBan: number | null; kind: string }[];
 };
 
 function normalizeBans(raw: unknown): { data: BansView | null; problem: string | null } {
@@ -370,10 +370,25 @@ function normalizeBans(raw: unknown): { data: BansView | null; problem: string |
     } else if (rawDays != null) {
       return { data: null, problem: "flagged_friends 封禁天数异常" };
     }
+    /* record type is display-only (community/VAC/game/economy flags from
+       the same row): unexpected shapes here are ignored, never a payload
+       rejection — the strict null/contradiction gates above stay untouched */
+    const kinds: string[] = [];
+    if (b.community_banned === 1 || b.community_banned === true) kinds.push("社区封禁");
+    if (b.vac_banned === 1 || b.vac_banned === true) {
+      kinds.push(`VAC${typeof b.num_vac_bans === "number" && b.num_vac_bans > 1 ? ` ×${b.num_vac_bans}` : ""}`);
+    }
+    if (typeof b.num_game_bans === "number" && Number.isFinite(b.num_game_bans) && b.num_game_bans > 0) {
+      kinds.push(`游戏封禁 ×${b.num_game_bans}`);
+    }
+    if (typeof b.economy_ban === "string" && b.economy_ban && b.economy_ban.toLowerCase() !== "none") {
+      kinds.push("经济封禁");
+    }
     flaggedFriends.push({
       steamid: b.steamid,
       name: typeof b.name === "string" && b.name ? b.name : b.steamid,
       daysSinceLastBan: days,
+      kind: kinds.length ? kinds.join(" · ") : "记录在案",
     });
   }
   return { data: { checked, flagged, flaggedFriends }, problem: null };
@@ -2390,7 +2405,14 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   );
 }
 
-/* ── 06 更新与成就 — the world: news, rare, risk ── */
+/* ── 06 更新与成就 — the world: news, rare, risk ──
+   D1（PLAN §4 s06）：新闻按有效日期取最新一条作 24px 主标题，其余五条带
+   时间与游戏名、原生 details 展开已返回的其余项；有效原链接保留（坏链
+   退为可读文本，新窗口有可访问提示）；稀有成就按真实 pct 点图（0–100
+   印刻度，越靠左越稀有，超范围值不给错误位置）；封禁收成底部单行
+   disclosure（已检查 N 人，M 人有记录），展开才见人员、记录类型与有效
+   天数，缺日期写「时间未知」，无排名无评语；normalizeBans 的
+   null/矛盾计数/名单不符保护原样保留，失败与格式异常各有独立重试。 */
 function WorldBand() {
   const news = usePoll<NewsResp>("/api/news?limit=8", 300000, 3);
   const rare = usePoll<RareAchievementsResp>("/api/rare-achievements", 600000, 3);
@@ -2400,69 +2422,131 @@ function WorldBand() {
   const bans = usePoll<BansResp>(bansTry ? `/api/bans?retry=${bansTry}` : "/api/bans", 600000, 3);
   const bansView = useMemo(() => normalizeBans(bans.data as unknown), [bans.data]);
   const bd = bansView.data;
+  const [moreNews, setMoreNews] = useState(false);
   const retryBans = () => {
     if (bans.fetching) return;
     setBansTry((n) => n + 1);
   };
+  /* only rows with a valid date compete for the hero slot; the rest keep
+     the returned order; a non-http url renders as readable text */
+  const items = news.data?.news ?? [];
+  const validDate = (d: unknown): number => (typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 0);
+  const dateStr = (d: number) => new Date(d * 1000).toLocaleDateString("zh-CN", { timeZone: "Asia/Singapore" });
+  const linkOf = (u: string): string | null => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : null);
+  const hero = items.reduce<{ i: number; date: number } | null>((b, x, i) => {
+    const d = validDate(x.date);
+    return d > 0 && (!b || d > b.date) ? { i, date: d } : b;
+  }, null);
+  const heroItem = hero ? items[hero.i] : null;
+  const rest = items.filter((_, i) => i !== hero?.i);
+  const restShown = rest.slice(0, 5);
+  const restMore = rest.slice(5);
+  const heroLink = heroItem ? linkOf(heroItem.url) : null;
+  const newsRow = (n: NewsResp["news"][number], key: string): ReactNode => {
+    const href = linkOf(n.url);
+    const d = validDate(n.date);
+    const inner = (
+      <>
+        <span className="tm">{d > 0 ? dateStr(d) : "时间未知"}</span>
+        <span className="nb">
+          <span className="who">{n.game_name}</span>
+          <span className="gm">{n.title}</span>
+        </span>
+      </>
+    );
+    return href ? (
+      <a key={key} className="wire-row news-row" href={href} target="_blank" rel="noreferrer" title={`${n.game_name} 公告 · 新窗口打开${d > 0 ? ` · ${dateStr(d)}` : ""}`}>
+        {inner}
+      </a>
+    ) : (
+      <div key={key} className="wire-row news-row" title="原链接无效 · 仅显示文本">{inner}</div>
+    );
+  };
   return (
-    <Section no="06" title="更新与成就" hint="最新补丁公告 · 稀有成就 · 封禁记录" tall>
-      <div className="band-row" data-cols="d">
-        <Note seed={8} dy={0} rot={0} title="更新公告" hint="最新补丁 · 点击打开" count={`${news.data?.news?.length ?? 0}`}>
-          {(news.data?.news ?? []).slice(0, 6).map((n) => (
-            <a
-              key={`${n.appid}-${n.title}`}
-              className="wire-row news-row"
-              href={n.url}
-              target="_blank"
-              rel="noreferrer"
-              title={`${n.game_name} · ${new Date(n.date * 1000).toLocaleDateString("zh-CN", { timeZone: "Asia/Singapore" })}`}
-            >
-              <span className="tm">{n.update_type}</span>
-              <span className="nb">
-                <span className="who">{n.game_name}</span>
-                <span className="gm">{n.title}</span>
-              </span>
-            </a>
-          ))}
-          {(news.data?.news ?? []).length === 0 && <div className="wire-row"><span className="gm">暂无更新公告</span></div>}
-        </Note>
-        <Note seed={9} dy={0} rot={0} title="稀有成就" hint="全球解锁率 · 条长 = 稀有度" count={`${rare.data?.rare?.length ?? 0}`}>
-          {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
-            const lines = [r.label ?? r.apiname, `${r.game} · 全服 ${r.pct}% 解锁${typeof r.days_ago === "number" ? ` · ${r.days_ago} 天前` : ""}`];
-            return (
-              <div
-                key={r.apiname}
-                className="ladder-row"
-                onPointerEnter={(e) => {
-                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                  else flashTip(e.clientX, e.clientY, lines);
-                }}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className="nm">{r.label ?? r.apiname}</span>
-                <span className="cbar"><i style={{ width: Math.round(((100 - r.pct) / 100) * 100) + "%" }} /></span>
-                <span className="hrs">{r.pct.toFixed(1)}%</span>
+    <Section no="06" title="更新与成就" hint="最新公告 · 稀有成就 · 封禁档案" tall>
+      <div className="band-row" data-cols="i">
+        <Note seed={8} title="更新公告" hint={heroItem ? "最新一条 · 点击打开" : "最新补丁"}>
+          {heroItem && (
+            heroLink ? (
+              <a className="news-hero" href={heroLink} target="_blank" rel="noreferrer" title={`${heroItem.game_name} 公告 · 新窗口打开`}>
+                <span className="nh-game">{heroItem.game_name}</span>
+                <span className="nh-title">{heroItem.title}</span>
+                <span className="nh-date">{heroItem.update_type} · {dateStr(validDate(heroItem.date) || 0)}</span>
+              </a>
+            ) : (
+              <div className="news-hero plain">
+                <span className="nh-game">{heroItem.game_name}</span>
+                <span className="nh-title">{heroItem.title}</span>
+                <span className="nh-date">原链接无效 · {heroItem.update_type}</span>
               </div>
-            );
-          })}
-          {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">暂无稀有成就</span></div>}
+            )
+          )}
+          {restShown.map((n) => newsRow(n, `${n.appid}-${n.title}-r${rest.indexOf(n)}`))}
+          {restMore.length > 0 && (
+            <details className="sec-details" onToggle={(e) => setMoreNews((e.target as HTMLDetailsElement).open)}>
+              <summary>{moreNews ? "收起其余公告" : `展开其余 ${restMore.length} 条`}</summary>
+              {restMore.map((n) => newsRow(n, `${n.appid}-${n.title}-m${restMore.indexOf(n)}`))}
+            </details>
+          )}
+          {items.length === 0 && (
+            <div className="wire-row"><span className="gm">
+              {news.error && !news.data ? "公告未能载入 · 将自动重试" : news.data ? "暂无更新公告" : "正在同步更新公告…"}
+            </span></div>
+          )}
+          {news.data && items.length > 0 && hero === null && (
+            <div className="wire-row"><span className="gm">返回的公告均无有效日期 · 按原顺序显示</span></div>
+          )}
         </Note>
-        <Note seed={10} dy={0} rot={0} title="封禁记录" hint="在案封禁" count={bd ? `${bd.flagged}` : "—"}>
-          {bd && bd.flaggedFriends.slice(0, 5).map((b) => (
-            <div key={b.steamid} className="ladder-row">
-              <span className="nm">{safeName(b.name)}</span>
-              <span className="cbar">
-                <i style={{ width: Math.round(((b.daysSinceLastBan ?? 0) / 3650) * 100) + "%" }} />
-              </span>
-              <span className="hrs">
-                {b.daysSinceLastBan == null ? "—" : b.daysSinceLastBan > 3650 ? "久远" : `${b.daysSinceLastBan} 天前`}
-              </span>
-            </div>
-          ))}
-          {/* missing/malformed/empty or 无数据时绝不声称清白；有数据时按实际 checked/flagged 去重显示 */}
+        <Note seed={9} title="稀有成就" hint="全球解锁率 · 点越靠左越稀有">
+          <div className="rare-plot" role="img" aria-label="稀有成就全球解锁率点图，0 至 100 刻度，点越靠左越稀有">
+            <div className="rare-axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+            {(rare.data?.rare ?? []).slice(0, 5).map((r) => {
+              const lines = [r.label ?? r.apiname, `${r.game} · 全服 ${r.pct}% 解锁`, typeof r.days_ago === "number" ? `解锁于 ${r.days_ago} 天前${r.unlocked_on ? `（${r.unlocked_on}）` : ""}` : r.unlocked_on ? `解锁于 ${r.unlocked_on}` : ""].filter(Boolean);
+              const pos = r.pct >= 0 && r.pct <= 100 ? r.pct : null; // 超范围值不给错误位置
+              return (
+                <div
+                  key={r.apiname}
+                  className="rare-row"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                    else flashTip(e.clientX, e.clientY, lines);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                  }}
+                  onPointerLeave={() => hideTip()}
+                >
+                  <span className="nm">{r.label ?? r.apiname}</span>
+                  <span className="rare-track">{pos !== null && <i className="rare-dot" style={{ left: `${pos}%` }} />}</span>
+                  <span className="hrs">{r.pct.toFixed(1)}%</span>
+                </div>
+              );
+            })}
+          </div>
+          {(rare.data?.rare ?? []).length === 0 && <div className="wire-row"><span className="gm">
+            {rare.error && !rare.data ? "稀有成就未能载入 · 将自动重试" : rare.data ? "暂无稀有成就" : "正在同步稀有成就…"}
+          </span></div>}
+        </Note>
+        <Note seed={10} title="封禁记录" hint="只陈述检查结果 · 不排名">
+          {bd && (
+            <details className="sec-details bans-disclosure">
+              <summary>已检查 {bd.checked} 人，{bd.flagged} 人有记录</summary>
+              <div className="bans-list">
+                {bd.flaggedFriends.length === 0 && (
+                  <div className="wire-row"><span className="gm">
+                    {bd.checked > 0 ? `${bd.checked} 位好友 · 记录清白` : "已检查 0 位好友 · 暂无封禁记录"}
+                  </span></div>
+                )}
+                {bd.flaggedFriends.map((b) => (
+                  <div key={b.steamid} className="bans-row">
+                    <span className="nm">{safeName(b.name)}</span>
+                    <span className="kind">{b.kind}</span>
+                    <span className="hrs">{b.daysSinceLastBan == null ? "时间未知" : `${b.daysSinceLastBan} 天前`}</span>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
           {!bd && !bans.data && (
             <div className="wire-row">
               <span className="gm">
@@ -2487,16 +2571,8 @@ function WorldBand() {
               </button>
             </div>
           )}
-          {bd && bd.flaggedFriends.length > 0 && bd.checked > bd.flagged && (
-            <div className="ladder-row"><span className="nm dim">{bd.checked - bd.flagged} 位好友 · 记录清白</span></div>
-          )}
-          {bd && bd.flaggedFriends.length === 0 && (
-            <div className="wire-row"><span className="gm">
-              {bd.checked > 0 ? `已检查 ${bd.checked} 位好友 · 无人被封禁` : "已检查 0 位好友 · 暂无封禁记录"}
-            </span></div>
-          )}
           {bd && bans.error && (
-            <div className="wire-row"><span className="gm">刷新失败 · 显示上次结果</span></div>
+            <StateLine tone="bad">刷新失败 · 显示上次结果</StateLine>
           )}
         </Note>
       </div>
@@ -2504,22 +2580,42 @@ function WorldBand() {
   );
 }
 
-/* ── 07 共玩趋势 — ebb & flow: coplay + movers + hot week ── */
+/* ── 07 共玩趋势 — ebb & flow: coplay + movers + hot week ──
+   D2（PLAN §4 s07）：共玩只到同一小时（my_polls 写「我的采样 N 次」，
+   names 是聚合文本只展示不拆身份）；统计范围用 total_30d；双周增减以
+   prev → as_of 标日期，d_total 本就是累计分钟差（不再多乘 60），两份
+   快照齐且有变化才画以 0 为中线的正负条，缺日期写「还需要第二份快照」，
+   日期齐且两组均空恰好一行「两次记录间没有变化」；近两周热门按
+   playtime_2weeks 口径命名并旁列人数，保留 App 570 等未知名称。 */
 function RhythmBand() {
   const cop = usePoll<CoplayResp>("/api/coplay", 300000, 3);
   const mov = usePoll<MoversResp>("/api/movers", 300000, 3);
   const hot = usePoll<HotWeekResp>("/api/hot-week?limit=6", 300000, 3);
-  const gainers = (mov.data?.gainers ?? []).slice(0, 4);
-  const losers = (mov.data?.losers ?? []).slice(0, 3);
+  const [copOpen, setCopOpen] = useState(false);
+  const w700 = useMedia("(min-width: 701px)");
+  const copFirst = w700 ? 6 : 3;
+  const moments = cop.data?.moments ?? [];
+  /* 常显区固定首段：只渲染前 copFirst 条，其余仅由 details 渲染一次；
+     open 只控制摘要文案，绝不把首段扩成全量（否则 5 变 7 且重复） */
+  const copVisible = moments.slice(0, copFirst);
+  const copRest = moments.slice(copFirst);
+  /* 两份快照齐（prev 与 as_of 都有日期）才比较；d_total 已是分钟差 */
+  const movData = mov.data;
+  const moversReady = movData != null && movData.prev != null && movData.as_of != null;
+  const gainers = moversReady ? [...movData.gainers].sort((a, b) => b.d_total - a.d_total).slice(0, 4) : [];
+  const losers = moversReady ? [...movData.losers].sort((a, b) => a.d_total - b.d_total).slice(0, 3) : [];
+  const maxMove = Math.max(...[...gainers, ...losers].map((g) => Math.abs(g.d_total)), 1);
+  const hotList = [...(hot.data?.hot_games ?? [])].sort((a, b) => b.week_hours - a.week_hours).slice(0, 6);
+  const maxHot = hotList.length ? Math.max(...hotList.map((h) => h.week_hours)) : 0;
   return (
-    <Section no="07" title="共玩趋势" hint="同一时刻的共玩 · 双周增减 · 本周热门" tall>
-      <div className="band-row" data-cols="d">
-        <Note seed={12} dy={0} rot={0} title="共玩时刻" hint="同一游戏 · 同一时刻" count={cop.data ? "30 天" : undefined}>
-          {(cop.data?.moments ?? []).slice(0, 6).map((m) => {
+    <Section no="07" title="共玩趋势" hint="同一个小时 · 两次快照 · 近两周热门" tall>
+      <div className="band-row" data-cols="g">
+        <Note seed={12} title="共玩时刻" hint={cop.data ? "近 30 天 · 同一个小时" : "同一游戏 · 同一个小时"}>
+          {copVisible.map((m) => {
             const who = m.names || "好友们";
-            const mins = m.my_polls || 0;
+            const samples = m.my_polls || 0;
             const hh = String(m.h).padStart(2, "0");
-            const lines = [`${m.d.slice(5)} ${hh}:00 前后 · 和 ${who}`, `一起玩 ${m.name} · 约 ${hoursFmt(mins)}`];
+            const lines = [`${m.d.slice(5)} ${hh}:00 · 同一个小时`, `${m.name} · 和 ${who}`, samples > 0 ? `我的采样 ${samples} 次` : ""].filter(Boolean);
             return (
               <div
                 key={`${m.d}-${m.h}-${m.name}`}
@@ -2533,9 +2629,9 @@ function RhythmBand() {
                 }}
                 onPointerLeave={() => hideTip()}
               >
-                {/* 日期+小时在第一行、时长在右；对象与游戏第二行 —— 同日同友多条不再难分 */}
+                {/* 日期+小时在第一行、采样次数在右；对象与游戏第二行 —— names 是聚合文本，只展示不拆 */}
                 <span className="cr-when">{m.d.slice(5)} {hh}:00</span>
-                <span className="cr-hrs">{hoursFmt(mins)}</span>
+                <span className="cr-hrs">{samples > 0 ? `采样 ${samples} 次` : ""}</span>
                 <span className="cr-line">
                   和 <span className="cr-who">{who}</span>
                   {" · "}
@@ -2544,68 +2640,168 @@ function RhythmBand() {
               </div>
             );
           })}
-          {(cop.data?.moments ?? []).length === 0 && (
+          {copRest.length > 0 && (
+            <details className="sec-details" onToggle={(e) => setCopOpen((e.target as HTMLDetailsElement).open)}>
+              <summary>{copOpen ? "收起共玩时刻" : `展开其余 ${copRest.length} 条`}</summary>
+              {copRest.map((m) => {
+                const who = m.names || "好友们";
+                const samples = m.my_polls || 0;
+                const hh = String(m.h).padStart(2, "0");
+                return (
+                  <div key={`${m.d}-${m.h}-${m.name}`} className="coplay-row">
+                    <span className="cr-when">{m.d.slice(5)} {hh}:00</span>
+                    <span className="cr-hrs">{samples > 0 ? `采样 ${samples} 次` : ""}</span>
+                    <span className="cr-line">
+                      和 <span className="cr-who">{who}</span>
+                      {" · "}
+                      <span className="cr-game" style={{ "--gc": crayon(m.name).solid } as CSSProperties}>{m.name}</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </details>
+          )}
+          {moments.length === 0 && (
             <div className="wire-row"><span className="gm">
-              {cop.error && !cop.data ? "请求失败 · 自动重试中" : cop.data ? "最近 30 天没有共玩记录" : "加载中…"}
+              {cop.error && !cop.data ? "共玩时刻未能载入 · 将自动重试" : cop.data ? "近 30 天没有共玩记录" : "正在同步共玩时刻…"}
             </span></div>
           )}
         </Note>
-        <Note seed={13} dy={0} rot={0} title="双周增减" hint="两周差值">
-          {gainers.map((g) => (
-            <div key={g.name} className="ladder-row">
-              <span className="nm">{g.name}</span>
-              <span className="hrs" style={{ color: "var(--mint)" }}>+{hoursFmt(Math.abs(g.d_total) * 60)}</span>
-            </div>
-          ))}
-          {losers.map((g) => (
-            <div key={g.name} className="ladder-row">
-              <span className="nm">{g.name}</span>
-              <span className="hrs" style={{ color: "var(--coral)" }}>−{hoursFmt(Math.abs(g.d_total) * 60)}</span>
-            </div>
-          ))}
-          {gainers.length + losers.length === 0 && (
-            <div className="wire-row"><span className="gm">
-              {mov.error && !mov.data ? "请求失败 · 自动重试中" : mov.data ? "暂无增减数据" : "加载中…"}
-            </span></div>
-          )}
-        </Note>
-        <Note seed={14} dy={0} rot={0} title="本周热门" hint="好友总小时">
-          {(hot.data?.hot_games ?? []).slice(0, 6).map((h) => (
-            <div key={h.appid} className="ladder-row">
-              <span className={`nm${/^App \d+$/.test(h.name ?? "") ? " dim" : ""}`}>{h.name}</span>
-              <span className="cbar"><i style={{ width: Math.round((h.week_hours / Math.max(...(hot.data?.hot_games ?? []).map((x) => x.week_hours), 1)) * 100) + "%" }} /></span>
-              <span className="hrs">{hoursFmt(h.week_hours * 60)}</span>
-            </div>
-          ))}
-          {(hot.data?.hot_games ?? []).length === 0 && (
-            <div className="wire-row"><span className="gm">
-              {hot.error && !hot.data ? "请求失败 · 自动重试中" : hot.data ? "暂无热门数据" : "加载中…"}
-            </span></div>
-          )}
-        </Note>
+        <div className="col-stack">
+          <Note seed={14} title="近两周热门" hint="好友双周时长 · 旁列人数">
+            {hotList.map((h) => (
+              <div
+                key={h.appid}
+                className="ladder-row"
+                onPointerEnter={(e) => {
+                  const lines = [h.name, `近两周 ${hoursFmt(h.week_hours * 60)} · ${h.players} 位好友在玩`, h.my_hours > 0 ? `我 ${hoursFmt(h.my_hours * 60)}` : ""].filter(Boolean);
+                  if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                  else flashTip(e.clientX, e.clientY, lines);
+                }}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                }}
+                onPointerLeave={() => hideTip()}
+              >
+                <span className={`nm${/^App \d+$/.test(h.name ?? "") ? " dim" : ""}`}>{h.name}</span>
+                <span className="cbar"><i style={{ width: `${maxHot > 0 ? Math.round((h.week_hours / maxHot) * 100) : 0}%` }} /></span>
+                <span className="hrs">{hoursFmt(h.week_hours * 60)} · {h.players} 人</span>
+              </div>
+            ))}
+            {hotList.length === 0 && (
+              <div className="wire-row"><span className="gm">
+                {hot.error && !hot.data ? "近两周热门未能载入 · 将自动重试" : hot.data ? "近两周没有热门游戏" : "正在同步近两周热门…"}
+              </span></div>
+            )}
+          </Note>
+          <Note seed={13} title="两次快照变化" hint={moversReady ? `${movData.prev} → ${movData.as_of}` : "两次采集对比"}>
+            {!movData && <StateLine tone="">正在同步两次快照…</StateLine>}
+            {movData && moversReady && gainers.length + losers.length === 0 && (
+              <div className="wire-row"><span className="gm">两次记录间没有变化</span></div>
+            )}
+            {movData && !moversReady && (
+              <div className="wire-row"><span className="gm">还需要第二份快照 · 有了两次采集才能比较增减</span></div>
+            )}
+            {mov.error && !movData && <StateLine tone="bad">两次快照未能载入 · 将自动重试</StateLine>}
+            {moversReady && gainers.length + losers.length > 0 && (
+              <div className="move-list">
+                {[...gainers, ...losers].map((g) => {
+                  const up = g.d_total > 0;
+                  const w = (Math.abs(g.d_total) / maxMove) * 50;
+                  const lines = [g.name, `${up ? "+" : "−"}${hoursFmt(Math.abs(g.d_total))} · 两次快照之间`, `prev ${movData.prev} → as_of ${movData.as_of}`];
+                  return (
+                    <div
+                      key={g.appid}
+                      className="move-row"
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
+                        else flashTip(e.clientX, e.clientY, lines);
+                      }}
+                      onPointerMove={(e) => {
+                        if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
+                      }}
+                      onPointerLeave={() => hideTip()}
+                    >
+                      <span className="nm">{g.name}</span>
+                      <span className="move-track"><i className={up ? "up" : "down"} style={{ width: `${Math.round(w)}%` }} /></span>
+                      <span className={`hrs${up ? " up" : " down"}`}>{up ? "+" : "−"}{hoursFmt(Math.abs(g.d_total))}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Note>
+        </div>
       </div>
     </Section>
   );
 }
 
-/* ── 08 游戏架 — covers as flat cards on the wrap's grid ── */
+/* ── 08 游戏架 — covers paged 8 / 6 / 4 / 3, every page reachable ──
+   D3（PLAN §4 s08）：保留先筛 header_image、取前 24、按 hours 降序的选集；
+   桌面每页 8（上排 3 等分 + 下排 5 列）、平板 6（两排三列）、390 每页 4
+   （一大 + 三行左图右文）、320 每页 3（一大两小）；末页不足从左对齐；
+   换宽度按第一条可见 appid 重算页码；控件「上一页 1 / N 下一页」与
+   「全部 / 好友在玩」；整项可点，460:215 显式尺寸 + 惰性 + no-referrer，
+   封面缺失保持占位并写「封面暂缺」，有效商店链接不变；LIVE 盖章仍只在
+   0→正数时重播（Map 签名对比），翻页/筛选/图片完成不重播；好友源失效
+   撤 LIVE 标签与读屏计数（无 steamid 数据源不变）。 */
+type GameRow = { appid: number; name: string; header_image: string | null; hours: number };
+
 function ShelfBand({ live }: { live: Map<string, number> }) {
-  const g = usePoll<{ games: { appid: number; name: string; header_image: string | null; hours: number }[] }>("/api/games?limit=48", 600000, 3);
+  const g = usePoll<{ games: GameRow[] }>("/api/games?limit=48", 600000, 3);
+  const [mode, setMode] = useState<"all" | "live">("all");
+  const [page, setPage] = useState(0);
+  const w1024 = useMedia("(min-width: 1024px)");
+  const w640 = useMedia("(min-width: 640px)");
+  const w361 = useMedia("(min-width: 361px)");
+  const perPage = w1024 ? 8 : w640 ? 6 : w361 ? 4 : 3;
   const games = g.data?.games ?? [];
   const illustrated = games.filter((x) => x.header_image);
   // A valid collection with no artwork still has names, hours and store links.
-  const covers = (illustrated.length ? illustrated : games).slice(0, 24).sort((a, b) => b.hours - a.hours);
-  // rank-based tiers (list is sorted by hours) → hole-free mosaic rows:
-  // 3 heroes span 4 (12) / 4 mid span 3 (12) / 17 smalls span 2 (six per row)
-  const tierOf = (i: number): "l" | "m" | "s" => (i < 3 ? "l" : i < 7 ? "m" : "s");
+  const covers = useMemo(
+    () => (illustrated.length ? illustrated : games).slice(0, 24).sort((a, b) => b.hours - a.hours),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stable per poll payload
+    [g.data],
+  );
+  const list = useMemo(
+    () => (mode === "live" ? covers.filter((x) => (live.get(normGame(x.name)) ?? 0) > 0) : covers),
+    [covers, mode, live],
+  );
+  const pages = Math.max(Math.ceil(list.length / perPage), 1);
+  const pageClamped = Math.min(page, pages - 1);
+  const visible = list.slice(pageClamped * perPage, pageClamped * perPage + perPage);
+  /* PLAN §4 s08：桌面 8 = 上排 3 张等分 + 下排 5 列；平板 6 = 两排三列；
+     390 一大加三行、320 一大两小 —— hero 行数随档位，末页从左自然收拢 */
+  const heroes = perPage === 8 ? visible.slice(0, 3) : perPage === 6 ? [] : visible.slice(0, 1);
+  const smalls = perPage === 8 ? visible.slice(3) : perPage === 6 ? visible : visible.slice(1);
+  /* 换宽度按第一条可见 appid 重算页码：记住当前页首的 appid，分页大小
+     变化时把页码重定位到它现在所在页；筛选/数据变化则钳回最后一页 */
+  const firstIdRef = useRef<number | null>(null);
+  const prevPerPage = useRef<number>(perPage);
+  useEffect(() => {
+    if (prevPerPage.current !== perPage) {
+      const id = firstIdRef.current;
+      const idx = id != null ? list.findIndex((x) => x.appid === id) : -1;
+      setPage(idx >= 0 ? Math.floor(idx / perPage) : Math.min(page, pages - 1));
+      prevPerPage.current = perPage;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-locate only when the grid re-pages
+  }, [perPage]);
+  const pageSig = `${mode}|${page}|${perPage}|${list.length}`;
+  useEffect(() => {
+    firstIdRef.current = visible[0]?.appid ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- record only the visible first item
+  }, [pageSig]);
   // the LIVE stamp-in replays only when the playing MAP actually changes —
   // the signature carries title+count, so a 1→3 count change updates the
   // number WITHOUT replaying the stamp (already-live covers are skipped by
   // the prev-set diff); only newly lit covers (0 → positive) get the 0.5s
   // ink reveal, and a drop to 0 just removes the tag. Identical polls
-  // (same titles AND counts) never touch the animation.
+  // (same titles AND counts) never touch the animation. Page flips and
+  // filter switches leave the signature untouched, so they never replay.
   // Reduced motion: static tag, no stamp class at all.
-  const sig = [...live.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, n]) => `${k}:${n}`).join("|");
+  const sig = useMemo(() => [...live.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, n]) => `${k}:${n}`).join("|"), [live]);
   const prevSig = useRef<string | null>(null);
   const stampTimer = useRef<number | null>(null);
   useEffect(() => {
@@ -2630,124 +2826,196 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
   useEffect(() => () => {
     if (stampTimer.current !== null) window.clearTimeout(stampTimer.current);
   }, []);
+  const coverCard = (game: GameRow): ReactNode => {
+    const liveCount = live.get(normGame(game.name)) ?? 0;
+    return (
+      <a
+        key={game.appid}
+        className={`cover-note${game.header_image ? "" : " no-img"}${liveCount > 0 ? " live-cover" : ""}`}
+        data-norm={normGame(game.name)}
+        href={`https://store.steampowered.com/app/${game.appid}/`}
+        target="_blank"
+        rel="noreferrer"
+        // live covers get the friend count in BOTH the tooltip and the
+        // accessible name (aria-label overrides content naming); quiet
+        // covers keep the original name — no aria-live anywhere (the
+        // 45s poll would chatter), no focus stealing on data changes
+        title={liveCount > 0
+          ? `${game.name} · ${hoursFmt(game.hours * 60)} · ${liveCount} 位好友正在玩 · 打开 Steam 商店页`
+          : `${game.name} · ${hoursFmt(game.hours * 60)} · 打开 Steam 商店页`}
+        aria-label={liveCount > 0
+          ? `${game.name}，${hoursFmt(game.hours * 60)}，${liveCount} 位好友正在玩，打开 Steam 商店页`
+          : undefined}
+      >
+        {liveCount > 0 && (
+          <span className="cover-live" aria-hidden="true"><i />在玩{liveCount > 1 ? ` · ${liveCount}` : ""}</span>
+        )}
+        {game.header_image ? (
+          <img
+            src={game.header_image}
+            alt=""
+            width={460}
+            height={215}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="cover-img"
+            onError={(e) => {
+              // weak-network fallback: the stylesheet's 封面暂缺 frame, never a broken icon
+              const el = e.currentTarget;
+              el.style.display = "none";
+              el.closest(".cover-note")?.classList.add("no-img");
+            }}
+          />
+        ) : null}
+        <div className="cover-meta">
+          <span className="nm">{game.name}</span>
+          <span className="hrs">{hoursFmt(game.hours * 60)}</span>
+        </div>
+      </a>
+    );
+  };
   return (
-    <Section no="08" title="游戏架" hint="按时长排布的封面墙" tall>
-      <div className="shelf-row">
-        {covers.map((game, i) => {
-          const tier = tierOf(i);
-          const liveCount = live.get(normGame(game.name)) ?? 0;
-          return (
-          <a
-            key={game.appid}
-            className={`cover-note${game.header_image ? "" : " no-img"} cover-${tier}${live.has(normGame(game.name)) ? " live-cover" : ""}`}
-            data-norm={normGame(game.name)}
-            href={`https://store.steampowered.com/app/${game.appid}/`}
-            target="_blank"
-            rel="noreferrer"
-            // live covers get the friend count in BOTH the tooltip and the
-            // accessible name (aria-label overrides content naming); quiet
-            // covers keep the original name — no aria-live anywhere (the
-            // 45s poll would chatter), no focus stealing on data changes
-            title={liveCount > 0
-              ? `${game.name} · ${hoursFmt(game.hours * 60)} · ${liveCount} 位好友正在玩 · 打开 Steam 商店页`
-              : `${game.name} · ${hoursFmt(game.hours * 60)} · 打开 Steam 商店页`}
-            aria-label={liveCount > 0
-              ? `${game.name}，${hoursFmt(game.hours * 60)}，${liveCount} 位好友正在玩，打开 Steam 商店页`
-              : undefined}
-          >
-            {liveCount > 0 && (
-              <span className="cover-live" aria-hidden="true"><i />在玩{liveCount > 1 ? ` · ${liveCount}` : ""}</span>
-            )}
-            {game.header_image && (
-              <img
-                src={game.header_image}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="cover-img"
-                onError={(e) => {
-                  // weak-network fallback: a clean empty frame, never a broken icon
-                  const el = e.currentTarget;
-                  el.style.display = "none";
-                  el.closest(".cover-note")?.classList.add("no-img");
-                }}
-              />
-            )}
-            <div className="cover-meta">
-              <span className="nm">{game.name}</span>
-              <span className="hrs">{hoursFmt(game.hours * 60)}</span>
-            </div>
-          </a>
-          );
-        })}
-        {covers.length === 0 && <div className="wire-row"><span className="gm">暂无游戏架数据</span></div>}
+    <Section no="08" title="游戏架" hint="按时长排布 · 每页逐款可达" tall>
+      <div className="shelf-pager">
+        <SegToggle legend="游戏架筛选" value={mode} options={[{ value: "all", label: "全部" }, { value: "live", label: "好友在玩" }]} onChange={(v) => { setMode(v); setPage(0); }} />
+        <div className="pager-ctl">
+          <button type="button" className="pager-step" onClick={() => setPage(Math.max(pageClamped - 1, 0))} disabled={pageClamped <= 0} aria-label="上一页">‹</button>
+          <span className="pager-pos">{list.length > 0 ? `${pageClamped + 1} / ${pages}` : "—"}</span>
+          <button type="button" className="pager-step" onClick={() => setPage(Math.min(pageClamped + 1, pages - 1))} disabled={pageClamped >= pages - 1} aria-label="下一页">›</button>
+        </div>
       </div>
+      <div className="shelf-row" data-per={perPage} aria-busy={g.data == null && g.error == null || undefined}>
+        {visible.length > 0 && (
+          <>
+            <div className="shelf-hero">{heroes.map((x) => coverCard(x))}</div>
+            <div className="shelf-smalls">{smalls.map((x) => coverCard(x))}</div>
+          </>
+        )}
+      </div>
+      {g.data != null && mode === "live" && list.length === 0 && (
+        <div className="wire-row"><span className="gm">暂无可确认的在玩记录，可切回全部</span></div>
+      )}
+      {covers.length === 0 && <div className="wire-row"><span className="gm">
+        {g.error && !g.data ? "游戏架未能载入 · 将自动重试" : g.data ? "暂无游戏架数据" : "正在同步游戏架…"}
+      </span></div>}
     </Section>
   );
 }
 
-/* ── 09 共同游戏 — common ground: shared games + night owls ── */
+/* ── 09 共同游戏 — common ground: shared games + night owls ──
+   D4（PLAN §4 s09）：按好友人数优先、好友分钟次序排列；每行先读
+   「游戏名 N 位好友拥有」，下面是共用零点与统一上界的「我」「好友合计」
+   两条横线，独立数值可读并保留 0 h；初始八款手机四款，展开至全部已返回
+   条目；每款可展开名单和个人时长，friends 最多列八人并写「列出 X / N 人」
+   （不能当完整名单）；无 steamid 不跳档案。夜猫子改为「深夜采样 · 00–06」
+   次要数据，注明「每 60 次状态采样折算 1 小时，含离线」，相同值合并为
+   「N 人同为 X h」与可展开姓名，不做终身/冠军/上限宣传。 */
 function CommonBand() {
   const sh = usePoll<SharedResp>("/api/shared", 600000, 3);
   const nowl = usePoll<NightOwlsResp>("/api/night-owls", 600000, 3);
-  const shared = (sh.data?.shared_games ?? []).slice(0, 8);
-  const maxSh = Math.max(...shared.map((s) => s.my_hours + s.friend_hours_total), 1);
-  const owls = (nowl.data?.night_owls ?? []).slice(0, 8);
-  const maxN = Math.max(...owls.map((o) => o.night_hours), 1);
-  // when every owl sits at the poll cap the bars carry zero information —
-  // fall back to a pure text ranking (same rule as presence-today)
-  const owlsCapped = owls.length > 1 && owls.every((o) => o.night_hours / maxN >= 0.97);
+  const [open, setOpen] = useState(false);
+  const w700 = useMedia("(min-width: 701px)");
+  const first = w700 ? 8 : 4;
+  /* 好友人数优先、好友分钟次序 —— 独立于返回顺序，便于对照阅读 */
+  const shared = useMemo(
+    () => [...(sh.data?.shared_games ?? [])].sort((a, b) => b.friend_count - a.friend_count || b.friend_hours_total - a.friend_hours_total),
+    [sh.data],
+  );
+  /* 共用零点、统一上界：两条横线都以「两者的最大值」为准 */
+  const maxTrack = Math.max(...shared.map((s) => Math.max(s.my_hours, s.friend_hours_total)), 1);
+  /* 常显区固定首段：只渲染前 first 款，其余仅由 details 渲染一次；
+     open 只控制摘要文案（否则 12 变 20 且重复） */
+  const visible = shared.slice(0, first);
+  const rest = shared.length > first ? shared.slice(first) : [];
+  const duoRow = (s: SharedResp["shared_games"][number], key: string): ReactNode => {
+    const names = [...s.friends].sort((a, b) => b.hours - a.hours);
+    const shown = names.slice(0, 8);
+    return (
+      <div key={key} className="duo-row">
+        <div className="duo-head">
+          <span className="nm">{s.name}</span>
+          <span className="duo-own">{s.friend_count} 位好友拥有</span>
+        </div>
+        <div className="duo-tracks">
+          <div className="duo-track">
+            <span className="duo-cap">我</span>
+            <span className="duo-bar"><i style={{ width: `${Math.round((s.my_hours / maxTrack) * 100)}%` }} /></span>
+            <span className="duo-val">{hoursFmt(s.my_hours * 60)}</span>
+          </div>
+          <div className="duo-track">
+            <span className="duo-cap">好友合计</span>
+            <span className="duo-bar"><i style={{ width: `${Math.round((s.friend_hours_total / maxTrack) * 100)}%` }} /></span>
+            <span className="duo-val">{hoursFmt(s.friend_hours_total * 60)}</span>
+          </div>
+          {names.length > 0 && (
+            <details className="duo-names">
+              <summary>名单 · 列出 {shown.length} / {s.friend_count} 人</summary>
+              {shown.map((f) => (
+                <div key={f.name} className="duo-friend">
+                  <span className="nm">{safeName(f.name)}</span>
+                  <span className="hrs">{hoursFmt(f.hours * 60)}</span>
+                </div>
+              ))}
+              {s.friend_count > shown.length && (
+                <div className="wire-row"><span className="gm">其余 {s.friend_count - shown.length} 人未列出 · 名单以采集到的 {shown.length} 人为限</span></div>
+              )}
+            </details>
+          )}
+        </div>
+      </div>
+    );
+  };
+  /* 相同 night_hours 合并为一组「N 人同为 X h」，展开才见姓名 */
+  const owlGroups = useMemo(() => {
+    const m = new Map<number, string[]>();
+    for (const o of nowl.data?.night_owls ?? []) {
+      m.set(o.night_hours, [...(m.get(o.night_hours) ?? []), o.name]);
+    }
+    return [...m.entries()].sort((a, b) => b[0] - a[0]);
+  }, [nowl.data]);
   return (
-    <Section no="09" title="共同游戏" hint="我们共有的游戏 · 00–06 点的夜猫子">
-      <div className="band-row" data-cols="e">
-        <Note seed={15} dy={0} rot={0} title="共同游戏" hint="我 · 好友 · 同一个库" count={`${sh.data?.count ?? 0}`}>
-          {shared.map((s) => {
-            const friendTop = [...s.friends].sort((a, b) => b.hours - a.hours)[0];
-            const lines = [
-              s.name,
-              `我 ${hoursFmt(s.my_hours * 60)} · ${s.friend_count} 位好友共 ${hoursFmt(s.friend_hours_total * 60)}`,
-              `最投入的好友 ${friendTop ? `${friendTop.name} · ${hoursFmt(friendTop.hours * 60)}` : "—"}`,
-            ];
-            const tip = (x: number, y: number, t: string) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
-            return (
-              <div
-                key={s.appid}
-                className="ladder-row"
-                onPointerEnter={(e) => tip(e.clientX, e.clientY, e.pointerType)}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className="nm">{s.name}</span>
-                <span className="cbar"><i style={{ width: Math.round(((s.my_hours + s.friend_hours_total) / maxSh) * 100) + "%" }} /></span>
-                <span className="hrs">{hoursFmt((s.my_hours + s.friend_hours_total) * 60)}</span>
-              </div>
-            );
-          })}
-          {shared.length === 0 && <div className="wire-row"><span className="gm">暂无共同游戏记录</span></div>}
+    <Section no="09" title="共同游戏" hint="共同拥有 · 我与好友两轨">
+      <div className="band-row" data-cols="g">
+        <Note seed={15} title="共同拥有" hint="我 · 好友合计 · 同一上界" count={sh.data ? `${sh.data.count} 款` : undefined}>
+          <div aria-busy={sh.data == null && sh.error == null || undefined}>
+            {visible.map((s, i) => duoRow(s, `${s.appid}-${i}`))}
+            {rest.length > 0 && (
+              <details className="sec-details" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+                <summary>{open ? "收起其余游戏" : `展开其余 ${rest.length} 款`}</summary>
+                {rest.map((s, i) => duoRow(s, `${s.appid}-m${i}`))}
+              </details>
+            )}
+            {shared.length === 0 && (
+              <div className="wire-row"><span className="gm">
+                {sh.error && !sh.data ? "共同拥有未能载入 · 将自动重试" : sh.data ? "暂无共同拥有的游戏" : "正在同步共同拥有…"}
+              </span></div>
+            )}
+          </div>
         </Note>
-        <Note seed={16} dy={0} rot={0} title="夜猫子榜" hint="00–06 点 · 终身" count={`${nowl.data?.count ?? 0}`}>
-          {owls.map((o) => {
-            const lines = [o.name, `终身在 00:00–06:00 之间玩了 ${hoursFmt(o.night_hours * 60)}`];
-            const tip = (x: number, y: number, t: string) => (t === "mouse" ? showTip(x, y, lines) : flashTip(x, y, lines));
-            return (
-              <div
-                key={o.name}
-                className="ladder-row"
-                onPointerEnter={(e) => tip(e.clientX, e.clientY, e.pointerType)}
-                onPointerMove={(e) => {
-                  if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                }}
-                onPointerLeave={() => hideTip()}
-              >
-                <span className="nm">{safeName(o.name)}</span>
-                {!owlsCapped && <span className="cbar"><i style={{ width: Math.round((o.night_hours / maxN) * 100) + "%" }} /></span>}
-                <span className="hrs">{hoursFmt(o.night_hours * 60)}</span>
-              </div>
-            );
-          })}
-          {owls.length === 0 && <div className="wire-row"><span className="gm">暂无深夜（00–06 点）游玩记录</span></div>}
+        <Note seed={16} title="深夜采样 · 00–06" hint="次要数据 · 只陈述采样事实">
+          {owlGroups.map(([h, names]) => (
+            <div key={h} className="owl-row">
+              {names.length === 1 ? (
+                <span className="owl-single">
+                  <span className="nm">{safeName(names[0])}</span>
+                  <span className="hrs">{hoursFmt(h * 60)}</span>
+                </span>
+              ) : (
+                <details className="owl-group">
+                  <summary>{names.length} 人同为 {hoursFmt(h * 60)}</summary>
+                  <div className="owl-names">
+                    {names.map((n) => <span key={n} className="owl-name">{safeName(n)}</span>)}
+                  </div>
+                </details>
+              )}
+            </div>
+          ))}
+          {owlGroups.length === 0 && <div className="wire-row"><span className="gm">
+            {nowl.error && !nowl.data ? "深夜采样未能载入 · 将自动重试" : nowl.data ? "暂无深夜采样记录" : "正在同步深夜采样…"}
+          </span></div>}
+          {nowl.data && owlGroups.length > 0 && (
+            <div className="owl-cap">每 60 次状态采样折算 1 小时 · 含离线</div>
+          )}
         </Note>
       </div>
     </Section>
