@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import type { FriendHourlyMatrixResp, FriendRow, PollState } from "./api";
 import { usePoll } from "./api";
 import { hoursFmt } from "./sketchy";
@@ -511,11 +511,13 @@ function readHeroFriends(
    and accepts an optional picker callback; pointer / readout linkage is B2. */
 export type HeroHourPick = (hour: number) => void;
 
-export function Hero({ friends, sampleAt, localMins, onPickHour }: {
+export function Hero({ friends, sampleAt, localMins, onPickHour, pickedHour }: {
   friends: PollState<{ friends: FriendRow[] }>;
   sampleAt: number | null;
   localMins: number | null;
   onPickHour?: HeroHourPick;
+  /** the ONE selected hour (shared with band 01); null = no manual pick */
+  pickedHour?: number | null;
 }) {
   const list = friends.data?.friends ?? null;
   const groups = useMemo(() => summarizePlaying(list), [list]);
@@ -566,6 +568,70 @@ export function Hero({ friends, sampleAt, localMins, onPickHour }: {
   const matrixAria = dayHours
     ? `今日我和好友的游玩小时分布（含本人），合计 ${totalFmt}${m.error ? `；更新失败，${matrixSyncNote}` : ""}`
     : `今日我和好友的游玩小时分布（含本人）· 今日时长待同步，${matrixReason}`;
+  /* B2 dial picking: pointer previews (the hand follows the mouse over the
+     disc), pointerdown / arrow keys LOCK the hour into the shared state.
+     The dial stays decorative unless a picker is wired in. Hover preview
+     never commits; touch taps commit directly on pointerdown. */
+  const dialRef = useRef<SVGSVGElement>(null);
+  const [hoverHour, setHoverHour] = useState<number | null>(null);
+  const handHour = hoverHour ?? pickedHour ?? nowHour;
+  const hourFromEvent = (e: { clientX: number; clientY: number }): number | null => {
+    const svg = dialRef.current;
+    if (!svg) return null;
+    const r = svg.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    // viewBox 0 0 628 560 · preserveAspectRatio xMidYMid meet
+    const scale = Math.min(r.width / 628, r.height / 560);
+    const ox = r.left + (r.width - 628 * scale) / 2;
+    const oy = r.top + (r.height - 560 * scale) / 2;
+    const dx = e.clientX - (ox + 385 * scale);
+    const dy = e.clientY - (oy + 235 * scale);
+    const dist = Math.hypot(dx, dy) / scale;
+    if (dist > 215 || dist < 60) return null; // inside the dial band only
+    let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90; // 00 at top, clockwise
+    if (deg < 0) deg += 360;
+    return Math.round(deg / 15) % 24;
+  };
+  const onDialMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (e.pointerType !== "mouse") return;
+    setHoverHour(hourFromEvent(e));
+  };
+  const onDialLeave = () => setHoverHour(null);
+  const onDialDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const h = hourFromEvent(e);
+    if (h != null && onPickHour) {
+      setHoverHour(null);
+      onPickHour(h);
+    }
+  };
+  const onDialKey = (e: ReactKeyboardEvent<SVGSVGElement>) => {
+    if (!onPickHour) return;
+    const cur = pickedHour ?? nowHour;
+    let next: number | null = null;
+    if (e.key === "ArrowLeft") next = Math.max(cur - 1, 0);
+    else if (e.key === "ArrowRight") next = Math.min(cur + 1, 23);
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = 23;
+    if (next == null) return;
+    e.preventDefault();
+    onPickHour(next);
+  };
+  const dialInteractive = onPickHour != null;
+  const dialProps = dialInteractive
+    ? ({
+        role: "slider",
+        tabIndex: 0,
+        "aria-label": "选择小时：左右方向键或点击时盘，选定后用主按钮带选时进入好友时段",
+        "aria-valuemin": 0,
+        "aria-valuemax": 23,
+        "aria-valuenow": pickedHour ?? nowHour,
+        "aria-valuetext": pickedHour == null ? "未选时" : `${String(pickedHour).padStart(2, "0")}:00`,
+        onPointerDown: onDialDown,
+        onPointerMove: onDialMove,
+        onPointerLeave: onDialLeave,
+        onKeyDown: onDialKey,
+      } as const)
+    : ({ "aria-hidden": true, focusable: false } as const);
 
   const groupsShown = groups ? groups.slice(0, 4) : [];
   const moreGroups = groups && groups.length > 4 ? groups.slice(4) : [];
@@ -667,9 +733,9 @@ export function Hero({ friends, sampleAt, localMins, onPickHour }: {
             </svg>
           </a>
         </div>
-        <div className="hero-visual" data-e style={enter(2)}>
+          <div className="hero-visual" data-e style={enter(2)}>
           <div className="hero-art">
-            <svg className="art-lines hero-art-svg" viewBox="0 0 628 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+            <svg className="art-lines hero-art-svg" viewBox="0 0 628 560" preserveAspectRatio="xMidYMid meet" ref={dialRef} {...dialProps}>
               <g transform="translate(385 235)">
                 <circle className="hero-disc" r="186" />
                 <circle className="hero-ring" r="197" />
@@ -688,7 +754,7 @@ export function Hero({ friends, sampleAt, localMins, onPickHour }: {
                     />
                   );
                 })}
-                <g className="hero-hand" transform={`rotate(${nowHour * 15})`}>
+                <g className="hero-hand" transform={`rotate(${handHour * 15})`}>
                   <line y1={-198} y2={-223} />
                   <circle cy={-227} r={4} />
                 </g>
@@ -710,18 +776,24 @@ export function Hero({ friends, sampleAt, localMins, onPickHour }: {
               <span className="art-title">我和好友的游玩时长</span>
               <span className="art-total">{totalFmt}</span>
             </div>
+            {pickedHour != null && (
+              <p className="hero-pick">
+                已选 {String(pickedHour).padStart(2, "0")}:00
+                {dayHours ? (dayHours[pickedHour] > 0 ? ` · ${Math.round(dayHours[pickedHour])} 分` : " · 本小时没有游玩记录") : ""}
+              </p>
+            )}
             <span className="art-cap">{matrixCap}</span>
             <div className="art-bars" aria-hidden="true">
               {dayHours && Array.from({ length: 24 }, (_, h) => {
                 const v = dayHours[h];
                 const pct = Math.round((v / maxMin) * 100);
-                const cls = [v <= 0 ? "zero" : "", h === nowHour ? "now" : ""].filter(Boolean).join(" ");
+                const cls = [v <= 0 ? "zero" : "", h === nowHour ? "now" : "", h === pickedHour ? "sel" : ""].filter(Boolean).join(" ");
                 return <i key={h} className={cls} style={{ "--v": `${pct}%` } as CSSProperties} />;
               })}
             </div>
             <div className="art-ticks" aria-hidden="true">
               {HERO_AXIS.map((h) => (
-                <span key={h} className={h === nowHour ? "now" : undefined}>{String(h).padStart(2, "0")}</span>
+                <span key={h} className={h === nowHour ? "now" : h === pickedHour ? "sel" : undefined}>{String(h).padStart(2, "0")}</span>
               ))}
             </div>
           </div>

@@ -2044,3 +2044,68 @@ html[data-theme="pixel"] .art-lines { stroke: rgba(232, 224, 200, 0.3); }
   .skip-link { transition: none; }
   .topnav-link, .topdir-link { transition: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   B2+B3 块：选时联动（s01 × hero 同一状态）/ 档案弹层 / 提示层触屏锁定。
+   全部限域（#s01 / .hero / .dossier / .ink-tip），不改 A1 通用规则、
+   五主题 token、.fresh-* 与 B1 冻结的 hero 构图。
+   ═══════════════════════════════════════════════════════════ */
+/* —— s01 选时：44px 原生滑杆 + 前后 44px 步进键 + 清除（样式沿用 s04 选日）—— */
+#s01 .hour-pick { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; min-width: 0; flex-wrap: wrap; }
+#s01 .hour-pick .pick-cap {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+#s01 .hour-pick .step {
+  width: 44px; height: 44px;
+  flex: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease);
+}
+#s01 .hour-pick .step:hover:not(:disabled) { background: var(--surface-2); }
+#s01 .hour-pick .step:disabled { color: var(--ink-3); cursor: default; }
+#s01 .hour-pick .step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#s01 .hour-pick .hour-clear { width: auto; padding: 0 14px; font-size: 14px; }
+#s01 .hour-pick .day-range { flex: 1 1 150px; min-width: 120px; height: 44px; margin: 0; accent-color: var(--ink); }
+#s01 .hour-pick .day-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 固定读数与选择共用一个状态：精确分钟 + 该小时的主要游戏 */
+#s01 .hour-read { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+#s01 .hour-read b { font-family: var(--mono); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* 选中列 = 矩阵上的一条竖向细线（单元格描边），刻度与窗口行同步强调 */
+#s01 .heat-cells .hc.sel { box-shadow: inset 0 0 0 1.5px var(--accent); }
+#s01 .heat-cells.ruler .hl.sel { color: var(--accent); font-weight: 650; }
+
+/* —— hero 时盘选时（B1 构图不动，仅加选中态与指针/键盘可达）—— */
+.hero .hero-art-svg { cursor: pointer; touch-action: manipulation; }
+.hero .hero-art-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+.hero .hero-hand { transition: transform 0.24s var(--ease); }
+.hero .art-bars i.sel { outline: 1.5px solid var(--accent); outline-offset: -1px; }
+.hero .art-ticks span.sel { color: var(--accent); font-weight: 650; }
+.hero .hero-pick {
+  margin: 0 0 4px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— B2+B3 减少动态：选中态直接到位，无过渡 —— */
+@media (prefers-reduced-motion: reduce) {
+  .hero .hero-hand { transition: none; }
+  #s01 .hour-pick .step { transition: none; }
+}
+
+/* 合修（REVIEW #1）：时盘是可操作的 slider——命中落在 SVG 上；装饰插画
+   透传指针，否则 390/触屏点按圆盘会被 art-print 截住（读数为空） */
+.hero .hero-art-svg[role="slider"] { pointer-events: auto; }
+.hero .art-print { pointer-events: none; }

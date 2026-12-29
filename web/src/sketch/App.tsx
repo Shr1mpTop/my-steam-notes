@@ -5,7 +5,7 @@ import type { BansResp, CoplayResp, FriendDetailResp, FriendHourlyMatrixResp, Fr
 import type { DashboardData } from "../types";
 import { quartiles, levelOf, cellOpacity, hoursFmt, fmtClock, dispName, crayon, normGame } from "./sketchy";
 import { WD_LABELS } from "./api";
-import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip } from "./tip";
+import { subscribeTip, getTip, showTip, moveTip, hideTip, flashTip, tipShownAt } from "./tip";
 import { Section, TopBar, SiteFooter, Hero } from "./shell";
 import { SECTIONS, useAge } from "./sections";
 import "./theme.css";
@@ -24,11 +24,34 @@ function TipLayer() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  /* B3 touch lock: a flashed tip stays put until a tap outside it, Esc or
+     scroll — the old 2.4 s auto-hide let the page's only detail vanish
+     mid-read. The pointerdown that opens a flash is part of the same
+     gesture, so events within 600 ms of the flash never dismiss it. */
+  useEffect(() => {
+    if (!tip.visible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") hideTip();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (Date.now() - tipShownAt() < 600) return;
+      const t = e.target as Element | null;
+      if (t?.closest?.(".ink-tip")) return;
+      hideTip();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown, true);
+    };
+  }, [tip.visible]);
   if (!tip.visible || tip.lines.length === 0) return null;
   const W = 300;
   const H = 34 + tip.lines.length * 20;
-  const x = Math.min(Math.max(8, tip.x + 16), window.innerWidth - W - 10);
-  const y = Math.min(Math.max(8, tip.y + 16), window.innerHeight - H - 10);
+  /* §5: the tip keeps 12 px to every viewport edge, never under the fold */
+  const x = Math.min(Math.max(12, tip.x + 16), window.innerWidth - W - 12);
+  const y = Math.min(Math.max(12, tip.y + 16), window.innerHeight - H - 12);
   return (
     <div className="ink-tip" style={{ left: x, top: y }}>
       {tip.lines.map((l, i) => (
@@ -766,7 +789,13 @@ function parseMatrix(raw: unknown, want: { mode: "day"; date: string } | { mode:
   return { ok: true, data: { friends, days, from, to, now } };
 }
 
-function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: PickedFriend) => void }) {
+function TodayBand({ dash, onPick, selHour, onHour }: {
+  dash: DashboardData | null;
+  onPick: (f: PickedFriend) => void;
+  /** selected hour 0..23 — ONE state shared with the hero dial (B2) */
+  selHour: number | null;
+  onHour: (h: number | null) => void;
+}) {
   // "today" rides the live 60s poll; any picked date is an immutable
   // historical fetch (the phone caches past days for an hour)
   const [day, setDay] = useState<string>("today");
@@ -833,6 +862,39 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
     return totals;
   }, [allData]);
   const refT = useMemo(() => quartiles(refVals.filter((v) => v > 0)), [refVals]);
+  /* B2 选时: the picked hour is one state for the hero dial, this slider,
+     the matrix guide line and the readouts — Σ across everyone for that
+     hour (incl. me) plus the hour's dominant game. Historical days keep
+     the same hour; the hero itself always shows today. */
+  const hourSum = useMemo(
+    () => (selHour == null ? 0 : friends.reduce((a, f) => a + f.hours[selHour], 0)),
+    [friends, selHour],
+  );
+  const hourTop = useMemo(() => {
+    if (selHour == null) return null;
+    /* B2 合修（REVIEW #2）：主要游戏按 gsets[h] 逐游戏累加已知分钟，不再把
+       整小时记给单人第一款（同一小时我 Alpha 31 + Beta 29、好友 Beta 45 →
+       Beta 74 应为首）。小时总 Σ 仍取 hours[h]；缺明细的行不补算缺口。 */
+    const acc = new Map<string, number>();
+    for (const f of friends) {
+      const set = f.gsets?.[selHour];
+      if (!Array.isArray(set)) continue;
+      for (const g of set) {
+        if (!g || typeof g !== "object") continue;
+        if (typeof g.game !== "string" || !g.game) continue;
+        if (typeof g.minutes !== "number" || !Number.isFinite(g.minutes) || g.minutes <= 0) continue;
+        acc.set(g.game, (acc.get(g.game) ?? 0) + g.minutes);
+      }
+    }
+    let best: string | null = null;
+    let bestMin = 0;
+    for (const [g, m] of acc) if (m > bestMin) { best = g; bestMin = m; }
+    return best;
+  }, [friends, selHour]);
+  const hourReadMin = (m: number) => {
+    const mm = Math.round(m);
+    return mm >= 60 ? `${Math.floor(mm / 60)} h ${mm % 60} 分` : `${mm} 分`;
+  };
   const [showAll, setShowAll] = useState(false);
   /* self row identification: ONLY the collector's own steamid "me" —
      a friend literally named "ME" must never be mistaken for self */
@@ -1012,7 +1074,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                     onPointerMove={(e) => {
                       if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                     }}
-                    onPointerLeave={() => hideTip()}
+                    onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                   >
                     {t.game}<b>{hoursFmt(t.minutes)}</b>
                   </span>
@@ -1034,13 +1096,58 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
             <span className="lg-cap">长</span>
             <span className="lg-sub">按当日分布四分位</span>
           </div>
+          {/* B2 选时: native range (44px) + two 44px steppers, one state with
+              the hero dial; the matrix draws the guide line from the same value */}
+          <div className="hour-pick">
+            <label className="pick-cap" htmlFor="s01-hour-range">选时</label>
+            <button
+              type="button" className="step" aria-label="上一小时"
+              disabled={selHour == null || selHour <= 0}
+              onClick={() => onHour(Math.max((selHour ?? 0) - 1, 0))}
+            >−</button>
+            <input
+              id="s01-hour-range"
+              className="day-range"
+              type="range"
+              min={0}
+              max={23}
+              step={1}
+              value={selHour ?? 0}
+              onChange={(e) => onHour(Number(e.target.value))}
+              aria-label="选择小时（与首屏时盘联动）"
+              aria-valuetext={selHour == null
+                ? "未选时"
+                : `${String(selHour).padStart(2, "0")}:00 · ${pickedDay} · ${statsOn ? (hourSum > 0 ? `${hourReadMin(hourSum)}${hourTop ? ` · ${hourTop}` : ""}` : "没有游玩记录") : "数据待同步"}`}
+            />
+            <button
+              type="button" className="step" aria-label="下一小时"
+              disabled={selHour == null || selHour >= 23}
+              onClick={() => onHour(Math.min((selHour ?? 0) + 1, 23))}
+            >＋</button>
+            {selHour != null && (
+              <button type="button" className="step hour-clear" onClick={() => onHour(null)} aria-label="清除选时">
+                清除
+              </button>
+            )}
+          </div>
+          {/* fixed readout bound to the same selection: exact minutes + game */}
+          {selHour != null && (
+            <p className="hour-read">
+              已选 <b>{String(selHour).padStart(2, "0")}:00</b>（{pickedDay}）·{" "}
+              {statsOn
+                ? hourSum > 0
+                  ? <>本小时 Σ {hourReadMin(hourSum)}{hourTop ? <> · 主要 {hourTop}</> : null}</>
+                  : "本小时没有游玩记录"
+                : "数据待同步"}
+            </p>
+          )}
           {statsOn ? (
           <div className="heat">
             <div className="heat-row head">
               <span className="hn" />
               <span className="heat-cells ruler">
                 {Array.from({ length: 24 }, (_, h) => (
-                  <span key={h} className="hl">{h % 6 === 0 ? String(h).padStart(2, "0") : ""}</span>
+                  <span key={h} className={`hl${selHour === h ? " sel" : ""}`}>{h % 6 === 0 ? String(h).padStart(2, "0") : ""}</span>
                 ))}
               </span>
               <span className="ht hhd">Σ</span>
@@ -1050,7 +1157,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                 <span className="hn">窗口 Σ</span>
                 <span className="heat-cells">
                   {refVals.map((v, h) => (
-                    <span key={h} className="hc" style={{ opacity: cellOpacity(levelOf(v, refT)) * 0.55 }} />
+                    <span key={h} className={`hc${selHour === h ? " sel" : ""}`} style={{ opacity: cellOpacity(levelOf(v, refT)) * 0.55 }} />
                   ))}
                 </span>
                 <span className="ht" />
@@ -1083,7 +1190,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                       if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
                       else flashTip(e.clientX, e.clientY, lines);
                     }}
-                    onPointerLeave={() => hideTip()}
+                    onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                     onClick={() => {
                       hideTip();
                       if (!isMe) openDossier(f);
@@ -1118,7 +1225,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                       {f.hours.map((v, h) => (
                         <span
                           key={h}
-                          className="hc"
+                          className={`hc${selHour === h ? " sel" : ""}`}
                           style={{
                             opacity: cellOpacity(levelOf(v, T)),
                             "--gc": f.games[h] ? crayon(f.games[h]!).solid : undefined,
@@ -1147,7 +1254,7 @@ function TodayBand({ dash, onPick }: { dash: DashboardData | null; onPick: (f: P
                             onPointerMove={(e) => {
                               if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                             }}
-                            onPointerLeave={() => hideTip()}
+                            onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                           >
                             {g.game}<b>{hoursFmt(g.minutes)}</b>
                           </span>
@@ -1345,7 +1452,7 @@ function wireRowNode(e: WireEvent, key: string, opts: { lead: boolean }): ReactN
       onPointerMove={(ev) => {
         if (ev.pointerType === "mouse") moveTip(ev.clientX, ev.clientY);
       }}
-      onPointerLeave={() => hideTip()}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
     >
       <span className="tm">{wireSpan(e)}</span>
       <span className={`who${e.me ? " me" : ""}`}>{e.who}</span>
@@ -1483,7 +1590,7 @@ function WireBand() {
                   onPointerMove={(e) => {
                     if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                   }}
-                  onPointerLeave={() => hideTip()}
+                  onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                 >
                   <span className="rk">{i + 1}</span>
                   <span className={`nm${r.avatar ? " has-ava" : ""}`}>
@@ -1600,7 +1707,7 @@ function ladderRowNode(r: LadderRow, max: number): ReactNode {
       onPointerMove={(e) => {
         if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
       }}
-      onPointerLeave={() => hideTip()}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
     >
       <span className="rk">{String(r.rank).padStart(2, "0")}</span>
       <span className={`nm${r.avatar ? " has-ava" : ""}`}>
@@ -1819,7 +1926,7 @@ function RhythmNote() {
                 onPointerMove={(e) => {
                   if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                 }}
-                onPointerLeave={() => hideTip()}
+                onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
               >
                 <span className="rk">{`周${WD_LABELS[x.wd]}`}</span>
                 {!allEqual && <span className="cbar"><i style={{ width: `${maxA > 0 ? Math.round((x.avgH / maxA) * 100) : 0}%` }} /></span>}
@@ -2182,7 +2289,7 @@ function VaultBand() {
                         onPointerMove={(e) => {
                           if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                         }}
-                        onPointerLeave={() => hideTip()}
+                        onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                       >
                         <span className="rk">{String(i + 1).padStart(2, "0")}</span>
                         <span className="nm">{nm}</span>
@@ -2216,7 +2323,7 @@ function VaultBand() {
                         onPointerMove={(e) => {
                           if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                         }}
-                        onPointerLeave={() => hideTip()}
+                        onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                       >
                         <span className="rk">{String(i + 1).padStart(2, "0")}</span>
                         <span className="nm">{x.genre}</span>
@@ -2278,9 +2385,30 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      restoreRef.current?.focus({ preventScroll: true });
+      /* §5: close hands focus back to the row that opened the sheet; if a
+         live poll removed that row meanwhile, land on the section title
+         instead of dropping focus to <body> */
+      const back = restoreRef.current;
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+      else focusSectionTitle("s01");
     };
   }, [onClose]);
+  /* B3: lock background scroll while the sheet is open — the mask stops
+     wheel/touch from scrolling the nine bands underneath. The scrollbar
+     width is compensated so the layout does not shift when the lock lands. */
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const gap = Math.max(0, window.innerWidth - html.clientWidth);
+    const prevOverflow = html.style.overflow;
+    const prevPad = body.style.paddingRight;
+    html.style.overflow = "hidden";
+    if (gap > 0) body.style.paddingRight = `${gap}px`;
+    return () => {
+      html.style.overflow = prevOverflow;
+      body.style.paddingRight = prevPad;
+    };
+  }, []);
   const live = d.data?.live;
   const liveAt = live && typeof live === "object" && "updated_at" in live ? parseMeSampleTime(live.updated_at).at : null;
   const liveCurrent = !d.error && currentFriendSample(liveAt, meNowMs());
@@ -2292,18 +2420,18 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
   const T7 = useMemo(() => quartiles((pick.allHours ?? []).filter((v) => v > 0)), [pick.allHours]);
   return (
     <div className="mask" onClick={onClose} role="presentation">
-      <div className="dossier" ref={boxRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="好友游玩档案">
+      <div className="dossier" ref={boxRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="dossier-nm">
         <div className="dossier-head">
           {live?.avatarfull && (
             <img src={live.avatarfull} alt="" referrerPolicy="no-referrer" className="dossier-ava" />
           )}
           <div>
             {live?.profileurl ? (
-              <a className="nm" href={live.profileurl} target="_blank" rel="noreferrer" title="打开 Steam 个人主页" style={{ color: "inherit", textDecoration: "none" }}>
+              <a id="dossier-nm" className="nm" href={live.profileurl} target="_blank" rel="noreferrer" title="打开 Steam 个人主页" style={{ color: "inherit", textDecoration: "none" }}>
                 {live.personaname ?? pick.name}
               </a>
             ) : (
-              <div className="nm">{live?.personaname ?? pick.name}</div>
+              <div id="dossier-nm" className="nm">{live?.personaname ?? pick.name}</div>
             )}
             <div className="st">
               {!live || !liveCurrent ? <span>{live?.gameextrainfo ? '上次在玩 · ' + live.gameextrainfo : '状态未知'}</span>
@@ -2357,7 +2485,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
                 onPointerMove={(e) => {
                   if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                 }}
-                onPointerLeave={() => hideTip()}
+                onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
               >
                 <span className={`nm${/^App \d+$/.test(g.name ?? "") ? " dim" : ""}`}>
                   {/^App \d+$/.test(g.name ?? "") ? (
@@ -2389,7 +2517,7 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
                       if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
                       else flashTip(e.clientX, e.clientY, lines);
                     }}
-                    onPointerLeave={() => hideTip()}
+                    onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                   >
                     <span className="nm">{s.name}</span>
                     <span className="cbar"><i style={{ width: Math.round((fh / Math.max(fh, s.my_hours || 0, 1)) * 100) + "%" }} /></span>
@@ -2514,7 +2642,7 @@ function WorldBand() {
                   onPointerMove={(e) => {
                     if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                   }}
-                  onPointerLeave={() => hideTip()}
+                  onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                 >
                   <span className="nm">{r.label ?? r.apiname}</span>
                   <span className="rare-track">{pos !== null && <i className="rare-dot" style={{ left: `${pos}%` }} />}</span>
@@ -2627,7 +2755,7 @@ function RhythmBand() {
                 onPointerMove={(e) => {
                   if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                 }}
-                onPointerLeave={() => hideTip()}
+                onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
               >
                 {/* 日期+小时在第一行、采样次数在右；对象与游戏第二行 —— names 是聚合文本，只展示不拆 */}
                 <span className="cr-when">{m.d.slice(5)} {hh}:00</span>
@@ -2681,7 +2809,7 @@ function RhythmBand() {
                 onPointerMove={(e) => {
                   if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                 }}
-                onPointerLeave={() => hideTip()}
+                onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
               >
                 <span className={`nm${/^App \d+$/.test(h.name ?? "") ? " dim" : ""}`}>{h.name}</span>
                 <span className="cbar"><i style={{ width: `${maxHot > 0 ? Math.round((h.week_hours / maxHot) * 100) : 0}%` }} /></span>
@@ -2720,7 +2848,7 @@ function RhythmBand() {
                       onPointerMove={(e) => {
                         if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
                       }}
-                      onPointerLeave={() => hideTip()}
+                      onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
                     >
                       <span className="nm">{g.name}</span>
                       <span className="move-track"><i className={up ? "up" : "down"} style={{ width: `${Math.round(w)}%` }} /></span>
@@ -3065,6 +3193,10 @@ export function SketchApp() {
   // stable close identity: the dossier's focus-trap effect must not
   // re-run (and re-grab focus) on every parent re-render
   const closeDossier = useCallback(() => setPick(null), []);
+  /* B2 选时: one hour for the hero dial AND the s01 matrix — the hero CTA
+     keeps its plain #s01 anchor behaviour, the carried selection is already
+     shared, and a historical day never leaks back into the hero. */
+  const [selHour, setSelHour] = useState<number | null>(null);
   const [liveSec, setLiveSec] = useState<string | null>(null);
   // Deep links into the nine sections. On a cold open the browser's own
   // fragment scroll runs against an empty #root, so read the hash once the
@@ -3182,11 +3314,11 @@ export function SketchApp() {
       <a className="skip-link" href="#main">跳至正文</a>
       <TopBar live={liveSec} />
       <main id="main">
-        <Hero friends={friends} sampleAt={sampleAt} localMins={age.mins} />
+        <Hero friends={friends} sampleAt={sampleAt} localMins={age.mins} pickedHour={selHour} onPickHour={setSelHour} />
         {/* one boundary per band; a failed band falls back to the same
             Section shell (id / data-band / h2), so the nine anchors exist
             exactly once before AND after a retry, and deep links land */}
-        <BandErrorBoundary no="01" label="好友时段"><TodayBand dash={dash} onPick={setPick} /></BandErrorBoundary>
+        <BandErrorBoundary no="01" label="好友时段"><TodayBand dash={dash} onPick={setPick} selHour={selHour} onHour={setSelHour} /></BandErrorBoundary>
         <BandErrorBoundary no="02" label="动态与在线"><WireBand /></BandErrorBoundary>
         <BandErrorBoundary no="03" label="双周排行"><LadderBand /></BandErrorBoundary>
         <BandErrorBoundary no="04" label="我的时间"><MyTimeBand /></BandErrorBoundary>
