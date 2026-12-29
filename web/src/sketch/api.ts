@@ -484,19 +484,28 @@ function armSweeper(): void {
   if (!sweepTimer) sweepTimer = setInterval(sweepTick, 60_000);
 }
 
-export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollState<T> {
+/* `enabled` defers the FIRST start of an entry (E1 near-screen subscription,
+ * batch-E/e1-director REPORT §3): with false there is no timer and no fetch
+ * — the entry keeps whatever offline snapshot it hydrated with, and the
+ * band shows its ordinary pre-data state. Flipping enabled re-runs
+ * subscribe through useSyncExternalStore, which starts both from here.
+ * The latch is one-way at the call sites: scrolling out never unmounts a
+ * band, so an activated entry keeps polling as before. */
+export function usePoll<T>(path: string, intervalMs: number, prio = 0, enabled = true): PollState<T> {
   const entry = getEntry(path);
   // subscribe() is the canonical useSyncExternalStore pattern: it mutates the
   // module-level store entry on purpose. The compiler lint flags that as a
   // render side effect; it is not — it runs in the subscribe effect.
   /* eslint-disable react-hooks/immutability */
   const subscribe = useCallback(
-    (cb: () => void) => {
-      entry.idleSince = null; // resubscribe cancels any pending idle sweep
-      entry.subs.add(cb);
-      if (!entry.timer) entry.timer = setInterval(() => void runFetch(entry, path, prio), intervalMs);
-      if (!entry.inflight && Date.now() - entry.state.updatedAt > intervalMs) void runFetch(entry, path, prio);
-      return () => {
+      (cb: () => void) => {
+        entry.idleSince = null; // resubscribe cancels any pending idle sweep
+        entry.subs.add(cb);
+        if (enabled) {
+          if (!entry.timer) entry.timer = setInterval(() => void runFetch(entry, path, prio), intervalMs);
+          if (!entry.inflight && Date.now() - entry.state.updatedAt > intervalMs) void runFetch(entry, path, prio);
+        }
+        return () => {
         entry.subs.delete(cb);
         if (entry.subs.size === 0) {
           if (entry.timer) {
@@ -511,7 +520,7 @@ export function usePoll<T>(path: string, intervalMs: number, prio = 0): PollStat
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [path, intervalMs, prio],
+    [path, intervalMs, prio, enabled],
   );
   /* eslint-enable react-hooks/immutability */
   const getSnapshot = useCallback(() => entry.state, [entry]);

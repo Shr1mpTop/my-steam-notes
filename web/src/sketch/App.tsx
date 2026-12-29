@@ -129,6 +129,69 @@ function Note({ dy, rot, title, hint, count, mark, frame, frameLabel, children }
    shell itself stays inside each band (moving it past the boundary would
    rewrite nine band roots); this is the §7 A2 equivalent shell for the
    failure branch only, never a second <section> beside a live one. ── */
+/* ── E1 延迟订阅 (batch-E/e1-director REPORT §3): the nine section shells
+   and their h2 titles stay on the first frame; a below-fold band only
+   starts polling once it first comes NEAR the viewport. The latch is
+   one-way — scrolling out never unloads or unsubscribes a band (滚出不卸
+   载), a deep link or catalog jump activates its target immediately
+   (landOnSection → 深链/键盘立即激活), and without IntersectionObserver
+   the old always-on behaviour stays. A gated band renders its ordinary
+   pre-data state (正在同步…, em dashes — the same UI any cold open shows
+   before the first response) until its first real payload lands: nothing
+   is blanked and no zero is invented. ── */
+const NEAR_BAND_MARGIN = 800; /* px around the viewport that counts as 近屏 */
+const nearBands = new Set<string>();
+const nearBandWaiters = new Set<(id: string) => void>();
+function activateNearBand(id: string): void {
+  if (nearBands.has(id)) return;
+  nearBands.add(id);
+  nearBandWaiters.forEach((fn) => fn(id));
+}
+function useNearBand(id: string): boolean {
+  const [near, setNear] = useState(() => nearBands.has(id));
+  useEffect(() => {
+    if (near) return; /* latched at first render — nothing to observe */
+    if (nearBands.has(id)) {
+      /* an earlier mount latched the band (boundary retry) or an earlier
+         component of the same section did (s04's second hook): flip through
+         a microtask — a synchronous setState inside the effect body is what
+         the hooks lint forbids, and one microtask still lands before the
+         first paint, so the band enables within this flush */
+      queueMicrotask(() => setNear(true));
+      return;
+    }
+    const onActivate = (active: string) => { if (active === id) setNear(true); };
+    nearBandWaiters.add(onActivate);
+    let io: IntersectionObserver | null = null;
+    /* the band may already sit on screen while this child effect runs (a
+       deep link lands in the parent's mount effect right after this): one
+       synchronous rect check latches within this flush, the observer only
+       covers later scrolling — 近屏首次订阅, never an observer-frame late */
+    const el = document.getElementById(id);
+    const r = el?.getBoundingClientRect();
+    const m = NEAR_BAND_MARGIN;
+    if (!el || !("IntersectionObserver" in window) || (r && r.top < window.innerHeight + m && r.bottom > -m)) {
+      activateNearBand(id);
+    } else {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((en) => en.isIntersecting)) {
+            io?.disconnect();
+            activateNearBand(id);
+          }
+        },
+        { rootMargin: `${m}px 0px ${m}px 0px` },
+      );
+      io.observe(el);
+    }
+    return () => {
+      nearBandWaiters.delete(onActivate);
+      io?.disconnect();
+    };
+  }, [id, near]);
+  return near;
+}
+
 /* ── arrival at a section. Only the nine section hashes (#s01…#s09) are
    handled; the native hrefs, history, #main and #top stay as they are —
    the browser scrolls, this only makes sure the section's top sits at the
@@ -144,6 +207,7 @@ function landOnSection(hash: string): boolean {
   const id = sectionIdFor(hash);
   const sec = id ? document.getElementById(id) : null;
   if (!id || !sec) return false;
+  activateNearBand(id); /* E1: a jump lands on real content, never a pending shell */
   window.scrollTo(0, Math.round(sec.getBoundingClientRect().top + window.scrollY));
   focusSectionTitle(id);
   return true;
@@ -1949,9 +2013,10 @@ function wireRowNode(e: WireEvent, key: string, opts: { lead: boolean }): ReactN
 }
 
 function WireBand() {
-  const self = usePoll<PollsResp>("/api/polls?limit=24", 30000, 6);
-  const fr = usePoll<FriendPollsResp>("/api/friend-polls?limit=36", 30000, 6);
-  const pres = usePoll<PresenceTodayResp>("/api/presence-today", 120000, 5);
+  const near = useNearBand("s02");
+  const self = usePoll<PollsResp>("/api/polls?limit=24", 30000, 6, near);
+  const fr = usePoll<FriendPollsResp>("/api/friend-polls?limit=36", 30000, 6, near);
+  const pres = usePoll<PresenceTodayResp>("/api/presence-today", 120000, 5, near);
   const selfShape = useMemo(() => parseWireSource(self.data, "polls"), [self.data]);
   const frShape = useMemo(() => parseWireSource(fr.data, "friend_polls"), [fr.data]);
   const selfOk = self.data != null && selfShape.value !== null;
@@ -2206,7 +2271,8 @@ function ladderRowNode(r: LadderRow, max: number): ReactNode {
 }
 
 function LadderBand() {
-  const l = usePoll<LeaderboardsResp>("/api/leaderboards", 120000, 5);
+  const near = useNearBand("s03");
+  const l = usePoll<LeaderboardsResp>("/api/leaderboards", 120000, 5, near);
   const age = useAge(l.updatedAt);
   const [mode, setMode] = useState<LadderMode>("2w");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -2376,7 +2442,8 @@ const fmtHoursExact = (h: number): string => `${Math.round(h * 100) / 100}`;
 const RHYTHM_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 function RhythmNote() {
-  const r = usePoll<PlayRhythmResp>("/api/play-rhythm", 600000, 3);
+  const near = useNearBand("s04");
+  const r = usePoll<PlayRhythmResp>("/api/play-rhythm", 600000, 3, near);
   const age = useAge(r.updatedAt);
   const shape = useMemo(() => parseRhythm(r.data), [r.data]);
   const status = pollStatus(r, shape, age);
@@ -2436,7 +2503,8 @@ function RhythmNote() {
 }
 
 function MyTimeBand() {
-  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5);
+  const near = useNearBand("s04");
+  const d = usePoll<PlayDailyResp>("/api/play-daily?days=60", 300000, 5, near);
   const age = useAge(d.updatedAt);
   const shape = useMemo(() => parseDaily(d.data), [d.data]);
   const status = pollStatus(d, shape, age);
@@ -2673,8 +2741,9 @@ function parseGenres(raw: unknown): Shape<{ mix: GenreRow[] }> {
 type VaultTab = "price" | "genre";
 
 function VaultBand() {
-  const v = usePoll<LibraryValueResp>("/api/library-value", 300000, 4);
-  const g = usePoll<GenresResp>("/api/genres", 600000, 3);
+  const near = useNearBand("s05");
+  const v = usePoll<LibraryValueResp>("/api/library-value", 300000, 4, near);
+  const g = usePoll<GenresResp>("/api/genres", 600000, 3, near);
   const vAge = useAge(v.updatedAt);
   const gAge = useAge(g.updatedAt);
   const vShape = useMemo(() => parseLibraryValue(v.data), [v.data]);
@@ -3027,12 +3096,13 @@ function FriendDossier({ pick, onClose }: { pick: PickedFriend; onClose: () => v
    天数，缺日期写「时间未知」，无排名无评语；normalizeBans 的
    null/矛盾计数/名单不符保护原样保留，失败与格式异常各有独立重试。 */
 function WorldBand() {
-  const news = usePoll<NewsResp>("/api/news?limit=8", 300000, 3);
-  const rare = usePoll<RareAchievementsResp>("/api/rare-achievements", 600000, 3);
+  const near = useNearBand("s06");
+  const news = usePoll<NewsResp>("/api/news?limit=8", 300000, 3, near);
+  const rare = usePoll<RareAchievementsResp>("/api/rare-achievements", 600000, 3, near);
   // local retry nonce: /api/bans ignores unknown query params; a new path
   // key makes usePoll start a fresh fetch while keeping this block isolated
   const [bansTry, setBansTry] = useState(0);
-  const bans = usePoll<BansResp>(bansTry ? `/api/bans?retry=${bansTry}` : "/api/bans", 600000, 3);
+  const bans = usePoll<BansResp>(bansTry ? `/api/bans?retry=${bansTry}` : "/api/bans", 600000, 3, near);
   const bansView = useMemo(() => normalizeBans(bans.data as unknown), [bans.data]);
   const bd = bansView.data;
   const [moreNews, setMoreNews] = useState(false);
@@ -3201,9 +3271,10 @@ function WorldBand() {
    日期齐且两组均空恰好一行「两次记录间没有变化」；近两周热门按
    playtime_2weeks 口径命名并旁列人数，保留 App 570 等未知名称。 */
 function RhythmBand() {
-  const cop = usePoll<CoplayResp>("/api/coplay", 300000, 3);
-  const mov = usePoll<MoversResp>("/api/movers", 300000, 3);
-  const hot = usePoll<HotWeekResp>("/api/hot-week?limit=6", 300000, 3);
+  const near = useNearBand("s07");
+  const cop = usePoll<CoplayResp>("/api/coplay", 300000, 3, near);
+  const mov = usePoll<MoversResp>("/api/movers", 300000, 3, near);
+  const hot = usePoll<HotWeekResp>("/api/hot-week?limit=6", 300000, 3, near);
   const [copOpen, setCopOpen] = useState(false);
   const w700 = useMedia("(min-width: 701px)");
   const copFirst = w700 ? 6 : 3;
@@ -3362,7 +3433,8 @@ function RhythmBand() {
 type GameRow = { appid: number; name: string; header_image: string | null; hours: number };
 
 function ShelfBand({ live }: { live: Map<string, number> }) {
-  const g = usePoll<{ games: GameRow[] }>("/api/games?limit=48", 600000, 3);
+  const near = useNearBand("s08");
+  const g = usePoll<{ games: GameRow[] }>("/api/games?limit=48", 600000, 3, near);
   const [mode, setMode] = useState<"all" | "live">("all");
   const [page, setPage] = useState(0);
   const w1024 = useMedia("(min-width: 1024px)");
@@ -3524,8 +3596,9 @@ function ShelfBand({ live }: { live: Map<string, number> }) {
    次要数据，注明「每 60 次状态采样折算 1 小时，含离线」，相同值合并为
    「N 人同为 X h」与可展开姓名，不做终身/冠军/上限宣传。 */
 function CommonBand() {
-  const sh = usePoll<SharedResp>("/api/shared", 600000, 3);
-  const nowl = usePoll<NightOwlsResp>("/api/night-owls", 600000, 3);
+  const near = useNearBand("s09");
+  const sh = usePoll<SharedResp>("/api/shared", 600000, 3, near);
+  const nowl = usePoll<NightOwlsResp>("/api/night-owls", 600000, 3, near);
   const [open, setOpen] = useState(false);
   const w700 = useMedia("(min-width: 701px)");
   const first = w700 ? 8 : 4;
@@ -3718,6 +3791,33 @@ export function SketchApp() {
       };
       const ro = new ResizeObserver(() => { if (!done) align(); });
       ro.observe(document.getElementById("main") ?? document.body);
+      /* 冷启焦点补稳 (review-1824 §3): the title is focused in this same
+         effect, but on a fast first paint the focus can drop to BODY again
+         before DOMContentLoaded — measured on the live site as focusin
+         sec-h-08 → focusout with the node still connected, relatedTarget
+         null and no other element holding focus. While this landing window
+         is open, give the focus back to the section title — only when focus
+         actually dropped to BODY: every user input (wheel / touch / pointer
+         / key) ends this window first, so a focus the user moved themselves
+         is never taken back, and a focusout with a relatedTarget is a
+         hand-off we stay out of. */
+      const refocus = () => {
+        if (done) return;
+        if (sectionIdFor(window.location.hash) !== id) return;
+        const a = document.activeElement;
+        if (a && a !== document.body) return;
+        focusSectionTitle(id);
+      };
+      const onOut = (evt: Event) => {
+        if (done) return;
+        const e = evt as FocusEvent;
+        const t = e.target as Element | null;
+        if (!t || t.id !== `sec-h-${id.slice(1)}`) return;
+        if (e.relatedTarget) return;
+        /* two frames: a transient hidden/relayout ancestor must be gone
+           before focus() can stick again */
+        requestAnimationFrame(() => { refocus(); requestAnimationFrame(refocus); });
+      };
       const end = () => {
         if (done) return;
         done = true;
@@ -3725,16 +3825,17 @@ export function SketchApp() {
         window.clearTimeout(cap);
         for (const [type, fn, opts] of offs) window.removeEventListener(type, fn, opts);
       };
-      const offs: [string, () => void, AddEventListenerOptions | undefined][] = [
+      const offs: [string, (e: Event) => void, AddEventListenerOptions | undefined][] = [
         ["wheel", end, { passive: true }],
         ["touchstart", end, { passive: true }],
         ["pointerdown", end, { passive: true }],
         ["keydown", end, undefined],
         ["hashchange", end, undefined],
+        ["focusout", onOut, { capture: true }],
       ];
       for (const [type, fn, opts] of offs) window.addEventListener(type, fn, opts);
       cap = window.setTimeout(end, 4000);
-      if ("fonts" in document) void document.fonts.ready.then(() => { if (!done) align(); }).catch(() => {});
+      if ("fonts" in document) void document.fonts.ready.then(() => { if (!done) { align(); refocus(); } }).catch(() => {});
       finish = end;
     }
     return () => {
