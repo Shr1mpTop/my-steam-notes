@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T00:25:28.380778+08:00",
+  "updated_at": "2026-12-30T00:55:47.691964+08:00",
   "schema_version": 1,
   "timezone": "Asia/Shanghai",
   "timezone_offset": "+08:00",
@@ -6560,8 +6560,8 @@
   ],
   "game_updates": [],
   "social_presence": {
-    "window_start": "2026-12-23T00:25:28.732856+08:00",
-    "window_end": "2026-12-30T00:25:28.732856+08:00",
+    "window_start": "2026-12-23T00:55:48.031565+08:00",
+    "window_end": "2026-12-30T00:55:48.031565+08:00",
     "members": [
       {
         "id": "self",
@@ -6570,9 +6570,9 @@
         "avatarfull": "https://avatars.steamstatic.com/765d3fca26636c1aac0227b5f35e2ebcaafd9d28_full.jpg",
         "profileurl": "https://steamcommunity.com/profiles/76561198367786896/",
         "is_self": true,
-        "last_seen_at": "2026-12-30T00:25:25.131147+08:00",
+        "last_seen_at": "2026-12-30T00:55:25.526097+08:00",
         "current": {
-          "timestamp": "2026-12-30T00:25:25.131147+08:00",
+          "timestamp": "2026-12-30T00:55:25.526097+08:00",
           "online": false,
           "game": "",
           "gameid": "",
@@ -6596,13 +6596,6 @@
           "playing": true
         },
         "segments": [
-          {
-            "start": "2026-12-23T00:55:24.627605+08:00",
-            "end": "2026-12-23T01:10:24.627605+08:00",
-            "status": "playing",
-            "game": "Slay the Spire 2",
-            "gameid": "2868840"
-          },
           {
             "start": "2026-12-23T01:25:25.004509+08:00",
             "end": "2026-12-23T01:40:25.004509+08:00",
@@ -7095,7 +7088,7 @@
           },
           {
             "start": "2026-12-30T00:25:25.135115+08:00",
-            "end": "2026-12-30T00:25:28.732856+08:00",
+            "end": "2026-12-30T00:40:25.135115+08:00",
             "status": "playing",
             "game": "Slay the Spire 2",
             "gameid": "2868840"
@@ -8304,13 +8297,6 @@
         },
         "segments": [
           {
-            "start": "2026-12-23T00:55:24.627605+08:00",
-            "end": "2026-12-23T01:10:24.627605+08:00",
-            "status": "playing",
-            "game": "Queen's Domain",
-            "gameid": "1799840"
-          },
-          {
             "start": "2026-12-23T01:25:25.004509+08:00",
             "end": "2026-12-23T01:40:25.004509+08:00",
             "status": "playing",
@@ -8808,13 +8794,6 @@
           "playing": false
         },
         "segments": [
-          {
-            "start": "2026-12-23T00:55:24.627605+08:00",
-            "end": "2026-12-23T01:10:24.627605+08:00",
-            "status": "playing",
-            "game": "Broken Arrow",
-            "gameid": "1604270"
-          },
           {
             "start": "2026-12-23T01:25:25.004509+08:00",
             "end": "2026-12-23T01:40:25.004509+08:00",
@@ -10829,13 +10808,6 @@
         },
         "segments": [
           {
-            "start": "2026-12-23T00:55:24.627605+08:00",
-            "end": "2026-12-23T01:10:24.627605+08:00",
-            "status": "playing",
-            "game": "Escape from Duckov",
-            "gameid": "3167020"
-          },
-          {
             "start": "2026-12-23T10:25:25.077691+08:00",
             "end": "2026-12-23T10:40:25.077691+08:00",
             "status": "playing",
@@ -12661,7 +12633,7 @@
     ]
   },
   "friends_hub": {
-    "updated_at": "2026-12-30T00:25:28.903957+08:00",
+    "updated_at": "2026-12-30T00:55:48.200152+08:00",
     "friends": [],
     "shared_games": [],
     "leaderboard_total": [
