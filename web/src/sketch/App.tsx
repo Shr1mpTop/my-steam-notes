@@ -455,6 +455,110 @@ function dayGameTotals(f: FriendHourlyRow): { game: string; minutes: number }[] 
     .sort((a, b) => b.minutes - a.minutes || a.game.localeCompare(b.game));
 }
 
+/* ── 01A · s01-private display math (PLAN §3): exact minutes in full words,
+   the nice upper bound for the hourly total chart, and UTC+8 date labels.
+   Scoped helpers on purpose — the page's other sections keep their own
+   formats (the global hoursFmt stays untouched). ── */
+/* exact minutes for the 01 ledger: 431 → 7 小时 11 分 · 60 → 1 小时 ·
+   2 → 2 分 · tiny positives → 不足 1 分 · unusable → — */
+function slotMins(v: number): string {
+  if (!Number.isFinite(v) || v < 0) return "—";
+  if (v > 0 && v < 1) return "不足 1 分";
+  const mm = Math.round(v);
+  if (mm < 60) return `${mm} 分`;
+  const h = Math.floor(mm / 60);
+  const m = mm % 60;
+  return m === 0 ? `${h} 小时` : `${h} 小时 ${m} 分`;
+}
+const hh2 = (h: number) => String(h).padStart(2, "0");
+/* 23 时的右边界显示 24:00（PLAN §3），其余整点右移 1 */
+const endClock = (h: number) => (h === 23 ? "24" : hh2(h + 1));
+
+/* 01C · per-person game ledger as an expandable plain-text list: full names
+   and exact minutes are visible without hover; the first four rows also
+   carry the pointer/tap tip, 「另 N 款」 really expands the rest. */
+function GameList({ games, dayText, withWho }: { games: { game: string; minutes: number; who?: number }[]; dayText: string; withWho?: boolean }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? games : games.slice(0, 4);
+  return (
+    <ul className="s01-glist">
+      {shown.map((g) => {
+        const lines = [g.game, `${slotMins(g.minutes)} ${dayText}${withWho && g.who ? ` · ${g.who} 人玩过` : ""}`];
+        return (
+          <li key={g.game}>
+            <button
+              type="button" className="s01-gitem"
+              onPointerEnter={(e) => { if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines); }}
+              onPointerMove={(e) => { if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY); }}
+              onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
+              onClick={(e) => {
+                const pt = e.nativeEvent as PointerEvent;
+                if (pt.pointerType === "mouse") { hideTip(); return; }
+                (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+                flashTip(e.clientX, e.clientY, lines);
+              }}
+            >
+              {g.game}
+              <b>{slotMins(g.minutes)}</b>
+              {withWho && g.who ? <span className="s01-gwho">{g.who} 人玩过</span> : null}
+            </button>
+          </li>
+        );
+      })}
+      {games.length > 4 && !all && (
+        <li>
+          <button type="button" className="s01-gmore" onClick={() => setAll(true)}>
+            另 {games.length - 4} 款
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/* 01C · the range's main game for one person: hour mode reads the hour's
+   gset aggregate (falls back to the cell's game name), all-day mode reads
+   the day ledger's best — never refabricated from unknown detail. */
+function personRangeGame(f: FriendHourlyRow, selHour: number | null): string | null {
+  if (selHour != null) {
+    const set = f.gsets?.[selHour];
+    if (Array.isArray(set) && set.length) {
+      const acc = new Map<string, number>();
+      for (const g of set) {
+        if (!g || typeof g !== "object") continue;
+        if (typeof g.game !== "string" || !g.game) continue;
+        if (typeof g.minutes !== "number" || !Number.isFinite(g.minutes) || g.minutes <= 0) continue;
+        acc.set(g.game, (acc.get(g.game) ?? 0) + g.minutes);
+      }
+      let best: string | null = null;
+      let bestMin = 0;
+      for (const [g, m] of acc) if (m > bestMin) { best = g; bestMin = m; }
+      if (best) return best;
+    }
+    return f.games[selHour] ?? null;
+  }
+  const t = dayGameTotals(f);
+  if (t.length) return t[0].game;
+  return f.games.find((g) => g) ?? null;
+}
+/* smallest 1/2/5 × 10^k not below v (chart upper bound U); 0 marks an
+   unusable input so callers can fall back instead of drawing NaN */
+function niceCeil(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  const exp = Math.floor(Math.log10(v));
+  const base = Math.pow(10, exp);
+  const m = v / base;
+  const step = m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10;
+  const out = step * base;
+  return Number.isFinite(out) && out > 0 ? out : 0;
+}
+/* 12月29日 周二 — year prefix only after crossing a year boundary */
+function cnDate(iso: string): string {
+  const wd = WD_LABELS[new Date(`${iso}T12:00:00+08:00`).getUTCDay()];
+  const yr = iso.slice(0, 4) === todayIso().slice(0, 4) ? "" : `${iso.slice(0, 4)}年`;
+  return `${yr}${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日 周${wd}`;
+}
+
 /* ── 01 好友时段 — front page: self note + presence heat matrix ── */
 type MePresence = {
   /** valid Steam personastate enum 0..6; null = missing/invalid code */
@@ -608,12 +712,10 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
   let lineText = "";
   let lineTone: StateTone = "";
   let healthy = false;
-  let hint = "me · 状态记录";
 
   if (status.waiting) {
     st = "正在同步…";
     lineText = "正在同步个人状态…";
-    hint = "me · 状态记录";
   } else if (status.formatProblem !== null) {
     lineText = "个人状态数据格式异常 · 将自动重试";
     lineTone = "bad";
@@ -627,7 +729,6 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
       if (localCurrent && sample.fresh && sample.sameDay && !sample.expired && !status.refreshFailed) {
         healthy = true;
         st = game ? `▸ ${game}` : stateCode > 0 ? "在线" : "离线";
-        hint = `me · ${local.text}`;
       } else {
         st = game ? "上次在玩" : stateCode > 0 ? "上次在线" : "上次离线";
         const parts: string[] = [];
@@ -637,7 +738,6 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
         lineText = parts.join(" · ");
         const severe = status.refreshFailed || local.tone === "bad" || sample.expired || !sample.sameDay || sample.mins >= 15;
         lineTone = severe ? "bad" : "warn";
-        hint = localCurrent ? `me · ${local.text}` : "me · 状态记录";
       }
     } else {
       const parts: string[] = ["状态未知"];
@@ -655,27 +755,29 @@ function MeNote({ dash }: { dash: DashboardData | null }) {
       lineText = parts.join(" · ");
       const severe = status.refreshFailed || local.tone === "bad" || sample.kind === "future";
       lineTone = severe ? "bad" : "warn";
-      hint = localCurrent ? `me · ${local.text}` : "me · 状态记录";
     }
   } else {
     lineText = "个人状态未能载入 · 将自动重试";
     lineTone = "bad";
   }
   return (
-    <Note seed={0} dy={0} rot={0} title="个人概览" hint={hint} count={st}>
-      <div aria-busy={status.waiting || undefined}>
-        {/* avatarfull 为 184×184：写死宽高消除加载位移 */}
-        {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="self-ava" width={184} height={184} loading="lazy" />}
-        {/* overflow:hidden = BFC beside the floated .self-ava: the stat grid
-            narrows and wraps in the remaining width instead of overlapping it */}
-        <div style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap", overflow: "hidden" }}>
-          <div className="stat"><div className="n">{view && view.totalHours !== null ? hoursFmt(view.totalHours * 60) : "—"}</div><div className="l">总时长</div></div>
-          <div className="stat"><div className="n">{view && view.twoWeekHours !== null ? hoursFmt(view.twoWeekHours * 60) : "—"}</div><div className="l">双周</div></div>
-          <div className="stat"><div className="n">{view && view.libraryGames !== null ? view.libraryGames : "—"}</div><div className="l">库存游戏</div></div>
-        </div>
-        {!healthy && <StateLine tone={lineTone}>{lineText}</StateLine>}
-      </div>
-    </Note>
+    /* 01B · 个人概览压成一行（窄屏可两行）：头像占位、本人状态、累计、
+       双周、库存和原本的异常说明都在；上游判断与文案一字未动。 */
+    <div className="s01-me" aria-busy={status.waiting || undefined}>
+      {avatar
+        ? <img className="s01-me-ava" src={avatar} alt="" referrerPolicy="no-referrer" width={184} height={184} loading="lazy" />
+        : <span className="s01-me-ava s01-me-ph" aria-hidden="true" />}
+      <span className="s01-me-main">
+        <b className="s01-me-name">我</b>
+        <span className="s01-me-st">{st}</span>
+        <span className="s01-me-nums">
+          <span>累计 {view && view.totalHours !== null ? hoursFmt(view.totalHours * 60) : "—"}</span>
+          <span>双周 {view && view.twoWeekHours !== null ? hoursFmt(view.twoWeekHours * 60) : "—"}</span>
+          <span>库存 {view && view.libraryGames !== null ? view.libraryGames : "—"}</span>
+        </span>
+      </span>
+      {!healthy && <StateLine tone={lineTone}>{lineText}</StateLine>}
+    </div>
   );
 }
 
@@ -819,8 +921,22 @@ function TodayBand({ dash, onPick, selHour, onHour }: {
   const mData = m.data != null && mGate.ok ? mGate.data : null;
   const mProblem = m.data != null ? (mGate.ok ? null : mGate.reason) : m.updatedAt > 0 && !m.error ? "响应为空" : null;
   const allData = all.data != null && allGate.ok ? allGate.data : null;
-  const allProblem = all.data != null ? (allGate.ok ? null : allGate.reason) : all.updatedAt > 0 && !all.error ? "响应为空" : null;
   const mPending = m.data == null && m.error == null && m.updatedAt === 0;
+  /* 01A · 刷新失败但仍有校验通过的旧数据：旧图照画，读数区注明上次记录，
+     实时标记随错误一起隐藏（实时性由 isToday && !m.error 双重把关）。 */
+  const mStale = m.error != null && mData != null;
+  /* 01A · 全期对照独立状态机（PLAN §4）：有效才画对照；等待/断源/格式坏
+     各有文字；刷新失败保留旧对照并明确标「上次记录」——绝不拿初始化的
+     24 个 0 假装对照行。 */
+  const allStale = all.error != null && allData != null;
+  const allState: "ok" | "waiting" | "failed" | "bad" =
+    allData != null ? "ok"
+    : all.data == null && !all.error && (all.updatedAt === 0 || all.fetching) ? "waiting"
+    : all.data == null && all.error != null ? "failed"
+    : "bad";
+  const allReason = all.data != null
+    ? (allGate.ok ? "" : allGate.reason)
+    : (all.updatedAt > 0 && !all.error ? "响应为空" : all.error ?? "请求失败");
   // retained window: every distinct poll date the server knows (window
   // fetch first — it's cached/snapshotted and answers even while the
   // freshly-picked day is still in flight), plus today so the ledger is
@@ -842,34 +958,42 @@ function TodayBand({ dash, onPick, selHour, onHour }: {
       for (const g of dayGameTotals(f)) {
         const a = acc.get(g.game) ?? { game: g.game, minutes: 0, who: new Set<string>() };
         a.minutes += g.minutes;
-        a.who.add(f.name);
+        /* 01A：参与者按 steamid 去重计数——同名好友是两个人 */
+        a.who.add(f.steamid);
         acc.set(g.game, a);
       }
     }
     return [...acc.values()].sort((a, b) => b.minutes - a.minutes || a.game.localeCompare(b.game));
   }, [friends]);
-  const flat = useMemo(() => friends.flatMap((f) => f.hours), [friends]);
-  const T = useMemo(() => quartiles(flat), [flat]);
   const sum = useMemo(() => friends.reduce((a, f) => a + f.total, 0), [friends]);
-  const players = friends.filter((f) => f.hours.some((v) => v > 0)).length;
+  const dOk = Number.isFinite(sum);
+  /* 01A · 全天汇总三口径（PLAN §3）：D = Σ f.total（含本人）、
+     P = count(f.total > 0)（含本人）、H[h] = Σ f.hours[h]。加总后再验
+     有限性：聚合溢出时相关读数写「—」，不用编造数字顶位。 */
+  const players = friends.filter((f) => f.total > 0).length;
   const toClock = mData?.to ? fmtClock(mData.to) : "—";
   const fromClock = mData?.from ? fmtClock(mData.from) : "—";
-  // window reference row: per-hour Σ across ALL friends over the whole
-  // retained window — the "typical day" silhouette for comparison
-  const refVals = useMemo(() => {
+  /* 01C · 全期对照序列：同一小时求累计、共用该序列自己的零轴与上限，
+     独立于当日总图；只在今天提供。 */
+  const W = useMemo(() => {
     const totals = Array.from({ length: 24 }, () => 0);
     for (const f of allData?.friends ?? []) f.hours.forEach((v, h) => { totals[h] += v; });
     return totals;
   }, [allData]);
-  const refT = useMemo(() => quartiles(refVals.filter((v) => v > 0)), [refVals]);
+  const H = useMemo(() => {
+    const out = Array.from({ length: 24 }, () => 0);
+    for (const f of friends) f.hours.forEach((v, h) => { out[h] += v; });
+    return out;
+  }, [friends]);
+  const hOk = H.every((v) => Number.isFinite(v));
+  const wOk = W.every((v) => Number.isFinite(v));
+  const WU = wOk ? Math.max(1, niceCeil(Math.max(...W))) : 0;
   /* B2 选时: the picked hour is one state for the hero dial, this slider,
      the matrix guide line and the readouts — Σ across everyone for that
      hour (incl. me) plus the hour's dominant game. Historical days keep
      the same hour; the hero itself always shows today. */
-  const hourSum = useMemo(
-    () => (selHour == null ? 0 : friends.reduce((a, f) => a + f.hours[selHour], 0)),
-    [friends, selHour],
-  );
+  /* 01A：小时总量一律经 H 读取（与总图同源），不再各处独立求和 */
+  const hourSum = useMemo(() => (selHour == null ? 0 : H[selHour]), [H, selHour]);
   const hourTop = useMemo(() => {
     if (selHour == null) return null;
     /* B2 合修（REVIEW #2）：主要游戏按 gsets[h] 逐游戏累加已知分钟，不再把
@@ -891,51 +1015,353 @@ function TodayBand({ dash, onPick, selHour, onHour }: {
     for (const [g, m] of acc) if (m > bestMin) { best = g; bestMin = m; }
     return best;
   }, [friends, selHour]);
-  const hourReadMin = (m: number) => {
-    const mm = Math.round(m);
-    return mm >= 60 ? `${Math.floor(mm / 60)} h ${mm % 60} 分` : `${mm} 分`;
-  };
-  const [showAll, setShowAll] = useState(false);
-  /* self row identification: ONLY the collector's own steamid "me" —
-     a friend literally named "ME" must never be mistaken for self */
-  const isMeRow = (f: FriendHourlyRow) => f.steamid === "me";
-  // the "friends with no playtime" tally must not count the self row
-  const others = friends.filter((f) => !isMeRow(f));
-  const active = friends.filter((f) => f.total > 0);
-  const idle = others.filter((f) => f.total <= 0).length;
-  const shown = showAll ? friends : active;
-  const hasData = (iso: string) => mData?.days.includes(iso) ?? false;
   const pickedDay = dayLabel(sel);
   // honesty gate: only validated rows for THIS requested date/mode render;
   // a malformed/mismatched payload stays unavailable until a good poll lands
   const statsOn = mData !== null;
 
-  /* roving tabindex on the day strip: the selected chip is the only tab
-     stop (the window holds 200+ days — one Tab, not 200), ←/→/Home/End
-     move the selection, and the strip scrolls ITSELF horizontally via
-     scrollLeft math. Never scrollIntoView: the strip sits near the fold,
-     and an effect-driven centering used to steal the first screen on
-     every initial render / poll. Clicks select directly as before. */
-  const stripRef = useRef<HTMLDivElement>(null);
-  const chipsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
-  // set from the keyboard handler; consumed (and cleared) by the effect
-  // below so focus follows the selection without ever scrolling the page
-  const focusPending = useRef<string | null>(null);
-  const centerChip = useCallback((iso: string) => {
+  /* ── 01C · 名单只跟当前时间范围走（PLAN §3）：v = 全天 total 或所选小时
+     hours[h]；主名单只放 v>0，按 v 降序、姓名升序、steamid 升序；分组和
+     排序作用于副本。本人只认 steamid==="me"。 ── */
+  const [view, setView] = useState<"slots" | "cmp">("slots");
+  const slotsRef = useRef<HTMLButtonElement>(null);
+  const cmpRef = useRef<HTMLButtonElement>(null);
+  /* self row identification: ONLY the collector's own steamid "me" —
+     a friend literally named "ME" must never be mistaken for self */
+  const isMeRow = (f: FriendHourlyRow) => f.steamid === "me";
+  const slotValue = (f: FriendHourlyRow) => (selHour == null ? f.total : f.hours[selHour]);
+  const mainRows = useMemo(
+    () => {
+      const get = (f: FriendHourlyRow) => (selHour == null ? f.total : f.hours[selHour]);
+      return friends
+        .filter((f) => get(f) > 0)
+        .sort((a, b) => get(b) - get(a) || a.name.localeCompare(b.name) || a.steamid.localeCompare(b.steamid));
+    },
+    [friends, selHour],
+  );
+  const otherHourRows = useMemo(
+    () => {
+      const get = (f: FriendHourlyRow) => (selHour == null ? f.total : f.hours[selHour]);
+      return friends
+        .filter((f) => f.total > 0 && get(f) === 0)
+        .sort((a, b) => get(b) - get(a) || a.name.localeCompare(b.name) || a.steamid.localeCompare(b.steamid));
+    },
+    [friends, selHour],
+  );
+  const idleRows = useMemo(
+    () => friends.filter((f) => f.total === 0 && f.steamid !== "me")
+      .sort((a, b) => a.name.localeCompare(b.name) || a.steamid.localeCompare(b.steamid)),
+    [friends],
+  );
+  /* 看时段满格：B = max(60, 全日所有个人小时值)；比时长分母：全天取全体
+     有效行最大 total，选时取 B。聚合溢出时省比例条，精确数字照给。 */
+  const B = Math.max(60, ...friends.flatMap((f) => f.hours), 0);
+  const bOk = Number.isFinite(B) && B > 0;
+  const denom = view === "cmp"
+    ? (selHour == null
+        ? (dOk ? Math.max(...friends.map((f) => f.total), 0) : 0)
+        : B)
+    : 0;
+  const denomOk = Number.isFinite(denom) && denom > 0;
+  /* 名称有歧义时以安全的身份后缀区分（同名不同账号） */
+  const dupNames = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const f of friends) {
+      const n = dispName(f.name);
+      c.set(n, (c.get(n) ?? 0) + 1);
+    }
+    return new Set([...c.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [friends]);
+  const dayText = isToday ? "今天" : pickedDay;
+  const rangeText = selHour == null ? dayText : `${hh2(selHour)}:00–${endClock(selHour)}:00`;
+  const [resetSeq, setResetSeq] = useState(0);
+  const doReset = () => {
+    if (day !== "today") { setDay("today"); setDayTry(0); }
+    onHour(null);
+    setView("slots");
+    setDateOpen(false);
+    setHourOpen(false);
+    setResetSeq((n) => n + 1);
+    dateMidRef.current?.focus({ preventScroll: true });
+  };
+  const onViewKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const next = e.key === "ArrowLeft" ? "slots" : "cmp";
+    setView(next);
+    (next === "slots" ? slotsRef : cmpRef).current?.focus({ preventScroll: true });
+  };
+
+  /* ── 01B 控制行与面板：日期 / 小时各一条固定控制行，中键展开单选面板，
+     两面板互斥；方向键移动候选、Home/End 跳两端、Enter/Space 确认并收起、
+     Esc 取消回触发器、点外或 Tab 离开自然收起。面板只滚自己，绝不动首页。 ── */
+  const [dateOpen, setDateOpen] = useState(false);
+  const [hourOpen, setHourOpen] = useState(false);
+  const [dateCursor, setDateCursor] = useState<string>(sel);
+  const [hourCursor, setHourCursor] = useState<number>(selHour ?? 0);
+  const dateMidRef = useRef<HTMLButtonElement>(null);
+  const hourMidRef = useRef<HTMLButtonElement>(null);
+  const datePanelRef = useRef<HTMLDivElement>(null);
+  const hourPanelRef = useRef<HTMLDivElement>(null);
+  const dateOptRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const hourOptRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  /* first tap / Home on the still-zero native input fires no change event:
+     commit 00 explicitly on pointer-up inside the first cell, and on Home */
+  const rangeChanged = useRef(false);
+  const canReset = day !== "today" || selHour != null || view !== "slots" || dateOpen || hourOpen;
+  /* keep the cursor item inside its own panel (scrollTop math on the panel
+     only — never scrollIntoView, never the page) */
+  const seatList = (panel: HTMLElement | null, item: HTMLElement | null) => {
+    if (!panel || !item) return;
     requestAnimationFrame(() => {
-      const strip = stripRef.current;
-      const chip = chipsRef.current.get(iso);
-      if (!strip || !chip) return;
-      // rect-difference math: independent of which ancestor is the
-      // offsetParent, and immune to transform-induced offsets
-      const stripBox = strip.getBoundingClientRect();
-      const chipBox = chip.getBoundingClientRect();
-      const start = chipBox.left - stripBox.left + strip.scrollLeft;
-      const end = start + chipBox.width;
-      if (start - 12 < strip.scrollLeft) strip.scrollLeft = Math.max(0, start - 12);
-      else if (end + 12 > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = end + 12 - strip.clientWidth;
+      const pb = panel.getBoundingClientRect();
+      const ib = item.getBoundingClientRect();
+      if (ib.top < pb.top + 4) panel.scrollTop += ib.top - pb.top - 4;
+      else if (ib.bottom > pb.bottom - 4) panel.scrollTop += ib.bottom - pb.bottom + 4;
     });
-  }, []);
+  };
+
+  /* ── 01B · 总图（PLAN §3 每小时总图）：H 的上限 U 取不小于 max(H) 的最小
+     1/2/5×10^k；峰值常显（平峰列最早一项）；空态/错误无图时同一个滑杆
+     落回常规可见轨道。 ── */
+  const plotOk = statsOn && hOk;
+  const U = plotOk ? Math.max(1, niceCeil(Math.max(...H))) : 0;
+  const peak = useMemo(() => {
+    if (!plotOk) return null;
+    let bh = -1;
+    let bv = 0;
+    let tie = 1;
+    for (let h = 0; h < 24; h++) {
+      if (H[h] > bv) { bv = H[h]; bh = h; tie = 1; }
+      else if (H[h] === bv && bv > 0) tie += 1;
+    }
+    return bh >= 0 && bv > 0 ? { h: bh, v: bv, tie } : null;
+  }, [H, plotOk]);
+  const hourPlayers = selHour == null ? 0 : friends.filter((f) => f.hours[selHour] > 0).length;
+  const rangeValuetext = selHour == null
+    ? `全天 · ${pickedDay}`
+    : `${hh2(selHour)}:00 · ${pickedDay} · ${statsOn
+        ? (hOk
+            ? `${hourPlayers} 人 · ${hourPlayers > 0 ? slotMins(hourSum) : "没有游玩记录"}${hourTop ? ` · 主要 ${hourTop}` : ""}`
+            : "数据合计溢出")
+        : "数据待同步"}`;
+  /* 常驻读数（role=status）：默认口径 / 选中反馈 / 三类空态 / 不可用，
+     播报按提交结果 180ms 合并——滑动中视觉跟随，轮询没变化不重复播。 */
+  const statusBusy = mPending || (m.data == null && m.fetching);
+  const statusText = !statsOn
+    ? (statusBusy
+        ? `正在读取 ${pickedDay} 的记录…`
+        : `这天的记录暂时不可用 · ${m.error ?? mProblem ?? "数据格式异常"}`)
+    : friends.length === 0
+      ? "当天没有采样记录"
+      : !hOk || !dOk
+        ? "数据合计溢出 · 部分读数不可用"
+        : selHour == null
+          ? (dOk && sum > 0 ? "全天 · 含本人 · 时长按采样估算" : "当天没有游玩记录")
+          : (hOk && hourSum > 0
+              ? `${hh2(selHour)}:00–${endClock(selHour)}:00 · ${hourPlayers} 人 · 合计 ${slotMins(hourSum)}${hourTop ? ` · 主要 ${hourTop}` : ""}`
+              : "这个小时没有游玩记录");
+  const [announce, setAnnounce] = useState("全天 · 含本人 · 时长按采样估算");
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnnounce((prev) => (prev === statusText ? prev : statusText)), 180);
+    return () => window.clearTimeout(t);
+  }, [statusText]);
+
+  /* 面板开合与键盘：光标先行、焦点随光标，Esc 回触发器，点外自然收起 */
+  const openDatePanel = () => {
+    if (dateOpen) { setDateOpen(false); return; }
+    setHourOpen(false);
+    setDateCursor(sel);
+    setDateOpen(true);
+  };
+  const openHourPanel = () => {
+    if (hourOpen) { setHourOpen(false); return; }
+    setDateOpen(false);
+    setHourCursor(selHour ?? 0);
+    setHourOpen(true);
+  };
+  useEffect(() => {
+    if (!dateOpen) return;
+    const raf = requestAnimationFrame(() => {
+      const el = dateOptRefs.current.get(dateCursor);
+      el?.focus({ preventScroll: true });
+      seatList(datePanelRef.current, el ?? null);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [dateOpen, dateCursor]);
+  useEffect(() => {
+    if (!hourOpen) return;
+    const raf = requestAnimationFrame(() => {
+      const el = hourOptRefs.current.get(hourCursor);
+      el?.focus({ preventScroll: true });
+      seatList(hourPanelRef.current, el ?? null);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [hourOpen, hourCursor]);
+  useEffect(() => {
+    if (!dateOpen && !hourOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (t?.closest?.("#s01-date-list, #s01-date-btn, #s01-hour-grid, #s01-hour-btn")) return;
+      setDateOpen(false);
+      setHourOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [dateOpen, hourOpen]);
+  const onDateListKey = (e: React.KeyboardEvent) => {
+    const idx = navDays.indexOf(dateCursor);
+    if (e.key === "Escape") { e.preventDefault(); setDateOpen(false); dateMidRef.current?.focus({ preventScroll: true }); return; }
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); setDateCursor(navDays[Math.max(0, idx - 1)]); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); setDateCursor(navDays[Math.min(navDays.length - 1, idx + 1)]); return; }
+    if (e.key === "Home") { e.preventDefault(); setDateCursor(navDays[0]); return; }
+    if (e.key === "End") { e.preventDefault(); setDateCursor(navDays[navDays.length - 1]); return; }
+  };
+  const onHourListKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); setHourOpen(false); hourMidRef.current?.focus({ preventScroll: true }); return; }
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); setHourCursor(Math.max(0, hourCursor - 1)); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); setHourCursor(Math.min(23, hourCursor + 1)); return; }
+    if (e.key === "Home") { e.preventDefault(); setHourCursor(0); return; }
+    if (e.key === "End") { e.preventDefault(); setHourCursor(23); return; }
+  };
+  const pickDayFromPanel = (d: string) => {
+    pickDay(d);
+    setDateOpen(false);
+    dateMidRef.current?.focus({ preventScroll: true });
+  };
+  const pickHourFromPanel = (h: number) => {
+    onHour(h);
+    setHourOpen(false);
+    hourMidRef.current?.focus({ preventScroll: true });
+  };
+  /* 前后键到边界禁用时，焦点移到同组中键（PLAN §4 操作表） */
+  const stepDay = (dir: -1 | 1) => {
+    const idx = navDays.indexOf(sel);
+    const next = navDays[idx + dir];
+    if (!next) return;
+    pickDay(next);
+    if (navDays.indexOf(next) === (dir === -1 ? 0 : navDays.length - 1)) {
+      dateMidRef.current?.focus({ preventScroll: true });
+    }
+  };
+  const stepHour = (dir: -1 | 1) => {
+    const target = selHour == null ? (dir === -1 ? 23 : 0) : selHour + dir;
+    if (target < 0 || target > 23) return;
+    onHour(target);
+    if (target === (dir === -1 ? 0 : 23)) {
+      hourMidRef.current?.focus({ preventScroll: true });
+    }
+  };
+  const clearHour = () => {
+    onHour(null);
+    hourMidRef.current?.focus({ preventScroll: true });
+  };
+  /* R1 · 触摸手势意图隔离（REVIEW R1 + 复验 review-03 返修单）：原生滑杆刚
+     触碰就发 input 并写共享小时，浏览器接管滚页后还可能迟到 change——竖滑
+     因此改选小时并清空名单。触摸开始只记录指针、起点与原值（含全天 null）；
+     意图未明或判定为竖滑时吞掉原生写入；轻点松手按落点提交，明确横拖按
+     24 等列即时提交；竖滑还原原值，横拖取消时把共享选时一并还原（含全天
+     null）。迟到保护只吞本次取消手势的事件：任何新指针按下、任何键盘选时
+     都先解除，不再拦截后续独立的鼠标/键盘输入。鼠标、键盘、读屏与空态滑杆
+     行为不变；全部逻辑挂在既有 input 上，不新增 Tab 停靠，不拦截整页滚动。 */
+  const touchGesture = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    originHour: number | null;
+    intent: "unset" | "horizontal" | "vertical";
+    /** 原生输入最近试图写入的落点值——受控恢复会在吞掉 input 后把 DOM 值
+        拉回 React 值，松手提交必须用它，不能读 DOM */
+    nativeValue: number;
+  } | null>(null);
+  const lateChangeLatch = useRef(false);
+  const onRangePointerDown = (e: React.PointerEvent<HTMLInputElement>) => {
+    rangeChanged.current = false;
+    // review-03 返修1：任何新指针按下（含鼠标）先解除旧取消手势的迟到保护
+    lateChangeLatch.current = false;
+    if (e.pointerType !== "touch") {
+      touchGesture.current = null;
+      return;
+    }
+    touchGesture.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, originHour: selHour, intent: "unset", nativeValue: Number(e.currentTarget.value) };
+  };
+  const onRangePointerMove = (e: React.PointerEvent<HTMLInputElement>) => {
+    const g = touchGesture.current;
+    if (!g || e.pointerType !== "touch" || e.pointerId !== g.pointerId || g.intent !== "unset") return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if (Math.abs(dx) > Math.abs(dy) + 2) {
+      g.intent = "horizontal";
+      // 横拖确认：先提交此刻落点，补上意图未明期间吞掉的写入，此后逐列即时提交
+      g.nativeValue = Number(e.currentTarget.value);
+      rangeChanged.current = true;
+      onHour(g.nativeValue);
+    } else if (Math.abs(dy) > Math.abs(dx) + 2) {
+      g.intent = "vertical";
+    }
+  };
+  const settleTouchGesture = (input: HTMLInputElement, g: NonNullable<typeof touchGesture.current>) => {
+    if (g.intent === "vertical") {
+      // 竖滑/取消：还原原值（null → 0 即全天），并忽略该手势迟到的 change
+      input.value = String(g.originHour ?? 0);
+      lateChangeLatch.current = true;
+      return;
+    }
+    // 轻点（含极小位移）：按落点提交一次——用吞掉时记下的原生落点值，
+    // 不能读 DOM（受控恢复已把它拉回旧值）
+    lateChangeLatch.current = false;
+    rangeChanged.current = true;
+    onHour(g.nativeValue);
+  };
+  const onRangePointerUp = (e: React.PointerEvent<HTMLInputElement>) => {
+    const g = touchGesture.current;
+    if (e.pointerType === "touch") {
+      if (!g || e.pointerId !== g.pointerId) return;
+      touchGesture.current = null;
+      if (g.intent === "horizontal") return; // 拖选已即时提交
+      settleTouchGesture(e.currentTarget, g);
+      return;
+    }
+    // 鼠标：首次点按 00 / 松手命中首格仍无 change 时，明确提交一次（原行为）
+    if (rangeChanged.current) return;
+    if (selHour == null && Number(e.currentTarget.value) === 0) onHour(0);
+  };
+  const onRangePointerCancel = (e: React.PointerEvent<HTMLInputElement>) => {
+    const g = touchGesture.current;
+    if (!g || e.pointerType !== "touch" || e.pointerId !== g.pointerId) return;
+    touchGesture.current = null;
+    if (g.intent === "horizontal") {
+      // review-03 返修2：横拖已通过 onHour 改过共享选时——取消必须同步还原
+      // 共享状态（null 保留全天含义），只写 DOM 会立刻被受控值拉回拖后值
+      e.currentTarget.value = String(g.originHour ?? 0);
+      lateChangeLatch.current = true;
+      onHour(g.originHour);
+      return;
+    }
+    g.intent = "vertical";
+    settleTouchGesture(e.currentTarget, g);
+  };
+  const onRangeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const g = touchGesture.current;
+    if (lateChangeLatch.current) return; // 取消手势的迟到 change：忽略
+    if (g && (g.intent === "unset" || g.intent === "vertical")) {
+      // 意图未明/竖滑：隔离原生写入，但记下原生落点，供松手按落点提交
+      g.nativeValue = Number(e.target.value);
+      return;
+    }
+    rangeChanged.current = true;
+    onHour(Number(e.target.value));
+  };
+  const onRangeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // review-03 返修1：键盘选时前解除取消手势的迟到保护，不再拦截后续键盘
+    lateChangeLatch.current = false;
+    if (selHour == null && e.key === "Home") {
+      e.preventDefault();
+      onHour(0);
+    }
+  };
+
   const pickDay = (iso: string) => {
     const next = iso === today ? "today" : iso;
     if (next === day) {
@@ -947,60 +1373,12 @@ function TodayBand({ dash, onPick, selHour, onHour }: {
     setDayTry(0);
   };
   // retry button: keep the selected date, dedupe in-flight requests, and
-  // keep keyboard focus on the selected day chip when the error row unmounts
+  // return focus to the resident date key (PLAN §4 状态与文案)
   const retryDay = () => {
     if (m.fetching) return;
     setDayTry((n) => n + 1);
-    chipsRef.current.get(sel)?.focus({ preventScroll: true });
+    dateMidRef.current?.focus({ preventScroll: true });
   };
-  const onStripKey = (e: React.KeyboardEvent) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    e.preventDefault();
-    if (navDays.length === 0) return;
-    const idx = navDays.indexOf(sel);
-    let next = idx;
-    if (e.key === "ArrowLeft") next = Math.max(0, idx - 1);
-    if (e.key === "ArrowRight") next = Math.min(navDays.length - 1, idx + 1);
-    if (e.key === "Home") next = 0;
-    if (e.key === "End") next = navDays.length - 1;
-    if (next === idx) return;
-    focusPending.current = navDays[next];
-    pickDay(navDays[next]);
-  };
-  // keep the selected chip inside the strip (scrollLeft math on the strip
-  // only — page Y never moves). Runs on selection change, when the day
-  // list size settles after a load, when the strip itself resizes, and
-  // once webfonts finish loading (chip widths change mid-session — the
-  // reason the strip used to come to rest on a day in November instead
-  // of today). "Today" simply pins to the end of the strip.
-  useEffect(() => {
-    const strip = stripRef.current;
-    const seat = () => {
-      if (!stripRef.current) return;
-      if (sel === today) {
-        stripRef.current.scrollLeft = stripRef.current.scrollWidth;
-        return;
-      }
-      centerChip(sel);
-    };
-    seat();
-    let ro: ResizeObserver | null = null;
-    if (strip && "ResizeObserver" in window) {
-      ro = new ResizeObserver(seat);
-      ro.observe(strip);
-    }
-    if (typeof document !== "undefined" && document.fonts?.ready) {
-      void document.fonts.ready.then(seat);
-    }
-    if (focusPending.current) {
-      const el = chipsRef.current.get(focusPending.current);
-      focusPending.current = null;
-      // focus follows the selection; preventScroll keeps the page fixed —
-      // the strip's own scrollLeft above does the positioning
-      el?.focus({ preventScroll: true });
-    }
-    return () => ro?.disconnect();
-  }, [sel, navDays.length, today, centerChip]);
   const openDossier = (f: FriendHourlyRow) => {
     const wrow = allData?.friends.find((x) => x.steamid === f.steamid);
     onPick({
@@ -1014,291 +1392,398 @@ function TodayBand({ dash, onPick, selHour, onHour }: {
       dayLabel: pickedDay,
     });
   };
+  /* 01C · 名单行：好友主行是真实的整行 button（可访问名含人名、范围、
+     时长、主要游戏与「打开档案」），本人同构静态行；游戏展开键放在同级，
+     绝不按钮套按钮；打开档案前先让按钮获得焦点并关闭提示。 */
+  const renderPerson = (f: FriendHourlyRow, zeroNote: boolean) => {
+    const isMe = isMeRow(f);
+    const v = slotValue(f);
+    const games = dayGameTotals(f);
+    const status = isToday && !m.error ? mData?.now?.[f.steamid] : undefined;
+    const live = status && currentFriendSample(parseMeSampleTime(status.ts).at, meNowMs()) ? status.game : undefined;
+    const rangeGame = personRangeGame(f, selHour);
+    const ambiguous = !isMe && dupNames.has(dispName(f.name));
+    const nameTag = `${dispName(f.name)}${ambiguous ? ` · 账号 ${f.steamid.slice(-4)}` : ""}`;
+    const label = isMe
+      ? `${nameTag} · 我 · ${rangeText} · ${slotMins(v)}${rangeGame ? ` · 主要 ${rangeGame}` : ""}`
+      : `${nameTag} · ${rangeText} · ${slotMins(v)}${rangeGame ? ` · 主要 ${rangeGame}` : ""} · 打开档案`;
+    const bars = view === "slots" ? (
+      <span className="s01-pbars" aria-hidden="true">
+        {f.hours.map((bv, h) => (
+          <span key={h} className={`s01-pc${selHour === h ? " sel" : ""}`}>
+            {bv > 0 && bOk && <i style={{ height: `${(bv / B) * 100}%` }} />}
+          </span>
+        ))}
+      </span>
+    ) : (
+      <span className="s01-cbar" aria-hidden="true">
+        {v > 0 && denomOk && <i style={{ width: `${(v / denom) * 100}%` }} />}
+      </span>
+    );
+    return (
+      <div key={f.steamid} className={`s01-person${isMe ? " is-me" : ""}`}>
+        {isMe ? (
+          <div className="s01-prow" aria-label={label}>
+            <span className="s01-pid">
+              {f.avatar ? <img className="s01-pava" src={f.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
+              <b className="s01-pnm">{nameTag}<span className="s01-who"> · 我</span></b>
+              {live && <span className="s01-live">正在玩 · {live}</span>}
+              {rangeGame && <span className="s01-pg">{rangeGame}</span>}
+              {zeroNote && <span className="s01-pg s01-pzero">本小时 0 分 · 全天 {slotMins(f.total)}</span>}
+            </span>
+            {bars}
+            <span className="s01-pval">{slotMins(v)}</span>
+          </div>
+        ) : (
+          <button
+            type="button" className="s01-prow" aria-label={label}
+            onClick={(e) => {
+              (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+              hideTip();
+              openDossier(f);
+            }}
+          >
+            <span className="s01-pid">
+              {f.avatar ? <img className="s01-pava" src={f.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
+              <b className="s01-pnm">{nameTag}</b>
+              {live && <span className="s01-live">正在玩 · {live}</span>}
+              {rangeGame && <span className="s01-pg">{rangeGame}</span>}
+              {zeroNote && <span className="s01-pg s01-pzero">本小时 0 分 · 全天 {slotMins(f.total)}</span>}
+            </span>
+            {bars}
+            <span className="s01-pval">{slotMins(v)}</span>
+            <svg className="s01-chev" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+          </button>
+        )}
+        {games.length > 0 && (
+          <details className="s01-fold s01-pgwrap" key={`pg-${f.steamid}-${resetSeq}`}>
+            <summary>游戏 {games.length} 款</summary>
+            <GameList games={games} dayText={dayText} />
+          </details>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <Section no="01" title="好友时段" hint="个人与好友 × 24 小时热力 · 键盘 ←/→ 换日期，回车打开好友档案" tall>
-      <div className="band-row" data-cols="a">
-        <MeNote dash={dash} />
-        <Note
-          seed={1} dy={0} rot={0}
-          title="好友 × 时刻"
-          hint={isToday ? "好友 × 小时 · 今日游玩轮询" : "好友 × 小时 · 当日轮询账本"}
-          count={mData ? `${navDays.length} 天在档` : undefined}
-          frame
-          frameLabel="好友时段操作区：选择日期、查看好友 × 小时热力、回车打开好友档案"
-        >
-          {/* ── day filmstrip: one stamp per retained day ── */}
-          <div className="daystrip" role="group" aria-label="选择日期（左右方向键切换）" ref={stripRef} onKeyDown={onStripKey}>
-            {navDays.map((d) => {
-              const on = d === sel;
-              const nodata = !hasData(d);
-              return (
+    <Section no="01" title="好友时段" tall>
+      {/* 01C：去掉 01 内部左右双卡与重复标题 —— 一块平面，MeNote 一行 + 操作区 */}
+      <MeNote dash={dash} />
+      <div className="s01-ops" role="group" aria-label="好友时段：选日期、看每小时累计、选小时、切换名单视图、打开好友档案">
+          {/* ── 01B 日期行：前后键 + 中键面板 + 今天 + 采样时间（UTC+8） ── */}
+          <div className="s01-ctl" data-kind="date" role="group" aria-label="选择日期">
+            <button
+              type="button" className="s01-edge"
+              disabled={navDays.indexOf(sel) <= 0}
+              aria-label={`上一天 ${cnDate(navDays[Math.max(0, navDays.indexOf(sel) - 1)] ?? sel)}（${navDays[Math.max(0, navDays.indexOf(sel) - 1)] ?? sel}）`}
+              onClick={() => stepDay(-1)}
+            >‹</button>
+            <button
+              type="button" ref={dateMidRef} id="s01-date-btn" className="s01-mid"
+              aria-expanded={dateOpen} aria-controls="s01-date-list"
+              onClick={openDatePanel}
+              onKeyDown={(e) => {
+                // 关闭态中键：←/→、Home/End 沿用直接换日，焦点留中键（§4）
+                if (dateOpen) return;
+                if (e.key === "ArrowLeft") { e.preventDefault(); stepDay(-1); }
+                else if (e.key === "ArrowRight") { e.preventDefault(); stepDay(1); }
+                else if (e.key === "Home") { e.preventDefault(); pickDay(navDays[0]); }
+                else if (e.key === "End") { e.preventDefault(); pickDay(navDays[navDays.length - 1]); }
+              }}
+            >
+              <span className="s01-mid-t">{cnDate(sel)}</span>
+              <svg className="s01-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </button>
+            <button
+              type="button" className="s01-edge"
+              disabled={navDays.indexOf(sel) >= navDays.length - 1}
+              aria-label={`下一天 ${cnDate(navDays[Math.min(navDays.length - 1, navDays.indexOf(sel) + 1)] ?? sel)}（${navDays[Math.min(navDays.length - 1, navDays.indexOf(sel) + 1)] ?? sel}）`}
+              onClick={() => stepDay(1)}
+            >›</button>
+            <button type="button" className="s01-now" onClick={() => pickDay(today)}>今天</button>
+            <span className="s01-sampled">
+              {!statsOn || !mData?.to
+                ? "采样时间未知"
+                : isToday
+                  ? `采样至 ${toClock} · UTC+8`
+                  : (fromClock !== "—" ? `${fromClock}–${toClock}` : `采样至 ${toClock}`) + " · UTC+8"}
+            </span>
+          </div>
+          {dateOpen && (
+            <div
+              className="s01-panel" id="s01-date-list" role="listbox" aria-label="选择日期"
+              ref={datePanelRef} tabIndex={-1}
+              onKeyDown={onDateListKey}
+              onBlur={(e) => {
+                const n = e.relatedTarget as Element | null;
+                if (n && (e.currentTarget.contains(n) || dateMidRef.current?.contains(n))) return;
+                setDateOpen(false);
+              }}
+            >
+              {navDays.map((d) => (
                 <button
-                  key={d}
-                  ref={(el) => {
-                    if (el) chipsRef.current.set(d, el);
-                    else chipsRef.current.delete(d);
-                  }}
-                  className={`daychip${on ? " on" : ""}${nodata ? " nodata" : ""}`}
-                  tabIndex={on ? 0 : -1}
-                  aria-pressed={on}
-                  title={nodata ? `${dayLabel(d)}没有轮询记录` : undefined}
-                  onClick={() => pickDay(d)}
+                  key={d} type="button" role="option"
+                  ref={(el) => { if (el) dateOptRefs.current.set(d, el); else dateOptRefs.current.delete(d); }}
+                  aria-selected={d === sel}
+                  tabIndex={d === dateCursor ? 0 : -1}
+                  onClick={() => pickDayFromPanel(d)}
+                  aria-label={`${dayLabel(d)}（${d}）`}
                 >
-                  {d === today ? "今天" : dayLabel(d)}
+                  {dayLabel(d)}
                 </button>
-              );
-            })}
-          </div>
-          <div className="heat-stats">
-            <div className="stat"><div className="n">{statsOn ? hoursFmt(sum) : "—"}</div><div className="l">Σ 总时长 · {isToday ? "今日" : pickedDay}</div></div>
-            <div className="stat"><div className="n">{statsOn ? players : "—"}</div><div className="l">玩过的人</div></div>
-            <div className="stat"><div className="n">{statsOn ? (isToday ? toClock : `${fromClock}–${toClock}`) : "—"}</div><div className="l">{isToday ? "最近一次轮询" : "轮询区间 · 当日"}</div></div>
-          </div>
-          {/* the day at a glance: every game anyone played, minutes-weighted */}
-          {statsOn && tally.length > 0 && (
-            <div className="day-tally" aria-label="当日所有人玩过的游戏">
-              <span className="dt-hd">{isToday ? "今日全场 ▸" : "当日全场 ▸"}</span>
-              {tally.slice(0, 6).map((t) => {
-                const lines = [t.game, `Σ ${hoursFmt(t.minutes)} · ${t.who.size} 人玩过`];
-                const cc = crayon(t.game);
-                return (
-                  <span
-                    key={t.game}
-                    className="dg"
-                    style={{ "--gc": cc.solid, "--gc-b": cc.bright, "--gc-line": cc.line } as CSSProperties}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                      else flashTip(e.clientX, e.clientY, lines);
-                    }}
-                    onPointerMove={(e) => {
-                      if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                    }}
-                    onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
-                  >
-                    {t.game}<b>{hoursFmt(t.minutes)}</b>
-                  </span>
-                );
-              })}
-              {tally.length > 6 && <span className="dg more">+{tally.length - 6} 款</span>}
+              ))}
             </div>
           )}
-          {/* the legend rides ABOVE the matrix: colours = games, depth =
-              relative length (quartiles of that day's distribution — never
-              fixed minute buckets) */}
-          <div className="heat-legend" role="img" aria-label="颜色代表游戏，深浅代表相对时长：浅为短，深为长，按当日分布四分位分档">
-            <span className="lg-hint">颜色 = 游戏 · 深浅 = 时长档位</span>
-            <span className="lg-cell" style={{ opacity: cellOpacity(1) }} aria-hidden="true" />
-            <span className="lg-cap">短</span>
-            <span className="lg-cell" style={{ opacity: cellOpacity(2) }} aria-hidden="true" />
-            <span className="lg-cell" style={{ opacity: cellOpacity(3) }} aria-hidden="true" />
-            <span className="lg-cell" style={{ opacity: cellOpacity(4) }} aria-hidden="true" />
-            <span className="lg-cap">长</span>
-            <span className="lg-sub">按当日分布四分位</span>
-          </div>
-          {/* B2 选时: native range (44px) + two 44px steppers, one state with
-              the hero dial; the matrix draws the guide line from the same value */}
-          <div className="hour-pick">
-            <label className="pick-cap" htmlFor="s01-hour-range">选时</label>
-            <button
-              type="button" className="step" aria-label="上一小时"
-              disabled={selHour == null || selHour <= 0}
-              onClick={() => onHour(Math.max((selHour ?? 0) - 1, 0))}
-            >−</button>
-            <input
-              id="s01-hour-range"
-              className="day-range"
-              type="range"
-              min={0}
-              max={23}
-              step={1}
-              value={selHour ?? 0}
-              onChange={(e) => onHour(Number(e.target.value))}
-              aria-label="选择小时（与首屏时盘联动）"
-              aria-valuetext={selHour == null
-                ? "未选时"
-                : `${String(selHour).padStart(2, "0")}:00 · ${pickedDay} · ${statsOn ? (hourSum > 0 ? `${hourReadMin(hourSum)}${hourTop ? ` · ${hourTop}` : ""}` : "没有游玩记录") : "数据待同步"}`}
-            />
-            <button
-              type="button" className="step" aria-label="下一小时"
-              disabled={selHour == null || selHour >= 23}
-              onClick={() => onHour(Math.min((selHour ?? 0) + 1, 23))}
-            >＋</button>
-            {selHour != null && (
-              <button type="button" className="step hour-clear" onClick={() => onHour(null)} aria-label="清除选时">
-                清除
-              </button>
-            )}
-          </div>
-          {/* fixed readout bound to the same selection: exact minutes + game */}
-          {selHour != null && (
-            <p className="hour-read">
-              已选 <b>{String(selHour).padStart(2, "0")}:00</b>（{pickedDay}）·{" "}
-              {statsOn
-                ? hourSum > 0
-                  ? <>本小时 Σ {hourReadMin(hourSum)}{hourTop ? <> · 主要 {hourTop}</> : null}</>
-                  : "本小时没有游玩记录"
-                : "数据待同步"}
-            </p>
-          )}
-          {statsOn ? (
-          <div className="heat">
-            <div className="heat-row head">
-              <span className="hn" />
-              <span className="heat-cells ruler">
-                {Array.from({ length: 24 }, (_, h) => (
-                  <span key={h} className={`hl${selHour === h ? " sel" : ""}`}>{h % 6 === 0 ? String(h).padStart(2, "0") : ""}</span>
-                ))}
-              </span>
-              <span className="ht hhd">Σ</span>
+          {/* ── 01B 总图：24 根共零基线，纵轴 0/U÷2/U，峰值常显；图面是一个
+              原生滑杆（首尾中心对准第 0/23 根），空态/错误落回可见轨道 ── */}
+          <div className="s01-chart" role="img" aria-label="所选日期每小时累计游玩分钟，含本人">
+            <div className="s01-sum">
+              <div className="s01-sum-n">{statsOn && dOk ? `全天 ${slotMins(sum)}` : "全天 —"}</div>
+              <div className="s01-sum-p">{statsOn && dOk ? `${players} 人玩过` : "— 人玩过"}</div>
             </div>
-            {isToday && !allProblem && (
-              <div className="heat-row ref" title="全窗口每小时合计 · 典型日轮廓对照">
-                <span className="hn">窗口 Σ</span>
-                <span className="heat-cells">
-                  {refVals.map((v, h) => (
-                    <span key={h} className={`hc${selHour === h ? " sel" : ""}`} style={{ opacity: cellOpacity(levelOf(v, refT)) * 0.55 }} />
-                  ))}
-                </span>
-                <span className="ht" />
+            <div className="s01-plotwrap">
+              <div className="s01-yaxis" aria-hidden="true">
+                <span>{plotOk ? `${U} 分` : ""}</span>
+                <span>{plotOk && U !== 1 ? U / 2 : ""}</span>
+                <span>0</span>
               </div>
-            )}
-            {isToday && allProblem && (
-              <div className="wire-row"><span className="gm">窗口对照数据格式异常（{allProblem}）· 仅显示所选日期</span></div>
-            )}
-            {shown.map((f) => {
-              const isMe = isMeRow(f);
-              const games = dayGameTotals(f);
-              const status = isToday && !m.error ? mData?.now?.[f.steamid] : undefined;
-              const live = status && currentFriendSample(parseMeSampleTime(status.ts).at, meNowMs()) ? status.game : undefined;
-              const played = f.hours.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
-              const lines = [
-                `${dispName(f.name)} · ${hoursFmt(f.total)} ${isToday ? "今日" : pickedDay}`,
-                ...(live ? [`正在玩 · ${live}`] : []),
-                ...(played.length ? played.map((x) => `${String(x.h).padStart(2, "0")}:00 ${f.games[x.h] ?? "?"} · ${x.v} 分钟`) : ["当日无记录"]),
-                ...(isMe ? ["这是你"] : ["点击或回车打开档案"]),
-              ];
-              return (
-                <div key={f.steamid} className={`ledger${isMe ? " is-me" : ""}`}>
-                  <div
-                    className="heat-row"
-                    style={{ cursor: isMe ? "default" : "pointer" }}
-                    onPointerMove={(e) => {
-                      if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                    }}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, lines);
-                      else flashTip(e.clientX, e.clientY, lines);
-                    }}
-                    onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
-                    onClick={() => {
-                      hideTip();
-                      if (!isMe) openDossier(f);
-                    }}
-                  >
-                    <span className="hn">
-                      {isMe ? (
-                        <>
-                          {f.avatar ? <img className="hava" src={f.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
-                          <em className="nm-t" style={{ color: "var(--mint)", fontWeight: 700 }}>{dispName(f.name)}</em>
-                        </>
-                      ) : (
-                        /* keyboard path to the dossier: the name is a real
-                           button (Tab + Enter), the row keeps pointer clicks */
-                        <button
-                          type="button"
-                          className="hn-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            hideTip();
-                            openDossier(f);
-                          }}
-                          aria-label={`打开 ${dispName(f.name)} 的游玩档案`}
-                        >
-                          {f.avatar ? <img className="hava" src={f.avatar} alt="" referrerPolicy="no-referrer" loading="lazy" width={184} height={184} /> : null}
-                          <em className="nm-t" style={{ color: f.total > 0 ? "var(--ink)" : "var(--ink-3)" }}>{dispName(f.name)}</em>
-                          {live && <b className="now" title={live}>▶</b>}
-                        </button>
-                      )}
-                    </span>
-                    <span className="heat-cells">
-                      {f.hours.map((v, h) => (
-                        <span
-                          key={h}
-                          className={`hc${selHour === h ? " sel" : ""}`}
-                          style={{
-                            opacity: cellOpacity(levelOf(v, T)),
-                            "--gc": f.games[h] ? crayon(f.games[h]!).solid : undefined,
-                            "--gc-b": f.games[h] ? crayon(f.games[h]!).bright : undefined,
-                          } as CSSProperties}
-                        />
-                      ))}
-                    </span>
-                    <span className="ht" style={isMe ? { color: "var(--mint)" } : undefined}>{hoursFmt(f.total)}</span>
-                  </div>
-                  {/* the "what + how long" line: games that day, best first */}
-                  {games.length > 0 && (
-                    <div className="day-games">
-                      {games.slice(0, 4).map((g) => {
-                        const gl = [g.game, `${hoursFmt(g.minutes)} ${isToday ? "今日" : pickedDay}`];
-                        const cc = crayon(g.game);
-                        return (
-                          <span
-                            key={g.game}
-                            className="dg"
-                            style={{ "--gc": cc.solid, "--gc-b": cc.bright, "--gc-line": cc.line } as CSSProperties}
-                            onPointerEnter={(e) => {
-                              if (e.pointerType === "mouse") showTip(e.clientX, e.clientY, gl);
-                              else flashTip(e.clientX, e.clientY, gl);
-                            }}
-                            onPointerMove={(e) => {
-                              if (e.pointerType === "mouse") moveTip(e.clientX, e.clientY);
-                            }}
-                            onPointerLeave={(e) => { if (e.pointerType === "mouse") hideTip(); }}
-                          >
-                            {g.game}<b>{hoursFmt(g.minutes)}</b>
-                          </span>
-                        );
-                      })}
-                      {games.length > 4 && <span className="dg more" title={`还有 ${games.length - 4} 款`}>+{games.length - 4}</span>}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {friends.length === 0 && (
-              <div className="wire-row"><span className="gm">当日没有轮询记录 · 采集器可能未运行</span></div>
-            )}
-            {idle > 0 && (
-              <button className="idle-toggle" onClick={() => setShowAll((s) => !s)}>
-                {showAll ? "▾ 收起空闲好友" : `▸ ${idle} 位好友${isToday ? "今日" : "当日"}无游玩`}
-              </button>
-            )}
-          </div>
-          ) : (
-            <div className="wire-row">
-              <span className="gm">
-                {m.error
-                  ? m.fetching ? "记录加载失败 · 重试中…" : "记录加载失败 · 将自动重试"
-                  : mPending
-                    ? m.fetching ? "正在载入记录…" : "等待同步"
-                    : `${isToday ? "今日" : pickedDay}矩阵不可用 · ${mProblem ?? "数据格式异常"} · 将自动重试`}
-              </span>
-              {(m.error || mProblem) && (
-                <button
-                  type="button"
-                  className="idle-toggle"
-                  onClick={retryDay}
-                  disabled={m.fetching}
-                  aria-label="重试当前日期"
-                >
-                  重试当前日期
-                </button>
+              <div className="s01-plot" data-fb={!plotOk || undefined}>
+                {plotOk && (
+                  <>
+                    <i className="s01-gridline" style={{ top: "0%" }} aria-hidden="true" />
+                    {U !== 1 && <i className="s01-gridline" style={{ top: "50%" }} aria-hidden="true" />}
+                    {H.map((v, h) => (
+                      <span key={h} className={`s01-cell${selHour === h ? " sel" : ""}`}>
+                        {v > 0 && <i className="s01-bar" style={{ height: `${(v / U) * 100}%` }} />}
+                      </span>
+                    ))}
+                    {selHour != null && (
+                      <i className="s01-mark" style={{ left: `calc((${selHour} + 0.5) / 24 * 100%)` }} aria-hidden="true" />
+                    )}
+                    {selHour != null && (
+                      <i className="s01-markfoot" style={{ left: `calc((${selHour} + 0.5) / 24 * 100%)` }} aria-hidden="true" />
+                    )}
+                  </>
+                )}
+                <input
+                  id="s01-hour-range"
+                  className="s01-range"
+                  type="range"
+                  min={0}
+                  max={23}
+                  step={1}
+                  value={selHour ?? 0}
+                  onChange={onRangeChange}
+                  onPointerDown={onRangePointerDown}
+                  onPointerMove={onRangePointerMove}
+                  onPointerUp={onRangePointerUp}
+                  onPointerCancel={onRangePointerCancel}
+                  onKeyDown={onRangeKeyDown}
+                  aria-label="选择小时"
+                  aria-valuetext={rangeValuetext}
+                />
+              </div>
+              <div className="s01-xaxis" aria-hidden="true">
+                {[0, 6, 12, 18, 23].map((h) => (
+                  <span
+                    key={h}
+                    className={`${h === 0 ? "is-first" : ""}${h === 23 ? " is-last" : ""}${selHour === h ? " sel" : ""}`}
+                    style={{ left: `calc((${h} + 0.5) / 24 * 100%)` }}
+                  >{hh2(h)}</span>
+                ))}
+              </div>
+            </div>
+            <div className="s01-peak">
+              {plotOk && peak ? (
+                <>
+                  <span className="s01-peak-h">峰值 {hh2(peak.h)}:00</span>
+                  <span className="s01-peak-v">{slotMins(peak.v)}{peak.tie > 1 ? ` · 并列 ${peak.tie} 个时段` : ""}</span>
+                </>
+              ) : (
+                <span className="s01-peak-v">—</span>
               )}
             </div>
+          </div>
+          {/* 24 项小时与分钟的可读折叠数据表（不制造 24 个 Tab 停靠） */}
+          {plotOk && (
+            <details className="s01-fold s01-hhdata">
+              <summary>每小时分钟数据</summary>
+              <ul className="s01-hhlist">
+                {H.map((v, h) => (
+                  <li key={h}><span>{hh2(h)}:00–{endClock(h)}:00</span><span>{slotMins(v)}</span></li>
+                ))}
+              </ul>
+            </details>
           )}
-        </Note>
-      </div>
+          {/* 01B：同日刷新失败但旧数据有效 —— 旧图照画，注明上次记录与采样时间 */}
+          {mStale && (
+            <p className="s01-note">更新失败，显示上次记录{statsOn && mData?.to ? ` · 采样至 ${toClock}` : " · 采样时间未知"}</p>
+          )}
+          {/* ── 01B 小时行：前后键 + 中键面板 + 全天；右侧常驻读数 ── */}
+          <div className="s01-ctl" data-kind="hour" role="group" aria-label="选择小时">
+            <button
+              type="button" className="s01-edge" aria-label="上一小时"
+              disabled={selHour === 0}
+              onClick={() => stepHour(-1)}
+            >‹</button>
+            <button
+              type="button" ref={hourMidRef} id="s01-hour-btn" className="s01-mid"
+              aria-expanded={hourOpen} aria-controls="s01-hour-grid"
+              onClick={openHourPanel}
+            >
+              <span className="s01-mid-t">{selHour == null ? "选小时" : `${hh2(selHour)}:00–${endClock(selHour)}:00`}</span>
+              <svg className="s01-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </button>
+            <button
+              type="button" className="s01-edge" aria-label="下一小时"
+              disabled={selHour === 23}
+              onClick={() => stepHour(1)}
+            >›</button>
+            <button type="button" className="s01-allbtn" onClick={clearHour}>全天</button>
+            <p className="s01-status" id="s01-status" role="status" aria-live="polite" aria-busy={statusBusy || undefined}>{announce}</p>
+          </div>
+          {hourOpen && (
+            <div
+              className="s01-panel s01-hourgrid" id="s01-hour-grid" role="listbox" aria-label="选择小时"
+              ref={hourPanelRef} tabIndex={-1}
+              onKeyDown={onHourListKey}
+              onBlur={(e) => {
+                const n = e.relatedTarget as Element | null;
+                if (n && (e.currentTarget.contains(n) || hourMidRef.current?.contains(n))) return;
+                setHourOpen(false);
+              }}
+            >
+              {Array.from({ length: 24 }, (_, h) => (
+                <button
+                  key={h} type="button" role="option"
+                  ref={(el) => { if (el) hourOptRefs.current.set(h, el); else hourOptRefs.current.delete(h); }}
+                  aria-selected={selHour === h}
+                  tabIndex={h === hourCursor ? 0 : -1}
+                  onClick={() => pickHourFromPanel(h)}
+                >
+                  {hh2(h)}:00
+                </button>
+              ))}
+            </div>
+          )}
+          {/* ── 01C 视图行：看时段 / 比时长 二选一分段 + 固定位置重置 ── */}
+          <div className="s01-vrow">
+            <div className="s01-view" role="group" aria-label="切换名单视图" onKeyDown={onViewKey}>
+              <button ref={slotsRef} id="s01-view-slots" type="button" aria-pressed={view === "slots"} onClick={() => setView("slots")}>看时段</button>
+              <button ref={cmpRef} id="s01-view-cmp" type="button" aria-pressed={view === "cmp"} onClick={() => setView("cmp")}>比时长</button>
+            </div>
+            <button type="button" className="s01-reset" disabled={!canReset} onClick={doReset}>重置</button>
+          </div>
+          {/* ── 01C 名单：同一批人两种图；游戏/全期对照/无记录好友按需展开 ── */}
+          {statsOn ? (
+            <div className="s01-roster">
+              {view === "slots" ? (
+                <div className="s01-rhead" aria-hidden="true">
+                  <span className="s01-rh-name">姓名 / 主要游戏</span>
+                  <span className="s01-rh-mid">
+                    {[0, 6, 12, 18, 23].map((h) => (
+                      <span
+                        key={h}
+                        className={`${h === 0 ? "is-first" : ""}${h === 23 ? " is-last" : ""}${selHour === h ? " sel" : ""}`}
+                        style={{ left: `calc((${h} + 0.5) / 24 * 100%)` }}
+                      >{hh2(h)}</span>
+                    ))}
+                  </span>
+                  <span className="s01-rh-val">{selHour == null ? "全天时长" : `${hh2(selHour)}:00 时长`}</span>
+                </div>
+              ) : (
+                <div className="s01-rhead" aria-hidden="true">
+                  <span className="s01-rh-name">姓名 / 主要游戏</span>
+                  <span className="s01-rh-mid s01-rh-axis">
+                    <span>0</span>
+                    <i aria-hidden="true" />
+                    <span>{denomOk ? slotMins(denom) : "—"}</span>
+                  </span>
+                  <span className="s01-rh-val">{selHour == null ? "全天时长" : `${hh2(selHour)}:00 时长`}</span>
+                </div>
+              )}
+              {mainRows.map((f) => renderPerson(f, false))}
+              {mainRows.length === 0 && friends.length > 0 && (
+                <p className="s01-note">{selHour != null && hOk ? "这个小时没有游玩记录" : "当天没有游玩记录"}</p>
+              )}
+              {selHour != null && otherHourRows.length > 0 && (
+                <details className="s01-fold s01-group" key={`oh-${resetSeq}`}>
+                  <summary>仅其他时段玩过 {otherHourRows.length} 人</summary>
+                  {otherHourRows.map((f) => renderPerson(f, true))}
+                </details>
+              )}
+              {idleRows.length > 0 && (
+                <details className="s01-fold s01-group" key={`idle-${resetSeq}`}>
+                  <summary>全天无游玩记录的 {idleRows.length} 位好友</summary>
+                  {idleRows.map((f) => renderPerson(f, false))}
+                </details>
+              )}
+              {tally.length > 0 && (
+                <details className="s01-fold s01-group s01-tally" key={`tally-${resetSeq}`}>
+                  <summary>按游戏查看</summary>
+                  <p className="s01-tally-note">已记录的游戏 · 明细不足时不含未记录时长</p>
+                  <GameList games={tally.map((t) => ({ game: t.game, minutes: t.minutes, who: t.who.size }))} dayText={dayText} withWho />
+                </details>
+              )}
+              {isToday && (
+                <details className="s01-fold s01-group s01-window" key={`win-${resetSeq}`}>
+                  <summary>全期对照</summary>
+                  {allState === "ok" && wOk ? (
+                    <>
+                      <p className="s01-wcap">全部记录累计 · 分 · 独立刻度（上限 {slotMins(WU)}）{allStale ? " · 上次记录" : ""}</p>
+                      <div className="s01-wplot" role="img" aria-label="全部保留记录按小时累计游玩分钟，独立刻度">
+                        <i className="s01-gridline" style={{ top: "0%" }} aria-hidden="true" />
+                        {WU !== 1 && <i className="s01-gridline" style={{ top: "50%" }} aria-hidden="true" />}
+                        {W.map((v, h) => (
+                          <span key={h} className={`s01-cell${selHour === h ? " sel" : ""}`}>
+                            {v > 0 && <i className="s01-wbar" style={{ height: `${(v / WU) * 100}%` }} />}
+                          </span>
+                        ))}
+                        {selHour != null && (
+                          <i className="s01-mark" style={{ left: `calc((${selHour} + 0.5) / 24 * 100%)` }} aria-hidden="true" />
+                        )}
+                      </div>
+                      <ul className="s01-hhlist s01-whlist">
+                        {W.map((v, h) => (
+                          <li key={h}><span>{hh2(h)}:00–{endClock(h)}:00</span><span>{slotMins(v)}</span></li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="s01-note">
+                      {allState === "waiting"
+                        ? "正在读取全期记录"
+                        : allState === "failed"
+                          ? "全期对照暂不可用 · 更新失败，将自动重试"
+                          : `全期对照暂不可用 · ${allReason || "数据格式异常"}`}
+                    </p>
+                  )}
+                </details>
+              )}
+            </div>
+          ) : (
+            <div className="s01-roster">
+              <div className="wire-row">
+                <span className="gm">
+                  {statusBusy
+                    ? `正在读取 ${pickedDay} 的记录…`
+                    : `这天的记录暂时不可用 · ${m.error ?? mProblem ?? "数据格式异常"}`}
+                </span>
+                {(m.error || mProblem) && !statusBusy && (
+                  <button
+                    type="button"
+                    className="idle-toggle"
+                    onClick={retryDay}
+                    disabled={m.fetching}
+                    aria-label="重试当前日期"
+                  >
+                    重试当前日期
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
     </Section>
   );
 }
